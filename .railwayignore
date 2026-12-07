@@ -1,0 +1,10 @@
+# What "railway up --no-gitignore" leaves out. The census seed in deploy/railway/seed/ is uploaded on purpose
+# (it is in .gitignore, so it never reaches GitHub); secrets and local data are not.
+.env
+.env.*
+!.env.example
+data/
+notes/screenshots/
+*.log
+*.tgz
+*.vbs

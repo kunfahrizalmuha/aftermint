@@ -1,0 +1,424 @@
+<?php
+
+/**
+ * Solana writes: the one transaction Aftermint offers, "Reclaim", and the Solana Action (Blink) that serves it.
+ *
+ * Every token a wallet ever held leaves a token account that locks about 0.002 SOL of rent. Most launchpad tokens
+ * die within minutes (see the census), so wallets fill up with empty accounts. Reclaim builds one transaction that
+ * closes up to 20 empty accounts with the SPL Token program's CloseAccount instruction and sends the rent back to
+ * the owner, plus a memo saying what it did. The wallet shows the transaction before signing; the token program
+ * itself refuses to close an account that still holds tokens. Aftermint never sees a key and never sends anything.
+ */
+class Solana
+{
+    const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+    const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+    const MEMO = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+    const CHAIN = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'; // mainnet, CAIP-2
+    const MAX_CLOSE = 20;
+    const ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+    // ------------------------------------------------------------------ encoding
+
+    /** Base58 to bytes, pure PHP (no gmp or bcmath needed on the host). */
+    public static function b58decode($s)
+    {
+        $bytes = array();
+        $len = strlen($s);
+        for ($i = 0; $i < $len; $i++) {
+            $v = strpos(self::ALPHA, $s[$i]);
+            if ($v === false) {
+                throw new ToolError('Not a valid Solana address.');
+            }
+            $carry = $v;
+            $n = count($bytes);
+            for ($j = 0; $j < $n; $j++) {
+                $carry += $bytes[$j] * 58;
+                $bytes[$j] = $carry & 0xff;
+                $carry >>= 8;
+            }
+            while ($carry > 0) {
+                $bytes[] = $carry & 0xff;
+                $carry >>= 8;
+            }
+        }
+        $zeros = 0;
+        while ($zeros < $len && $s[$zeros] === '1') {
+            $zeros++;
+        }
+        $out = str_repeat("\0", $zeros);
+        for ($j = count($bytes) - 1; $j >= 0; $j--) {
+            $out .= chr($bytes[$j]);
+        }
+        return $out;
+    }
+
+    public static function b58encode($bin)
+    {
+        $digits = array();
+        $len = strlen($bin);
+        for ($i = 0; $i < $len; $i++) {
+            $carry = ord($bin[$i]);
+            $n = count($digits);
+            for ($j = 0; $j < $n; $j++) {
+                $carry += $digits[$j] << 8;
+                $digits[$j] = $carry % 58;
+                $carry = intdiv($carry, 58);
+            }
+            while ($carry > 0) {
+                $digits[] = $carry % 58;
+                $carry = intdiv($carry, 58);
+            }
+        }
+        $out = '';
+        for ($i = 0; $i < $len && $bin[$i] === "\0"; $i++) {
+            $out .= '1';
+        }
+        for ($j = count($digits) - 1; $j >= 0; $j--) {
+            $out .= self::ALPHA[$digits[$j]];
+        }
+        return $out;
+    }
+
+    /** A 32-byte public key from its base58 form, or an error. */
+    public static function key($addr)
+    {
+        if (!am_is_solana_address($addr)) {
+            throw new ToolError('Not a valid Solana address.');
+        }
+        $b = self::b58decode($addr);
+        if (strlen($b) !== 32) {
+            throw new ToolError('Not a valid Solana address.');
+        }
+        return $b;
+    }
+
+    /** Solana's compact-u16 length prefix. */
+    private static function cu16($n)
+    {
+        $out = '';
+        do {
+            $b = $n & 0x7f;
+            $n >>= 7;
+            if ($n) {
+                $b |= 0x80;
+            }
+            $out .= chr($b);
+        } while ($n);
+        return $out;
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    /**
+     * Token accounts this owner can close right now: zero balance, initialized (not frozen), owned by them, no other
+     * close authority, and for Token-2022 no withheld transfer fees or confidential balances. Largest rent first.
+     */
+    public static function closable($owner, $fresh = false)
+    {
+        self::key($owner);
+        if ($fresh) {
+            $v = self::readClosable($owner);
+            Cache::put('reclaim_v1_' . $owner, $v);
+            return $v;
+        }
+        return Cache::remember('reclaim_v1_' . $owner, 15, function () use ($owner) {
+            return Solana::readClosable($owner);
+        });
+    }
+
+    public static function readClosable($owner)
+    {
+        $out = array();
+        foreach (array(Solana::TOKEN, Solana::TOKEN_2022) as $prog) {
+            $r = WalletCheck::rpc('getTokenAccountsByOwner', array($owner, array('programId' => $prog), array('encoding' => 'jsonParsed', 'commitment' => 'confirmed')));
+            foreach ($r['value'] as $acc) {
+                $info = isset($acc['account']['data']['parsed']['info']) ? $acc['account']['data']['parsed']['info'] : null;
+                if (!$info || !isset($info['tokenAmount']['amount']) || $info['tokenAmount']['amount'] !== '0') {
+                    continue;
+                }
+                if ((isset($info['state']) && $info['state'] !== 'initialized') || (isset($info['owner']) && $info['owner'] !== $owner) || !empty($info['isNative'])) {
+                    continue;
+                }
+                if (!empty($info['closeAuthority']) && $info['closeAuthority'] !== $owner) {
+                    continue;
+                }
+                $blocked = false;
+                if (!empty($info['extensions'])) {
+                    foreach ($info['extensions'] as $ext) {
+                        $name = isset($ext['extension']) ? $ext['extension'] : '';
+                        if ($name === 'confidentialTransferAccount' || ($name === 'transferFeeAmount' && isset($ext['state']['withheldAmount']) && (string) $ext['state']['withheldAmount'] !== '0')) {
+                            $blocked = true;
+                        }
+                    }
+                }
+                if ($blocked) {
+                    continue;
+                }
+                $out[] = array('address' => $acc['pubkey'], 'program' => $prog, 'lamports' => (int) $acc['account']['lamports'], 'mint' => $info['mint']);
+            }
+        }
+        usort($out, function ($a, $b) {
+            return $b['lamports'] - $a['lamports'];
+        });
+        return $out;
+    }
+
+    /** What Reclaim would do for this wallet, without building a transaction. */
+    public static function scan($owner, $fresh = false)
+    {
+        $all = self::closable($owner, $fresh);
+        $lam = 0;
+        foreach ($all as $a) {
+            $lam += $a['lamports'];
+        }
+        $first = array_slice($all, 0, self::MAX_CLOSE);
+        $firstLam = 0;
+        foreach ($first as $a) {
+            $firstLam += $a['lamports'];
+        }
+        // Names for the mints we know from the census, so the list is readable.
+        $names = array();
+        if ($all) {
+            $mints = array_slice(array_unique(array_map(function ($a) { return $a['mint']; }, $all)), 0, 300);
+            $in = implode(',', array_fill(0, count($mints), '?'));
+            $st = Db::pdo()->prepare('SELECT address, name, symbol, lp FROM tokens WHERE address IN (' . $in . ')');
+            $st->execute($mints);
+            while ($r = $st->fetch()) {
+                $names[$r['address']] = array('name' => Display::safeName($r['name']), 'symbol' => Display::safeSymbol($r['symbol'], $r['name']), 'launchpad' => Launchpads::name((int) $r['lp']));
+            }
+        }
+        return array(
+            'owner' => $owner,
+            'accounts' => count($all),
+            'sol' => $lam / 1e9,
+            'next_batch' => count($first),
+            'next_batch_sol' => $firstLam / 1e9,
+            'batches' => (int) ceil(count($all) / self::MAX_CLOSE),
+            'in_census' => count($names),
+            'list' => array_map(function ($a) use ($names) {
+                $n = isset($names[$a['mint']]) ? $names[$a['mint']] : null;
+                return array('account' => $a['address'], 'mint' => $a['mint'], 'sol' => $a['lamports'] / 1e9, 'program' => $a['program'] === Solana::TOKEN_2022 ? 'token-2022' : 'token',
+                    'name' => $n ? $n['name'] : null, 'symbol' => $n ? $n['symbol'] : null, 'launchpad' => $n ? $n['launchpad'] : null);
+            }, array_slice($all, 0, 100)),
+            'source' => 'Solana JSON-RPC getTokenAccountsByOwner (Token and Token-2022 programs)',
+        );
+    }
+
+    // ------------------------------------------------------------------ the transaction
+
+    /**
+     * One unsigned legacy transaction, fee payer = owner: CloseAccount for up to 20 empty token accounts (rent goes to
+     * the owner) and a memo. Simulated first when the RPC allows it. Returns null when there is nothing to close.
+     */
+    public static function buildReclaim($owner)
+    {
+        $ownerKey = self::key($owner);
+        $pick = array_slice(self::closable($owner, true), 0, self::MAX_CLOSE);
+        if (!$pick) {
+            return null;
+        }
+        $lamports = 0;
+        $progs = array();
+        foreach ($pick as $a) {
+            $lamports += $a['lamports'];
+            if (!in_array($a['program'], $progs, true)) {
+                $progs[] = $a['program'];
+            }
+        }
+        $bh = WalletCheck::rpc('getLatestBlockhash', array(array('commitment' => 'confirmed')));
+        $blockhash = self::b58decode($bh['value']['blockhash']);
+        if (strlen($blockhash) !== 32) {
+            throw new Exception('Solana RPC returned a bad blockhash.');
+        }
+
+        // Accounts: the signer first, then the writable token accounts, then the read-only programs.
+        $keys = array($owner);
+        foreach ($pick as $a) {
+            $keys[] = $a['address'];
+        }
+        foreach ($progs as $p) {
+            $keys[] = $p;
+        }
+        $keys[] = self::MEMO;
+        $idx = array_flip($keys);
+        $msg = chr(1) . chr(0) . chr(count($progs) + 1) . self::cu16(count($keys));
+        foreach ($keys as $i => $k) {
+            $msg .= $i === 0 ? $ownerKey : self::key($k);
+        }
+        $msg .= $blockhash;
+        $sol = rtrim(rtrim(number_format($lamports / 1e9, 6, '.', ''), '0'), '.');
+        $memo = 'Aftermint Reclaim: closed ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ', ' . $sol . ' SOL rent back to the owner';
+        $ixs = array();
+        foreach ($pick as $a) {
+            // CloseAccount (instruction 9): [account, destination, owner]. Rent goes back to the owner.
+            $ixs[] = chr($idx[$a['program']]) . self::cu16(3) . chr($idx[$a['address']]) . chr(0) . chr(0) . self::cu16(1) . chr(9);
+        }
+        $ixs[] = chr($idx[self::MEMO]) . self::cu16(0) . self::cu16(strlen($memo)) . $memo;
+        $msg .= self::cu16(count($ixs)) . implode('', $ixs);
+        $tx = self::cu16(1) . str_repeat("\0", 64) . $msg;
+        if (strlen($tx) > 1232) {
+            throw new Exception('Reclaim transaction too large.');
+        }
+        $b64 = base64_encode($tx);
+
+        $sim = null;
+        try {
+            $r = WalletCheck::rpc('simulateTransaction', array($b64, array('encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'confirmed')));
+            $sim = $r['value'];
+        } catch (Exception $ex) {
+            am_log('reclaim simulate skipped: ' . $ex->getMessage());
+        }
+        if ($sim && $sim['err'] !== null) {
+            am_log('reclaim simulate failed for ' . $owner . ': ' . json_encode($sim['err']));
+            throw new ToolError('The network says this transaction would fail right now, so it was not sent to your wallet. Try again in a minute.');
+        }
+        $all = self::closable($owner);
+        return array(
+            'transaction' => $b64,
+            'closes' => count($pick),
+            'sol' => $lamports / 1e9,
+            'left_after' => count($all) - count($pick),
+            'simulated' => $sim !== null,
+            'units' => $sim && isset($sim['unitsConsumed']) ? (int) $sim['unitsConsumed'] : null,
+            'memo' => $memo,
+            'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Accounts that still hold tokens are never touched.',
+        );
+    }
+
+    /** Where a sent transaction stands: processed, confirmed, finalized, or failed. */
+    public static function status($sig)
+    {
+        if (!preg_match('/^[1-9A-HJ-NP-Za-km-z]{64,90}$/', (string) $sig)) {
+            throw new ToolError('Not a valid transaction signature.');
+        }
+        $r = WalletCheck::rpc('getSignatureStatuses', array(array($sig), array('searchTransactionHistory' => true)));
+        $v = isset($r['value'][0]) ? $r['value'][0] : null;
+        if (!$v) {
+            return array('signature' => $sig, 'status' => 'pending');
+        }
+        return array('signature' => $sig, 'status' => $v['err'] !== null ? 'failed' : (string) $v['confirmationStatus'], 'slot' => (int) $v['slot'], 'error' => $v['err']);
+    }
+
+    // ------------------------------------------------------------------ Solana Actions (Blinks)
+
+    /** A token survival card as a Blink: the census read of one token, with the Reclaim button. */
+    public static function tokenActionMeta($mint)
+    {
+        $t = TokenCheck::run($mint);
+        if (!empty($t['error'])) {
+            return null;
+        }
+        $tag = $t['symbol'] ? '$' . $t['symbol'] : $t['name'];
+        if ($t['alive']) {
+            $title = $tag . ' is still trading, ' . Statements::words($t['age']) . ' after launch';
+        } else {
+            $title = $tag . ' stopped trading ' . ($t['lifespan'] !== null ? Statements::words($t['lifespan']) . ' after launch' : '');
+        }
+        $p = null;
+        foreach ((array) $t['odds'] as $o) {
+            if (strpos($o['label'], '1 more day') !== false && $o['p'] !== null) {
+                $p = $o['p'];
+            }
+        }
+        $desc = $t['verdict'] . ($p !== null && $t['alive'] ? ' Census odds of trading another day: ' . Statements::share($p) . '.' : '')
+            . ' Risk read: ' . $t['risk']['score'] . ' of 100 (' . strtolower($t['risk']['label']) . ').'
+            . ' Holding dead tokens? The button closes your empty token accounts and returns the SOL rent. Full check: ' . am_abs('/token/' . $mint) . '. Data provided by Coingecko.';
+        return array(
+            'type' => 'action',
+            'icon' => am_abs('/blink/token/' . $mint . '.svg'),
+            'title' => trim($title),
+            'description' => $desc,
+            'label' => 'Reclaim my SOL',
+            'links' => array('actions' => array(
+                array('type' => 'transaction', 'label' => 'Reclaim my SOL', 'href' => am_abs('/api/actions/token/' . $mint)),
+            )),
+        );
+    }
+
+    /** The Blink card image for a token: SVG, 600 x 600, from the same token check. */
+    public static function tokenCardSvg($mint)
+    {
+        $t = TokenCheck::run($mint);
+        $esc = function ($s) {
+            return htmlspecialchars((string) $s, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        };
+        if (!empty($t['error'])) {
+            $name = 'Unknown token';
+            $line1 = 'Not found on Coingecko';
+            $big = '?';
+            $line2 = '';
+            $risk = null;
+            $alive = false;
+        } else {
+            $name = ($t['symbol'] ? '$' . $t['symbol'] : $t['name']);
+            $alive = (bool) $t['alive'];
+            $line1 = $alive ? 'Still trading' : 'Stopped trading';
+            $big = $alive ? Statements::words($t['age']) : ($t['lifespan'] !== null ? Statements::words($t['lifespan']) : 'dead');
+            $line2 = $alive ? 'since launch' . ($t['launchpad'] ? ' on ' . $t['launchpad']['name'] : '') : 'after launch' . ($t['launchpad'] ? ' on ' . $t['launchpad']['name'] : '');
+            $risk = $t['risk'];
+        }
+        $ink = '#171d26';
+        $muted = '#535861';
+        $dot = $alive ? '#0a924b' : '#b9c0c9';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">'
+            . '<rect width="600" height="600" fill="#f9fafc"/>'
+            . '<g transform="translate(48 44)"><rect width="40" height="40" rx="8.3" fill="' . $ink . '"/><path d="M6.7 10 H12.5 V20 H18.3 V25 H23.3 V27.5 H31.2" transform="scale(1)" fill="none" stroke="#f9fafc" stroke-width="2.8"/><circle cx="31.2" cy="27.5" r="3.5" fill="#0a924b"/></g>'
+            . '<text x="100" y="72" font-family="Red Hat Display, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="' . $ink . '">Aftermint survival check</text>'
+            . '<text x="48" y="190" font-family="Red Hat Display, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="' . $ink . '">' . $esc(mb_strimwidth($name, 0, 14, '...')) . '</text>'
+            . '<circle cx="62" cy="248" r="12" fill="' . $dot . '"/>'
+            . '<text x="86" y="258" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="' . $ink . '">' . $esc($line1) . '</text>'
+            . '<text x="48" y="360" font-family="Red Hat Display, Helvetica, Arial, sans-serif" font-size="76" font-weight="800" fill="' . $ink . '">' . $esc($big) . '</text>'
+            . '<text x="48" y="404" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="' . $muted . '">' . $esc($line2) . '</text>';
+        if ($risk) {
+            $w = 504;
+            $svg .= '<text x="48" y="478" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="600" fill="' . $ink . '">Risk read ' . (int) $risk['score'] . ' / 100: ' . $esc(strtolower($risk['label'])) . '</text>'
+                . '<rect x="48" y="496" width="' . $w . '" height="14" rx="7" fill="#dfe3e8"/>'
+                . '<rect x="48" y="496" width="' . max(8, round($w * $risk['score'] / 100)) . '" height="14" rx="7" fill="' . $ink . '"/>';
+        }
+        $svg .= '<text x="48" y="560" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="' . $muted . '">Census of every Solana launchpad token. Data: Coingecko</text></svg>';
+        return $svg;
+    }
+
+    public static function actionHeaders()
+    {
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Action-Version, X-Blockchain-Ids');
+        header('Access-Control-Expose-Headers: X-Action-Version, X-Blockchain-Ids');
+        header('X-Action-Version: 2.4');
+        header('X-Blockchain-Ids: ' . self::CHAIN);
+    }
+
+    /** actions.json: the /reclaim page maps to its Action, so a shared link can render as a Blink. */
+    public static function actionsJson()
+    {
+        return array('rules' => array(
+            array('pathPattern' => '/reclaim', 'apiPath' => am_abs('/api/actions/reclaim')),
+            array('pathPattern' => '/token/*', 'apiPath' => am_abs('/api/actions/token/*')),
+            array('pathPattern' => '/api/actions/**', 'apiPath' => am_abs('/api/actions/**')),
+        ));
+    }
+
+    public static function actionMeta()
+    {
+        $b = Stats::board();
+        $line = '';
+        if ($b && empty($b['empty'])) {
+            $a = $b['ranges']['week']['all'];
+            if ($a['half_life'] !== null) {
+                $line = ' Half of the Solana launchpad tokens in the Aftermint census stopped trading within ' . Statements::words($a['half_life']) . ', and their empty accounts stay behind.';
+            }
+        }
+        return array(
+            'type' => 'action',
+            'icon' => am_abs('/assets/img/blink-reclaim.png'),
+            'title' => 'Reclaim the SOL your dead tokens left behind',
+            'description' => 'Every token you ever held keeps a token account that locks about 0.002 SOL.' . $line . ' This closes up to ' . self::MAX_CLOSE . ' empty accounts in one transaction and sends the rent back to you. Accounts that still hold tokens are never touched. By Aftermint, built on Coingecko and Solana data.',
+            'label' => 'Reclaim my SOL',
+            'links' => array('actions' => array(
+                array('type' => 'transaction', 'label' => 'Reclaim my SOL', 'href' => am_abs('/api/actions/reclaim')),
+            )),
+        );
+    }
+}

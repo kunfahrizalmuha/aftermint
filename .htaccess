@@ -1,0 +1,42 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Never serve private folders or dotfiles.
+  RewriteRule ^index\.php$ - [L]
+  RewriteRule ^(app|bin|data|deploy|notes)(/|$) - [F,L]
+  # Let's Encrypt proves the domain here; every other dot path stays private.
+  RewriteRule ^\.well-known/acme-challenge/ - [L]
+  RewriteRule (^|/)\. - [F,L]
+  RewriteRule ^(README\.md|need_this\.txt|Dockerfile|railway\.json)$ - [F,L]
+  RewriteRule \.(php|vbs|sqlite|log|sh|tgz)$ - [F,L]
+
+  # Real static files are served directly.
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Everything else goes to the front controller.
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(woff2|svg|png|ico)$">
+    Header set Cache-Control "public, max-age=2592000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml text/csv text/plain application/xml
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType font/woff2 .woff2
+  AddType image/svg+xml .svg
+</IfModule>

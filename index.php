@@ -1,0 +1,41 @@
+<?php
+// Front controller. Every request that is not a real file lands here (see .htaccess).
+// Also works as the router of PHP's built-in server: php -S 127.0.0.1:8000 index.php
+
+if (PHP_SAPI === 'cli-server') {
+    $static = (string) parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
+    if (strpos($static, '/assets/') === 0 && strpos($static, '..') === false && is_file(__DIR__ . $static)) {
+        return false; // let the built-in server send the file
+    }
+}
+
+require __DIR__ . '/app/bootstrap.php';
+
+$uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+$path = rawurldecode((string) parse_url($uri, PHP_URL_PATH));
+$base = am_base();
+if ($base !== '' && strpos($path, $base) === 0) {
+    $path = substr($path, strlen($base));
+}
+$path = '/' . trim($path, '/');
+if ($path !== '/' && substr($path, -10) === '/index.php') {
+    $path = substr($path, 0, -10) ?: '/';
+}
+if ($path === '/index.php') {
+    $path = '/';
+}
+
+try {
+    Router::dispatch($path);
+} catch (Exception $ex) {
+    am_log('web error on ' . $path . ': ' . $ex->getMessage());
+    if (strpos($path, '/api/') === 0) {
+        am_json(array('error' => 'Something failed on our side. Try again in a minute.'), 500);
+    }
+    http_response_code(500);
+    View::page('error', array('message' => 'Something failed on our side while building this page. Try again in a minute.'), array(
+        'title' => 'Something went wrong | Aftermint',
+        'description' => 'An error occurred.',
+        'noindex' => true,
+    ));
+}

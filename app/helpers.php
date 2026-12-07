@@ -1,0 +1,343 @@
+<?php
+// Small global helpers. PHP 7.2 compatible on purpose (XAMPP ships 7.2).
+
+function am_load_env($file)
+{
+    if (!is_file($file)) {
+        return;
+    }
+    foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#') {
+            continue;
+        }
+        $pos = strpos($line, '=');
+        if ($pos === false) {
+            continue;
+        }
+        $key = trim(substr($line, 0, $pos));
+        $val = trim(substr($line, $pos + 1));
+        if (strlen($val) > 1 && ($val[0] === '"' || $val[0] === "'") && substr($val, -1) === $val[0]) {
+            $val = substr($val, 1, -1);
+        }
+        if (getenv($key) === false) {
+            putenv($key . '=' . $val);
+            $_ENV[$key] = $val;
+        }
+    }
+}
+
+function am_env($key, $default = null)
+{
+    $v = getenv($key);
+    if ($v === false || $v === '') {
+        return $default;
+    }
+    return $v;
+}
+
+function e($s)
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function am_is_cli()
+{
+    return PHP_SAPI === 'cli';
+}
+
+/** Base path the app is mounted at, for example "/aftermint" or "". */
+function am_base()
+{
+    static $base = null;
+    if ($base !== null) {
+        return $base;
+    }
+    if (am_is_cli()) {
+        return $base = '';
+    }
+    $dir = str_replace('\\', '/', dirname(isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/'));
+    $base = rtrim($dir, '/');
+    if ($base === '.') {
+        $base = '';
+    }
+    return $base;
+}
+
+function am_url($path = '/')
+{
+    if ($path === '' || $path[0] !== '/') {
+        $path = '/' . $path;
+    }
+    return am_base() . $path;
+}
+
+function am_asset($path)
+{
+    $file = AM_ROOT . '/assets/' . ltrim($path, '/');
+    $v = is_file($file) ? substr(md5((string) filemtime($file)), 0, 8) : AM_VERSION;
+    return am_url('/assets/' . ltrim($path, '/')) . '?v=' . $v;
+}
+
+/** Absolute origin plus base, used for canonical links, OG tags and the sitemap. */
+function am_abs($path = '/')
+{
+    $app = am_env('APP_URL');
+    if ($app) {
+        return rtrim($app, '/') . ($path === '/' ? '/' : '/' . ltrim($path, '/'));
+    }
+    $proto = 'http';
+    if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+        $proto = strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+    } elseif (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        $proto = 'https';
+    }
+    $host = isset($_SERVER['HTTP_X_FORWARDED_HOST']) ? $_SERVER['HTTP_X_FORWARDED_HOST'] : (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
+    $host = preg_replace('/[^a-z0-9\.\-:]/i', '', $host);
+    return $proto . '://' . $host . am_url($path);
+}
+
+function am_json($data, $status = 200, $maxAge = 0)
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Access-Control-Allow-Origin: *');
+    if ($maxAge > 0) {
+        header('Cache-Control: public, max-age=' . (int) $maxAge);
+    } else {
+        header('Cache-Control: no-store');
+    }
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+    exit;
+}
+
+/** Solana base58 public key check (32 bytes, 32 to 44 chars). */
+function am_is_solana_address($s)
+{
+    return is_string($s) && preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/', $s) === 1;
+}
+
+function am_num($v)
+{
+    if ($v === null || $v === '') {
+        return null;
+    }
+    return is_numeric($v) ? (float) $v : null;
+}
+
+function am_ts($iso)
+{
+    if (!$iso) {
+        return null;
+    }
+    $t = strtotime($iso);
+    return $t === false ? null : $t;
+}
+
+// ---- Number and time formatting (server side mirror of assets/js/app.js) ----
+
+function fmt_int($n)
+{
+    return number_format((float) $n, 0, '.', ',');
+}
+
+function fmt_pct($p, $digits = 1)
+{
+    if ($p === null) {
+        return 'pending';
+    }
+    $v = $p * 100;
+    if ($v > 0 && $v < 0.1 && $digits < 2) {
+        return '<0.1%';
+    }
+    return number_format($v, $digits) . '%';
+}
+
+function fmt_usd($v, $compact = true)
+{
+    if ($v === null) {
+        return 'not listed';
+    }
+    $a = abs($v);
+    $sign = $v < 0 ? "\u{2212}" : '';
+    if ($compact && $a >= 1e9) {
+        return $sign . '$' . number_format($a / 1e9, 2) . 'B';
+    }
+    if ($compact && $a >= 1e6) {
+        return $sign . '$' . number_format($a / 1e6, 2) . 'M';
+    }
+    if ($compact && $a >= 1e4) {
+        return $sign . '$' . number_format($a / 1e3, 1) . 'K';
+    }
+    if ($a >= 1) {
+        return $sign . '$' . number_format($a, 2);
+    }
+    if ($a == 0) {
+        return '$0';
+    }
+    return $sign . '$' . rtrim(rtrim(number_format($a, 6), '0'), '.');
+}
+
+/** Duration in whole units, no decimals: 45 sec, 12 min, 3 h 20 min, 3 days 4 h. */
+function fmt_dur_whole($s)
+{
+    if ($s === null) {
+        return 'pending';
+    }
+    $s = (int) max(0, round($s));
+    if ($s < 60) {
+        return $s . ' sec';
+    }
+    if ($s < 3600) {
+        return floor($s / 60) . ' min';
+    }
+    if ($s < 86400) {
+        $h = floor($s / 3600);
+        $m = floor(($s % 3600) / 60);
+        return $h . ' h' . ($m ? ' ' . $m . ' min' : '');
+    }
+    $d = floor($s / 86400);
+    $h = floor(($s % 86400) / 3600);
+    return $d . ($d == 1 ? ' day' : ' days') . ($h ? ' ' . $h . ' h' : '');
+}
+
+/** Whole dollars with thousands separators, no cents. */
+function fmt_usd_whole($v)
+{
+    if ($v === null) {
+        return 'not listed';
+    }
+    if (abs($v) < 1) {
+        return $v == 0 ? '$0' : '<$1';
+    }
+    return ($v < 0 ? "\u{2212}" : '') . '$' . number_format(abs($v), 0, '.', ',');
+}
+
+/** Short whole dollars: $850, $60K, $193M, no decimals. */
+function fmt_usd_short($v)
+{
+    if ($v === null) {
+        return 'not listed';
+    }
+    $a = abs($v);
+    if ($a >= 1e9) {
+        return '$' . round($a / 1e9) . 'B';
+    }
+    if ($a >= 1e6) {
+        return '$' . round($a / 1e6) . 'M';
+    }
+    if ($a >= 1e4) {
+        return '$' . round($a / 1e3) . 'K';
+    }
+    return fmt_usd_whole($v);
+}
+
+/** Whole percent, "<1%" for small non-zero shares. */
+function fmt_pct_whole($p)
+{
+    if ($p === null) {
+        return 'pending';
+    }
+    $v = $p * 100;
+    if ($v > 0 && $v < 1) {
+        return '<1%';
+    }
+    return round($v) . '%';
+}
+
+/** Half-life of a census group: the median, "over 3 days" when more than half still trade, or pending. */
+function fmt_hl($s)
+{
+    if (isset($s['half_life']) && $s['half_life'] !== null) {
+        return fmt_dur($s['half_life']);
+    }
+    if (!empty($s['half_life_over'])) {
+        return 'over ' . fmt_dur($s['half_life_over']);
+    }
+    return 'pending';
+}
+
+/** Human duration from seconds: 45 sec, 12 min, 3.4 h, 2.1 days. */
+function fmt_dur($s)
+{
+    if ($s === null) {
+        return 'pending';
+    }
+    $s = max(0, (float) $s);
+    if ($s < 60) {
+        return round($s) . ' sec';
+    }
+    $one = function ($v) {
+        return $v < 10 ? preg_replace('/\.0$/', '', number_format($v, 1)) : (string) round($v);
+    };
+    if ($s < 3600) {
+        return $one($s / 60) . ' min';
+    }
+    if ($s < 86400 * 2) {
+        return $one($s / 3600) . ' h';
+    }
+    return $one($s / 86400) . ' days';
+}
+
+function fmt_date($ts)
+{
+    return gmdate('M j, Y', (int) $ts);
+}
+
+function fmt_datetime($ts)
+{
+    return gmdate('M j, H:i', (int) $ts) . ' UTC';
+}
+
+function fmt_ago($ts, $now = null)
+{
+    $now = $now ?: time();
+    $d = max(0, $now - (int) $ts);
+    if ($d < 60) {
+        return 'just now';
+    }
+    if ($d < 3600) {
+        return floor($d / 60) . ' min ago';
+    }
+    if ($d < 86400) {
+        return floor($d / 3600) . ' h ago';
+    }
+    $days = (int) floor($d / 86400);
+    return $days === 1 ? '1 day ago' : $days . ' days ago';
+}
+
+function am_short_addr($a, $head = 4, $tail = 4)
+{
+    if (strlen($a) <= $head + $tail + 1) {
+        return $a;
+    }
+    return substr($a, 0, $head) . "\u{2026}" . substr($a, -$tail);
+}
+
+function am_log($msg)
+{
+    $line = '[' . gmdate('Y-m-d H:i:s') . '] ' . $msg . "\n";
+    if (am_is_cli()) {
+        fwrite(STDOUT, $line);
+    }
+    @file_put_contents(AM_DATA . '/collector.log', $line, FILE_APPEND);
+}
+
+/** Signed whole percent of a fraction: +12%, −5%, 0%. "pending" when unknown. */
+function fmt_chg($x, $digits = 0)
+{
+    if ($x === null) {
+        return 'pending';
+    }
+    $v = round($x * 100, $digits);
+    if ($v == 0) {
+        return abs($x) < 0.0005 ? '0%' : ($x > 0 ? '+<1%' : "\u{2212}<1%");
+    }
+    return ($v > 0 ? '+' : "\u{2212}") . number_format(abs($v), $digits) . '%';
+}
+
+/** CSS class for a signed change. */
+function tone($x)
+{
+    return $x === null || abs($x) < 0.0005 ? '' : ($x > 0 ? 'is-up' : 'is-down');
+}
