@@ -217,6 +217,12 @@ class Router
                 return null;
             case 'sitemap.xml':
                 return Pages::sitemap();
+            case 'favicon.ico':
+                // Browsers and crawlers ask for /favicon.ico on pages without an icon tag (widgets, plain errors).
+                header('Content-Type: image/png');
+                header('Cache-Control: public, max-age=2592000');
+                readfile(AM_ROOT . '/assets/img/favicon-32.png');
+                return null;
             case 'robots.txt':
                 header('Content-Type: text/plain; charset=utf-8');
                 echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /wallet/\nSitemap: " . am_abs('/sitemap.xml') . "\n";
