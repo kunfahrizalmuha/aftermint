@@ -387,6 +387,37 @@ class TokenCheck
     }
 
     /**
+     * Leaves out candles whose close jumps more than 1,000 times above the last believable close. No real trade in these
+     * pools moves a price that far within one candle, but such prints do appear in some new pools' candles at the source
+     * (one graduated token showed a $1.7B value for 60 hours on $7 of hourly volume). A real rise, even a huge one, passes
+     * step by step. Returns array(chart, how many candles were left out).
+     */
+    public static function believable($chart)
+    {
+        $out = array();
+        $last = null;
+        $dropped = 0;
+        $gap = false;
+        foreach ($chart as $c) {
+            if ($last !== null && $last > 0 && $c[1] > $last * 1000) {
+                $dropped++;
+                $gap = true;
+                continue;
+            }
+            if ($gap) {
+                // The line breaks here instead of drawing a straight line across the candles left out.
+                $c = array($c[0], $c[1], isset($c[2]) ? $c[2] : 0, 1);
+                $gap = false;
+            }
+            $out[] = $c;
+            if ($c[1] > 0) {
+                $last = $c[1];
+            }
+        }
+        return array($out, $dropped);
+    }
+
+    /**
      * A token younger than about two hours with fewer than three candles gets a line through every trade instead:
      * Coingecko's latest trades (time and price of each), so a five minute old token still has a real chart.
      */
@@ -458,6 +489,10 @@ class TokenCheck
             $chart = $pool ? self::candles($addr, $pool['address'], $age, $ttl) : array();
         }
         $label = $frame[3] . ($migration && $curve ? ', bonding curve then the pool it graduated into' : '');
+        list($chart, $dropped) = self::believable($chart);
+        if ($dropped) {
+            $label .= '. ' . $dropped . ' candle' . ($dropped === 1 ? '' : 's') . ' left out: the price jumped over 1,000 times in one step, a glitch in the source data, not a real trade';
+        }
         $ticked = self::ticksIfYoung($addr, $chart, $age);
         if ($ticked) {
             $chart = $ticked;

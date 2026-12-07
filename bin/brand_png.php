@@ -1,7 +1,8 @@
 <?php
 // Writes the HTML sources for the brand PNGs (icons, Open Graph card, X avatar and banner) into a folder, with the
 // real survival curve from the census. A headless browser then renders each one at its exact size.
-// Usage: php bin/brand_png.php <out_dir>
+// Usage: php bin/brand_png.php <out_dir> [board.json]
+//   board.json: the census of another copy (for example the live site's /api/board), so the images carry its numbers.
 require __DIR__ . '/../app/bootstrap.php';
 
 $out = isset($argv[1]) ? rtrim($argv[1], '/\\') : sys_get_temp_dir() . '/aftermint-brand';
@@ -9,7 +10,7 @@ $out = isset($argv[1]) ? rtrim($argv[1], '/\\') : sys_get_temp_dir() . '/aftermi
 $root = str_replace('\\', '/', AM_ROOT);
 $font = 'file:///' . ltrim($root, '/') . '/assets/fonts/';
 
-$b = Stats::board();
+$b = isset($argv[2]) ? json_decode((string) file_get_contents($argv[2]), true) : Stats::board();
 $w = $b['ranges']['week'];
 $all = $w['all'];
 $n = (int) $all['n'];
@@ -37,7 +38,10 @@ $lockupDark = file_get_contents(AM_ROOT . '/assets/brand/aftermint-lockup-dark.s
 
 // Survival curve on a log time axis, 1 second to 3 days, as a step line.
 $curveSvg = function ($W, $H, $opt = array()) use ($curve, $INK, $ALIVE, $MUTED, $RULE) {
-    $o = array_merge(array('ink' => $INK, 'muted' => $MUTED, 'rule' => $RULE, 'dot' => $ALIVE, 'stroke' => 3.5, 'labels' => true, 'font' => 18, 'pad' => array(60, 16, 40, 16), 'hl' => null), $opt);
+    $o = array_merge(array('ink' => $INK, 'muted' => $MUTED, 'rule' => $RULE, 'dot' => $ALIVE, 'stroke' => 3.5, 'labels' => true, 'font' => 18, 'pad' => array(60, 16, 40, 16), 'hl' => null, 'curve' => null), $opt);
+    if ($o['curve'] !== null) {
+        $curve = $o['curve'];
+    }
     list($pl, $pt, $pb, $pr) = $o['pad'];
     $t0 = 1;
     $t1 = 259200;
@@ -192,6 +196,31 @@ $tgBanner = function ($W, $H) use ($head, $lockup, $curveSvg, $INK, $MUTED, $PAP
 };
 $files['tg-banner'] = array($tgBanner(1280, 640), 1280, 640, false, 'jpeg');
 $files['tg-intro'] = array($tgBanner(1280, 720), 1280, 720, false, 'jpeg');
+
+// README banner on GitHub, 1600 x 640: the product question, the three parts of the track, the whole census.
+$whole = $b['ranges']['all'];
+$wa = $whole['all'];
+$wHl = $wa['half_life'];
+$wHlText = $wHl !== null ? ($wHl < 3600 ? rtrim(rtrim(number_format($wHl / 60, 1), '0'), '.') . ' minutes' : rtrim(rtrim(number_format($wHl / 3600, 1), '0'), '.') . ' hours') : 'minutes';
+$wSpan = gmdate('M j', $whole['from']) . ' to ' . gmdate('M j, Y', $whole['to'] - 1);
+$chip = function ($t, $c) {
+    return '<span style="display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;background:#fff;border:2px solid #dfe3e8;font:700 24px RHT;color:#171d26">'
+        . '<span style="width:12px;height:12px;border-radius:50%;background:' . $c . '"></span>' . $t . '</span>';
+};
+$readme = $head(1600, 640, $PAPER)
+    . '<div style="position:absolute;inset:0;padding:64px 80px;box-sizing:border-box;display:grid;grid-template-columns:1fr 600px;gap:64px;align-items:center">'
+    . '<div style="display:grid;gap:26px;align-content:center">'
+    . '<div style="height:56px">' . str_replace('height="48"', 'height="56"', preg_replace('/width="[0-9.]+"/', 'width="252"', $lockup, 1)) . '</div>'
+    . '<div style="font-family:RHD;font-weight:780;font-size:78px;line-height:1.02;letter-spacing:-0.03em;color:' . $INK . ';text-wrap:balance">Will this Solana coin last?</div>'
+    . '<div style="font-size:29px;line-height:1.38;color:' . $MUTED . ';text-wrap:balance">A survival census of every Solana launchpad token, with the market around it, in plain words. Built on Coingecko data.</div>'
+    . '<div style="display:flex;flex-wrap:wrap;gap:12px">' . $chip('Analytics', '#2f6fde') . $chip('Data', $ALIVE) . $chip('Media', '#d9622b') . '</div>'
+    . '</div>'
+    . '<div style="display:grid;gap:14px">'
+    . '<div style="font:700 26px/1.3 RHT;color:' . $INK . ';text-wrap:balance">Half of ' . number_format((int) $wa['n']) . ' launches stopped trading within ' . e($wHlText) . '</div>'
+    . $curveSvg(600, 380, array('font' => 20, 'stroke' => 4.2, 'pad' => array(64, 16, 44, 16), 'hl' => array($wHl, 'half gone'), 'curve' => $wa['curve']))
+    . '<div style="font-size:19px;color:' . $MUTED . '">Share still trading, by time since launch. Census ' . e($wSpan) . ', 16 launchpads. Data provided by Coingecko.</div>'
+    . '</div></div></body></html>';
+$files['readme-banner'] = array($readme, 1600, 640, false);
 
 $list = array();
 foreach ($files as $name => $f) {

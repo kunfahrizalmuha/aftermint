@@ -1972,6 +1972,7 @@ a abbr.ab, button abbr.ab, .btn abbr.ab { cursor: inherit; }
 .blink-icon { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-md); border: 1px solid var(--border); }
 .blink-body { display: grid; gap: 10px; min-width: 0; }
 .blink-host { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.blink-host svg { width: 14px; height: 14px; flex: none; }
 .blink-title { margin: 0; font-size: 1.3rem; line-height: 1.25; }
 .blink-desc { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .blink-actions { display: flex; flex-wrap: wrap; gap: 8px; }

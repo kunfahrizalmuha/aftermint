@@ -21,12 +21,12 @@ if ($ok) {
         $metric = 'price';
         $per = $t['price'] !== null && $t['price'] >= 1 ? 1 : 1e6;
         foreach ($t['chart'] as $c) {
-            $pts[] = array($c[0], $c[1] * $per);
+            $pts[] = array($c[0], $c[1] * $per, !empty($c[3]));
         }
         $title = $per === 1 ? 'Price' : 'Price per 1M tokens';
     } else {
         foreach ($t['chart'] as $c) {
-            $pts[] = array($c[0], $c[1] * $t['supply']);
+            $pts[] = array($c[0], $c[1] * $t['supply'], !empty($c[3]));
         }
     }
 }

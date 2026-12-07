@@ -289,11 +289,27 @@ class Display
         }
         $svg .= '<text x="' . $ml . '" y="' . ($h - 3) . '">' . e(gmdate('M j', (int) $x0)) . '</text>';
         $svg .= '<text x="' . ($w - $mr) . '" y="' . ($h - 3) . '" text-anchor="end">' . e(gmdate('M j', (int) $x1)) . '</text>';
-        $d = '';
+        // A point with $p[2] set starts a new segment, so left-out data shows as a break, not a straight line.
+        $segs = array(array());
         foreach ($pts as $i => $p) {
-            $d .= ($i ? 'L' : 'M') . $X($p[0]) . ',' . $Y($p[1]);
+            if ($i && !empty($p[2])) {
+                $segs[] = array();
+            }
+            $segs[count($segs) - 1][] = $p;
         }
-        $svg .= '<path d="' . $d . 'L' . $X($x1) . ',' . $Y(0) . 'L' . $X($x0) . ',' . $Y(0) . 'Z" fill="' . $color . '" opacity="0.12"/>';
+        $d = '';
+        $area = '';
+        foreach ($segs as $s) {
+            $part = '';
+            foreach ($s as $i => $p) {
+                $part .= ($i ? 'L' : 'M') . $X($p[0]) . ',' . $Y($p[1]);
+            }
+            $d .= $part;
+            if ($s) {
+                $area .= $part . 'L' . $X($s[count($s) - 1][0]) . ',' . $Y(0) . 'L' . $X($s[0][0]) . ',' . $Y(0) . 'Z';
+            }
+        }
+        $svg .= '<path d="' . $area . '" fill="' . $color . '" opacity="0.12"/>';
         $svg .= '<path d="' . $d . '" class="series" style="stroke:' . $color . '"/>';
         $last = end($pts);
         $svg .= '<circle cx="' . $X($last[0]) . '" cy="' . $Y($last[1]) . '" r="4" class="dot-ring" style="stroke:' . $color . '"/>';

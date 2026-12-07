@@ -906,10 +906,17 @@
       var spanX = pts.length > 1 ? pts[pts.length - 1][0] - pts[0][0] : 0;
       tt.textContent = opts.autoTime && spanX < 172800 ? new Date(tv * 1000).toISOString().slice(11, 16) : (opts.xfmt ? opts.xfmt(tv) : F.date(tv)); svg.appendChild(tt);
     }
-    var d = '';
-    pts.forEach(function (p, k) { d += (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); });
+    // A point with p[2] set starts a new segment: the line breaks there (data left out) instead of bridging the gap.
+    var segs = [[]];
+    pts.forEach(function (p, k) { if (k && p[2]) segs.push([]); segs[segs.length - 1].push(p); });
+    var d = '', a = '';
+    segs.forEach(function (s) {
+      var part = '';
+      s.forEach(function (p, k) { part += (k ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); });
+      d += part;
+      if (s.length) a += part + 'L' + x(s[s.length - 1][0]).toFixed(1) + ',' + y(y0).toFixed(1) + 'L' + x(s[0][0]).toFixed(1) + ',' + y(y0).toFixed(1) + 'Z';
+    });
     if (opts.area) {
-      var a = d + 'L' + x(x1).toFixed(1) + ',' + y(y0).toFixed(1) + 'L' + x(x0).toFixed(1) + ',' + y(y0).toFixed(1) + 'Z';
       svg.appendChild(sv('path', { d: a, fill: color, opacity: 0.1, stroke: 'none' }));
     }
     svg.appendChild(sv('path', { d: d, class: 'series', style: 'stroke:' + color }));
@@ -2353,7 +2360,7 @@
     function drawChart(mode) {
       curMode = mode;
       var mc = mode === 'mc' && canMc;
-      var pts = t.chart.map(function (c) { return [c[0], mc ? c[1] * t.supply : (t.price >= 1 ? c[1] : c[1] * 1e6)]; });
+      var pts = t.chart.map(function (c) { return [c[0], mc ? c[1] * t.supply : (t.price >= 1 ? c[1] : c[1] * 1e6), c[3] ? 1 : 0]; });
       title.textContent = mc ? 'FDV since launch' : 'Price since launch';
       sub.textContent = (mc ? 'Fully diluted value: closing price per candle times every token that exists, in USD.' : (t.price >= 1 ? 'Closing price per candle, in USD.' : 'Price of one million tokens per candle, in USD.'))
         + (t.chart_frame ? ' ' + t.chart_frame.charAt(0).toUpperCase() + t.chart_frame.slice(1) + (t.migration ? '.' : (t.chart_pool_dex ? ' from its busiest pool (' + t.chart_pool_dex.replace(/-/g, ' ') + ').' : '.')) : '');

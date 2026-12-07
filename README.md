@@ -1,10 +1,46 @@
-# Aftermint
+<p align="center">
+  <img src="notes/readme-banner.png" alt="Aftermint: will this Solana coin last? Half of 139,591 launches stopped trading within 2.2 minutes. A survival census of every Solana launchpad token, built on Coingecko data." width="100%">
+</p>
 
-**What happens to Solana tokens after launch, and where the Solana market is moving.** Aftermint is a census of every token launched on 16 Solana launchpads. Each launch is measured once it is three days old: did it ever trade again, when was its last trade, did it graduate, does it still have real liquidity. On top of that census sit a live launch board with a reality check on every card, a daily note that exists for today too, and the Solana market around the launches: sector rotation, a Solana Season Index, SOL against the market, a trending study, new listings, DEX share, a wash trading volume check, stablecoins and liquid staking on Solana, holder concentration, where SOL trades, perps and funding, supply overhang, NFTs, the public companies that hold SOL, and a 60 second daily recap you can download as a video. Every token and NFT collection has its own page. To read, watch and share: a weekly report written from the data (email HTML, Markdown, RSS), data stories, a market heatmap and eleven live embeds. To research: a screener, a compare tool, risk and beta to SOL, road to all-time high, holder growth and a watchlist. A homepage ties it together with a live number from every page. Token and wallet checks, a Reclaim transaction that closes empty token accounts (also a Solana Action and Blink), a free API, an MCP server with 52 tools, and an Ask bubble that answers from the data. The site is organized in three parts, after the track: **Analytics** (what is happening, measured), **Data** (every dataset, its Coingecko source and freshness, free to take away) and **Media** (X threads that are new on every refresh, a daily video, share cards and embeds).
+<h1 align="center">Aftermint</h1>
+
+<p align="center">
+  <b>What happens to Solana tokens after launch, and where the Solana market is moving.</b><br>
+  A census of every token from 16 Solana launchpads, the market around it, and the media made from it, in plain words, built on Coingecko data.
+</p>
+
+<p align="center">
+  <a href="https://aftermint-production.up.railway.app"><img src="https://img.shields.io/badge/Live_site-Open_Aftermint-0a924b?style=for-the-badge" alt="Live site"></a>
+  <a href="https://t.me/aftermintbot"><img src="https://img.shields.io/badge/Telegram-%40aftermintbot-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram bot @aftermintbot"></a>
+  <a href="https://aftermint-production.up.railway.app/blink"><img src="https://img.shields.io/badge/Solana-Reclaim_Blink-9945FF?style=for-the-badge&logo=solana&logoColor=white" alt="Solana Reclaim Blink"></a>
+  <a href="https://aftermint-production.up.railway.app/docs"><img src="https://img.shields.io/badge/API_%2B_MCP-free%2C_no_key-171D26?style=for-the-badge" alt="Free API and MCP server"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Data-Coingecko_Pro_API-8DC63F?style=flat-square" alt="Data: Coingecko Pro API">
+  <img src="https://img.shields.io/badge/Track-Analytics%2C_Data_%26_Media-2F6FDE?style=flat-square" alt="Track: Analytics, Data and Media">
+  <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
+  <img src="https://img.shields.io/badge/version-2.5.0-535861?style=flat-square" alt="Version 2.5.0">
+</p>
+
+## At a glance
+
+| | |
+| --- | --- |
+| **Try it** | [Live site](https://aftermint-production.up.railway.app) · [How it works, in plain words](https://aftermint-production.up.railway.app/how-it-works) · [Check a token](https://aftermint-production.up.railway.app/token/13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump) · [Telegram bot](https://t.me/aftermintbot) · [Reclaim Blink](https://aftermint-production.up.railway.app/blink) |
+| **Census** | 139,591 launches from 16 Solana launchpads, December 1 to 4, 2026, each checked again three days after launch. Half stopped trading within 2.2 minutes; 2.0% still had real liquidity. |
+| **Analytics** | 40 pages in five groups: launches, market, onchain, money, research. Every number live. |
+| **Data** | 25 datasets with their Coingecko endpoints, a free JSON API with an OpenAPI spec, a CSV per launch day, an MCP server with 52 tools. |
+| **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
+| **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
+| **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
+| **Code** | https://github.com/kunfahrizalmuha/aftermint |
+
+## What it is
+
+Aftermint is a census of every token launched on 16 Solana launchpads. Each launch is measured once it is three days old: did it ever trade again, when was its last trade, did it graduate, does it still have real liquidity. On top of that census sit a live launch board with a reality check on every card, a daily note that exists for today too, and the Solana market around the launches: sector rotation, a Solana Season Index, SOL against the market, a trending study, new listings, DEX share, a wash trading volume check, stablecoins and liquid staking on Solana, holder concentration, where SOL trades, perps and funding, supply overhang, NFTs, the public companies that hold SOL, and a 60 second daily recap you can download as a video. Every token and NFT collection has its own page. To read, watch and share: a weekly report written from the data (email HTML, Markdown, RSS), data stories, a market heatmap and eleven live embeds. To research: a screener, a compare tool, risk and beta to SOL, road to all-time high, holder growth and a watchlist. A homepage ties it together with a live number from every page. Token and wallet checks, a Reclaim transaction that closes empty token accounts (also a Solana Action and Blink), a free API, an MCP server with 52 tools, and an Ask bubble that answers from the data. The site is organized in three parts, after the track: **Analytics** (what is happening, measured), **Data** (every dataset, its Coingecko source and freshness, free to take away) and **Media** (X threads that are new on every refresh, a daily video, share cards and embeds).
 
 Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.0, December 7, 2026 (see [Versions](#versions)).
-
-**Live:** https://aftermint-production.up.railway.app  ·  **Telegram bot:** [@aftermintbot](https://t.me/aftermintbot)  ·  **Code:** https://github.com/kunfahrizalmuha/aftermint
 
 ## In plain words
 
@@ -15,17 +51,21 @@ Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media
 - **Start here:** `/how-it-works` explains the product, the steps and the ten words you will meet, with no crypto knowledge needed. Every page opens with an "In plain words" box that says what question it answers.
 
 > Half of the 43,774 tokens launched on Solana launchpads on December 1, 2026 stopped trading within 2.4 minutes. Of 100 typical launches, 36 never traded again after their first minute and fewer than 1 still did $1,000 of daily volume three days later.
-> (Census as of December 7, 2026, counting from December 1: 119,049 tokens across 266 fifteen-minute launch windows, December 1 to 3. Half-life over the whole census: 2.2 minutes. Only 1.9% still had real liquidity, trading with $1,000 or more in their pools, three days after launch. The census grows by about 40,000 tokens a day; the live numbers are on the site.)
+> (Census on the live site on December 7, 2026, counting from December 1: 139,591 tokens across 307 fifteen-minute launch windows, December 1 to 4. Half-life over the whole census: 2.2 minutes. Only 2.0% still had real liquidity, trading with $1,000 or more in their pools, three days after launch. The census grows by about 40,000 tokens a day, so the live numbers on the site are higher.)
 
 ## Screenshots
 
-| Homepage | Survival board |
-| --- | --- |
-| ![Homepage: today on Solana, the three parts (Analytics, Data, Media), movers ticker and the census headline](notes/screenshots/homepage.png) | ![Survival board with half-life marker and launchpad table](notes/screenshots/survival-board.png) |
+Taken from the live site on December 7, 2026.
 
-| Sector rotation | Treasury company tracker |
-| --- | --- |
-| ![Share of Solana token market cap by sector, 30 days ago, 7 days ago and now](notes/screenshots/sector-rotation.png) | ![Break-even price of every public company holding SOL, with a SOL price slider](notes/screenshots/treasury-tracker.png) |
+<table>
+<tr><td width="50%" valign="top"><b>Homepage</b><br><img src="notes/screenshots/homepage.png" alt="Homepage: will this Solana coin last, today on Solana, and the three parts Analytics, Data and Media"></td><td width="50%" valign="top"><b>How it works, in plain words</b><br><img src="notes/screenshots/how-it-works.png" alt="How it works page: the short version with this week's numbers, what you can do, five steps"></td></tr>
+<tr><td width="50%" valign="top"><b>Survival board</b><br><img src="notes/screenshots/survival-board.png" alt="Survival board: survival curve with the half-life marked and the launchpad league table"></td><td width="50%" valign="top"><b>Token check</b><br><img src="notes/screenshots/token-check.png" alt="Token check: verdict, odds against its launchpad, live FDV chart, market and security flags"></td></tr>
+<tr><td width="50%" valign="top"><b>Live launch board</b><br><img src="notes/screenshots/live-board.png" alt="Live board: just launched, close to graduating and just graduated, each with census odds"></td><td width="50%" valign="top"><b>Telegram bot, running in the page</b><br><img src="notes/screenshots/telegram-bot.png" alt="The real bot screens in the browser: a pasted address returns the token card with its buttons"></td></tr>
+<tr><td width="50%" valign="top"><b>Reclaim Blink</b><br><img src="notes/screenshots/blink.png" alt="Blink page: the Reclaim Solana Action as a card with a working button"></td><td width="50%" valign="top"><b>Wallet check</b><br><img src="notes/screenshots/wallet-check.png" alt="Wallet graveyard: share of traded tokens that died, PnL, and the SOL that can be reclaimed"></td></tr>
+<tr><td width="50%" valign="top"><b>Sector rotation</b><br><img src="notes/screenshots/sector-rotation.png" alt="Share of Solana token market cap by sector, 30 days ago, 7 days ago and now"></td><td width="50%" valign="top"><b>Treasury companies</b><br><img src="notes/screenshots/treasury-tracker.png" alt="Break-even price of every public company holding SOL, with a SOL price slider"></td></tr>
+</table>
+
+<p align="center"><b>Ask, on a phone</b><br><img src="notes/screenshots/ask-mobile.png" alt="Ask bubble on a phone: a question in plain words answered from the census" width="320"></p>
 
 ## Who it is for
 
@@ -40,7 +80,7 @@ The site is built the same way. The header opens with **How it works** (the plai
 | Part of the track | What Aftermint ships |
 | --- | --- |
 | **Analytics** | A launchpad survival study run as a live dashboard: Kaplan-Meier survival curves, half-life, graduation, real liquidity, launch hours and themes for every Solana launchpad, any launch day selectable. One level up: sector rotation, a season index against SOL, DEX share, a wash trading check, supply overhang, NFT floors and a treasury company stress tracker. A live board where every token carries a census base rate. |
-| **Data** | A census of every launchpad token since December 1 (119,000+ by December 7, about 40,000 more each day) measured three days after launch and re-checked at day 7, 14 and 30, an early read for today, daily snapshots of sector shares, the season index, DEX share, wash share, supply and NFT totals, a CSV per launch day, a free JSON API with an OpenAPI spec, and an MCP server with 52 tools so AI agents can query all of it. A data catalog (`/datasets`) lists all 25 datasets with the Coingecko endpoints each reads, how often it refreshes and when it last did, read live. |
+| **Data** | A census of every launchpad token since December 1 (139,000+ on December 7, about 40,000 more each day) measured three days after launch and re-checked at day 7, 14 and 30, an early read for today, daily snapshots of sector shares, the season index, DEX share, wash share, supply and NFT totals, a CSV per launch day, a free JSON API with an OpenAPI spec, and an MCP server with 52 tools so AI agents can query all of it. A data catalog (`/datasets`) lists all 25 datasets with the Coingecko endpoints each reads, how often it refreshes and when it last did, read live. |
 | **Research tools** | A screener over every Solana token with 14 columns and CSV export, a compare tool for up to four tokens with plain-language takeaways, risk and beta to SOL, road to all-time high, holder growth (accumulation or exit), a market heatmap and a personal watchlist. |
 | **Media** | A thread studio (`/threads`) that writes a ready-to-post X thread from live numbers on six topics or any launch day, a new version on every refresh. A weekly report written from the data, ready to paste as email HTML or Markdown and delivered by RSS. Data stories that walk through one question chart by chart with what each chart means. A 60 second video recap of the Solana market, drawn in the browser and downloadable as MP4 or WebM. A written note for every launch day, a weekly sector note and a "what it says" note on every market page, with ready-to-post X threads. One click "Download image" cards (1200 x 675 PNG) on every page. Eleven live embeds for newsletters and blogs (survival curve, token charts, launchpad, token and census cards, season gauge, sector mix, market heatmap, stablecoins, treasury companies), each with a live preview. |
 
@@ -366,7 +406,7 @@ No framework, no build step, no client-side dependencies.
 
 ## Versions
 
-- **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference.
+- **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference, candles with impossible price jumps left out of token charts (the chart says so and breaks the line there), and a Blink page on the site's own domain after dial.to was paused.
 - **2.4**: plain words for people new to crypto: `/how-it-works`, an "In plain words" box on every page, plain labels in the bot.
 - **2.3**: the Telegram bot covers the whole site (Explore, Ask, threads, data), works in groups, profile photo and banner.
 - **2.2**: quick search, why it moved, what changed today, the risk read and creator check, Telegram alerts, the guided tour, survivor holders.
