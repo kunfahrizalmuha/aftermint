@@ -1,0 +1,11 @@
+# Never send secrets, the local database or test state into an image.
+.git
+.env
+.env.*
+!.env.example
+data/
+tests/devnet-state.json
+notes/screenshots/
+*.log
+*.tgz
+*.vbs

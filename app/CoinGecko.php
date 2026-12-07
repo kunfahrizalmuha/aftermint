@@ -68,7 +68,7 @@ class CoinGecko
             if (!is_array($j)) {
                 $j = array('cli' => 0, 'web' => 0);
             }
-            $k = am_is_cli() ? 'cli' : 'web';
+            $k = am_is_cli() || am_internal() === 'collector' ? 'cli' : 'web';
             $j[$k] = (isset($j[$k]) ? $j[$k] : 0) + $n;
             ftruncate($fh, 0);
             rewind($fh);
@@ -135,6 +135,20 @@ class CoinGecko
         }
         $before = $this->calls;
         $out = array();
+        if (!am_is_cli() && am_internal() !== 'collector' && $reqs) {
+            // Page views and the public API share the key with the census collector, so they get a hard daily cap
+            // (WEB_HARD_DAILY_CALLS, default 12000) and a per-visitor budget (300 calls per 10 minutes). Past either,
+            // pages fall back to what is cached instead of calling Coingecko.
+            $u = self::usage();
+            $why = $u['web'] >= (int) am_env('WEB_HARD_DAILY_CALLS', 12000) ? 'Daily web budget used'
+                : (am_internal() !== 'bot' && !am_rate('cg', 300, 600, count($reqs)) ? 'Too many new lookups from one visitor' : null);
+            if ($why) {
+                foreach ($reqs as $k => $r) {
+                    $out[$k] = array('ok' => false, 'status' => 429, 'data' => null, 'date' => null, 'error' => $why);
+                }
+                return $out;
+            }
+        }
         $queue = array();
         foreach ($reqs as $k => $r) {
             $queue[] = array('k' => $k, 'url' => $this->url($r[0], isset($r[1]) ? $r[1] : array()), 'try' => 0);

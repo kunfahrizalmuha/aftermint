@@ -59,14 +59,7 @@ class Agent
     /** 30 questions per 10 minutes per visitor. */
     private static function allow()
     {
-        $ip = isset($_SERVER['HTTP_CF_CONNECTING_IP']) ? $_SERVER['HTTP_CF_CONNECTING_IP'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'x');
-        $key = 'agent_rl_' . substr(sha1($ip . date('YmdH') . floor(date('i') / 10)), 0, 16);
-        $n = (int) Cache::get($key, 700);
-        if ($n >= 30) {
-            return false;
-        }
-        Cache::put($key, $n + 1);
-        return true;
+        return am_rate('ask', 30, 600);
     }
 
     private static function llmBudgetLeft()

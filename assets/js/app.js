@@ -1838,8 +1838,15 @@
     // Escape first, then allow a tiny markdown subset: **bold**, `code`, [label](/path), "- " lists, paragraphs.
     var esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     esc = esc.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-    esc = esc.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g, function (m0, label, href) {
-      var ext = /^https?:/.test(href) && href.indexOf(location.host) === -1;
+    // Links only to this site's own pages or a few known sites: a token name cannot slip a link of its own into an answer.
+    var LINK_HOSTS = /^(www\.)?(coingecko\.com|geckoterminal\.com|solscan\.io|explorer\.solana\.com|t\.me)$/;
+    esc = esc.replace(/\[([^\]]+)\]\(((?:https:\/\/|\/(?!\/))[^\s)]*)\)/g, function (m0, label, href) {
+      var ext = /^https:/.test(href);
+      if (ext) {
+        var host = '';
+        try { host = new URL(href).hostname; } catch (e) { return label; }
+        if (host !== location.hostname && !LINK_HOSTS.test(host)) return label;
+      }
       return '<a href="' + href.replace(/"/g, '%22') + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
     });
     var out = [], list = [];

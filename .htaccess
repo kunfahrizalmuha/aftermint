@@ -6,12 +6,12 @@ DirectoryIndex index.php
 
   # Never serve private folders or dotfiles.
   RewriteRule ^index\.php$ - [L]
-  RewriteRule ^(app|bin|data|deploy|notes)(/|$) - [F,L]
+  RewriteRule ^(app|bin|data|deploy|notes|tests)(/|$) - [F,L,NC]
   # Let's Encrypt proves the domain here; every other dot path stays private.
   RewriteRule ^\.well-known/acme-challenge/ - [L]
   RewriteRule (^|/)\. - [F,L]
-  RewriteRule ^(README\.md|need_this\.txt|Dockerfile|railway\.json)$ - [F,L]
-  RewriteRule \.(php|vbs|sqlite|log|sh|tgz)$ - [F,L]
+  RewriteRule ^(README\.md|AUDIT\.md|need_this\.txt|Dockerfile|railway\.json)$ - [F,L,NC]
+  RewriteRule \.(php|vbs|sqlite|sqlite-wal|sqlite-shm|log|sh|tgz|gz|xz|py|mjs)$ - [F,L,NC]
 
   # Real static files are served directly.
   RewriteCond %{REQUEST_FILENAME} -f
@@ -21,9 +21,15 @@ DirectoryIndex index.php
   RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
+<IfModule mod_setenvif.c>
+  # Behind a TLS proxy (Railway), the original scheme arrives in X-Forwarded-Proto.
+  SetEnvIf X-Forwarded-Proto "^https$" AM_HTTPS
+</IfModule>
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=15552000" env=AM_HTTPS
   <FilesMatch "\.(woff2|svg|png|ico)$">
     Header set Cache-Control "public, max-age=2592000, immutable"
   </FilesMatch>

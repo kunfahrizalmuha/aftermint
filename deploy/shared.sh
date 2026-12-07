@@ -66,6 +66,15 @@ if [ -f "$SRC/data/aftermint.sqlite" ] && { [ "$FRESH" -eq 1 ] || [ ! -f "$WEB/d
   cp "$SRC/data/aftermint.sqlite" "$WEB/data/aftermint.sqlite"
   [ -d "$SRC/data/cache" ] && cp -R "$SRC/data/cache/." "$WEB/data/cache/"
 fi
+# A random CRON_SECRET if it is still the example value, and AM_SCHEDULER=1: cron runs the collector, so page
+# views never do collector work.
+"$PHP" -r '$f = $argv[1]; $t = (string) file_get_contents($f);
+  if (!preg_match("/^CRON_SECRET=(?!change-me).{16,}$/m", $t)) {
+    $s = "CRON_SECRET=" . bin2hex(random_bytes(24));
+    $t = preg_match("/^CRON_SECRET=.*$/m", $t) ? preg_replace("/^CRON_SECRET=.*$/m", $s, $t) : rtrim($t, "\n") . "\n" . $s . "\n";
+  }
+  if (!preg_match("/^AM_SCHEDULER=1$/m", $t)) { $t = rtrim($t, "\n") . "\nAM_SCHEDULER=1\n"; }
+  file_put_contents($f, $t);' "$WEB/.env"
 chmod 640 "$WEB/.env"
 
 # 2. Public address, used by share links, Blinks and the bot's buttons.

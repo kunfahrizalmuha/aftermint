@@ -21,6 +21,8 @@
   <img src="https://img.shields.io/badge/Track-Analytics%2C_Data_%26_Media-2F6FDE?style=flat-square" alt="Track: Analytics, Data and Media">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
   <img src="https://img.shields.io/badge/version-2.5.0-535861?style=flat-square" alt="Version 2.5.0">
+  <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-0a924b?style=flat-square" alt="Audit: every claim tested"></a>
+  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-15_findings_fixed-0a924b?style=flat-square" alt="Security review: 15 findings fixed"></a>
 </p>
 
 ## At a glance
@@ -34,7 +36,37 @@
 | **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
 | **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
+| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and a security review found 15 issues, all fixed and live, 14 of them proved by a test. The test scripts are in [tests/](tests/). |
 | **Code** | https://github.com/kunfahrizalmuha/aftermint |
+
+## Contents
+
+1. [What it is](#what-it-is)
+2. [In plain words](#in-plain-words)
+3. [Screenshots](#screenshots)
+4. [Who it is for](#who-it-is-for)
+5. [How it fits the track: Analytics, Data & Media](#how-it-fits-the-track-analytics-data--media)
+6. [Features](#features)
+   - [Launch survival, sectors, embeds, treasuries and the daily recap](#launch-survival-sectors-embeds-treasuries-and-the-daily-recap)
+   - [Solana market structure: season, DEX share, real volume, supply and NFTs](#solana-market-structure-season-dex-share-real-volume-supply-and-nfts)
+   - [Token and NFT pages, stablecoins, staking, perps and where SOL trades](#token-and-nft-pages-stablecoins-staking-perps-and-where-sol-trades)
+   - [Read, watch and share: reports, stories and research tools](#read-watch-and-share-reports-stories-and-research-tools)
+   - [Real-world assets, other chains, market mood and plain-language terms](#real-world-assets-other-chains-market-mood-and-plain-language-terms)
+   - [Analytics, Data and Media as the site's shape, and the thread studio](#analytics-data-and-media-as-the-sites-shape-and-the-thread-studio)
+   - [Why it moved, risk read, creators, Blinks, the Telegram bot and search](#why-it-moved-risk-read-creators-blinks-the-telegram-bot-and-search)
+7. [What is in it](#what-is-in-it)
+8. [How Coingecko API is used](#how-coingecko-api-is-used)
+9. [How Solana is used](#how-solana-is-used)
+10. [API and MCP server](#api-and-mcp-server)
+11. [Method in short](#method-in-short)
+12. [Run it in 5 minutes](#run-it-in-5-minutes)
+13. [Verify it yourself](#verify-it-yourself)
+14. [Setup](#setup)
+    - [Host it free on one small server](#host-it-free-on-one-small-server)
+15. [Brand](#brand)
+16. [Project layout](#project-layout)
+17. [Versions](#versions)
+18. [Notes](#notes)
 
 ## What it is
 
@@ -84,9 +116,15 @@ The site is built the same way. The header opens with **How it works** (the plai
 | **Research tools** | A screener over every Solana token with 14 columns and CSV export, a compare tool for up to four tokens with plain-language takeaways, risk and beta to SOL, road to all-time high, holder growth (accumulation or exit), a market heatmap and a personal watchlist. |
 | **Media** | A thread studio (`/threads`) that writes a ready-to-post X thread from live numbers on six topics or any launch day, a new version on every refresh. A weekly report written from the data, ready to paste as email HTML or Markdown and delivered by RSS. Data stories that walk through one question chart by chart with what each chart means. A 60 second video recap of the Solana market, drawn in the browser and downloadable as MP4 or WebM. A written note for every launch day, a weekly sector note and a "what it says" note on every market page, with ready-to-post X threads. One click "Download image" cards (1200 x 675 PNG) on every page. Eleven live embeds for newsletters and blogs (survival curve, token charts, launchpad, token and census cards, season gauge, sector mix, market heatmap, stablecoins, treasury companies), each with a live preview. |
 
-### The organizer's five ideas, all built
+## Features
 
-| Idea | Where it is |
+Every feature, grouped by what it does, with the page where you find it.
+
+### Launch survival, sectors, embeds, treasuries and the daily recap
+
+The organizer's suggested projects for this track, all built.
+
+| Feature | Where it is |
 | --- | --- |
 | Launchpad survival study: how many tokens still have real liquidity after 7 and 30 days, by launchpad | `/survival`, `/launchpads` and every `/launchpad/{slug}`: survival curves, half-life, graduation, and "real liquidity" (still trading with at least $1,000 in its pools) at day 3, 7 and 30. Day 3 is measured for every launch; day 7 and 30 come from re-checks and show "pending, first result Dec 7 / Dec 30" until enough launches are that old. |
 | Narrative rotation tracker: which Solana sectors are taking share week on week, with a weekly note | `/sectors`: AI, DePIN, payments, RWA, memes, DeFi, gaming and infrastructure as a share of Solana token market cap, now against 1, 7 and 30 days ago, returns, share of volume, top tokens, movers, and a weekly note plus X thread written by the code. Shares are stored daily from the first run. |
@@ -94,9 +132,9 @@ The site is built the same way. The header opens with **How it works** (the plai
 | Treasury company risk tracker | `/treasuries`: every public company holding SOL, its average cost (reported, or rebuilt from its filings), how far SOL must rise for it to break even, mNAV, a stress level from public facts, and every purchase or sale with a link to the filing. A slider moves the SOL price and shows who is under water at any price. |
 | Daily market recap generator: 60 second video or X thread | `/recap`: SOL, the biggest Solana movers, where the volume went, sector moves, launches so far today, fresh graduations and treasury stress, as a 60 second video (play it, or download MP4/WebM) and as an X thread. Coingecko's AI Coin Insights is not part of the key used here, so the recap does not use it. |
 
-### Five more ideas, built on the same data
+### Solana market structure: season, DEX share, real volume, supply and NFTs
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Solana Season Index: are Solana tokens beating SOL? | `/season`: share of the 50 largest Solana-native tokens that beat SOL over 7, 30 and 200 days (75+ token season, 25 or less SOL season), an equal-weight basket against SOL over 7 days from Coingecko sparklines, every token ranked against SOL, by sector, and stored every day. |
 | Solana DEX share | `/dexes`: the 200 busiest Solana pools of the day grouped by DEX: volume, liquidity, average trade, turnover, and who carries SOL and stablecoin flow versus new-token flow. |
@@ -104,9 +142,9 @@ The site is built the same way. The header opens with **How it works** (the plai
 | Supply overhang | `/supply`: market cap against fully diluted value for every Solana token tracked: how much value is not circulating yet, by sector and by token, the lowest-float tokens, and how low-float tokens moved over 30 days compared with fully circulating ones. |
 | Solana NFT pulse | `/nfts`: the top Solana collections on Coingecko with floors in SOL and in dollars side by side, market cap, 24 hour volume, sales, owners and the biggest floor moves. |
 
-### Ten more ideas
+### Token and NFT pages, stablecoins, staking, perps and where SOL trades
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Token profiles | `/coin/{id}`: every token gets its own page (no links out to other sites): price, market cap, 90 day price, market cap and "against SOL" charts, performance, supply and float, and for Solana tokens the holder split, mint and freeze authority and busiest pools. |
 | NFT collection pages | `/nft/{id}`: floor in SOL and in dollars, 90 day floor, volume and market cap charts, owners, sales, all-time high, and the collection's links. The NFT pulse links here. |
@@ -119,11 +157,11 @@ The site is built the same way. The header opens with **How it works** (the plai
 | New listings | `/listings`: the 200 latest Coingecko listings by home chain, and how every Solana listing has traded since its first price. |
 | Holder concentration | `/holders`: holders and the share of supply in the top 10, 20 and 40 wallets for the 40 largest Solana tokens, with mint and freeze authority. |
 
-### Ten more: read, watch and share, with the meaning spelled out
+### Read, watch and share: reports, stories and research tools
 
 The track asks for insight, not just numbers. Every one of these says what the numbers mean.
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Weekly report (newsletter) | `/weekly`: the Solana week in one read, rebuilt daily from every dataset: a five-point summary, then one section per topic with a "What it means" line. One click copies it as email-safe HTML or Markdown; `/weekly.md` and the RSS feed `/feed.xml` (weekly issue, daily recap, daily notes) let newsletter tools pull it automatically. |
 | Data stories | `/stories`: "The first hour decides", "The SOL treasury trade, under water", "Where Solana's money waits", "The listing hangover". Fixed words, live numbers, a chart per chapter and what it means. |
@@ -134,13 +172,13 @@ The track asks for insight, not just numbers. Every one of these says what the n
 | Road to all-time high | `/drawdowns`: how far every token is below its high, what it needs to rise to get back, by sector, and the tokens closest to and furthest from their highs. |
 | Holder growth | `/holder-growth`: 30 days of holder counts for the 40 largest Solana tokens against their price: accumulation (more holders, lower price), momentum, distribution, or exit. |
 | Watchlist | `/watchlist`: a personal list stored only in the browser, with price, a 90 day sparkline, performance against SOL, distance from the high and one line on what it means. |
-| Five new live embeds | Season gauge, sector mix, market heatmap, stablecoins on Solana and treasury companies, each in the `/embed` gallery with a live preview and in the builder. |
+| More live embeds | Season gauge, sector mix, market heatmap, stablecoins on Solana and treasury companies, each in the `/embed` gallery with a live preview and in the builder. |
 
 And a **homepage** (`/`) that brings it together: "Today on Solana" (SOL, launches so far, graduations, season index, top sector, busiest DEX, treasuries), a ticker of the day's movers, the census headline with its survival curve, a card with a live number for every page, the newest launches, the market mix, and where every number comes from.
 
-### Ten more: real-world assets, other chains, mood, and every short form explained
+### Real-world assets, other chains, market mood and plain-language terms
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Real-world assets on Solana | `/rwa`: every tokenized stock, treasury fund, gold token and credit token Coingecko tracks with a Solana mint. Value on Solana is the coin's market cap times the share of its supply minted on Solana (a mint can hold tokens that are not circulating, so the value never exceeds the market cap). By asset type, by token, Solana's share of all RWA, recorded daily. |
 | Solana against other chains | `/chains`: DEX volume, trades, average trade size, turnover and new pools in the 100 busiest pools of Solana, Ethereum, Base, BNB Chain, Arbitrum and Sui, the same measure on every chain; SOL against other base chain coins over 24 hours to a year. |
@@ -155,9 +193,9 @@ And a **homepage** (`/`) that brings it together: "Today on Solana" (SOL, launch
 
 And **every short form on the site is explained**: "24 h", "2.4 min", "$1.2M", "1.5x", "OI", "FDV", "ATH", "LST", "DEX", "mNAV" and about 50 more carry a dotted underline and an instant bubble with the full words ("24 hours", "$1.2 million", "open interest: the value of open futures positions"), on every page and on content that loads later. `/glossary` lists 71 terms in plain words, searchable, each with a link to where it is used; the Ask bubble and the `glossary` MCP tool answer "what is FDV?" from the same list.
 
-### Analytics, Data, Media as the site's own shape, and threads that are never the same twice
+### Analytics, Data and Media as the site's shape, and the thread studio
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Three parts | The header menus are Analytics (40 pages in five columns: launches, market, onchain, money, research), Data and Media, between How it works and Live. The homepage opens with one card per part and then one section per part, each with a live number on every card. |
 | Statements | `app/Statements.php` writes about 60 short, true sentences from the cached datasets behind the pages (no extra Coingecko calls), each in two or three wordings and tied to the page its number comes from: "Half of the 43,774 tokens launched on Solana launchpads on Dec 1 stopped trading within 2.4 minutes." Statements that need a subject carry it, so each can be posted alone. |
@@ -167,9 +205,9 @@ And **every short form on the site is explained**: "24 h", "2.4 min", "$1.2M", "
 | Data catalog | `/datasets`: 25 datasets, each with what it holds, its Coingecko endpoints, its refresh schedule and its last update read live, a page link and a JSON link; the CSV of every census token per launch day; the JSON API, MCP and feeds side by side. |
 | API, MCP, Ask | `/api/thread?topic=&v=&date=`, `/api/statements?topic=`, `/api/statement`; MCP tools `x_thread` and `statements`; the Ask bubble answers "give me a thread about sectors" or "give me a statement on launches". |
 
-### Ten more: why it moved, what changed, creators, risk, Blinks, alerts, search and a tour
+### Why it moved, risk read, creators, Blinks, the Telegram bot and search
 
-| Idea | Where it is |
+| Feature | Where it is |
 | --- | --- |
 | Why it moved | `/why`: the day's biggest Solana movers ($5M+) with the reasons the data shows, each with its numbers: how much of the move the market explains (beta to SOL), the sector's day, turnover against the sector's usual, trending, listing age, all-time high, buy share in its busiest pool, and every $1,000+ trade Coingecko returns. This replaces AI Coin Insights, which this key cannot reach; no model writes these. Also on `/recap` and in the thread studio. |
 | What changed today | `/changes`: every dataset compared with the day before by fixed, published rules (launch half-life and pace, sector share, season, mood, SOL's own move, stablecoins below peg, staking, perps, DEX share, wash-like volume, chains, treasury companies, the biggest mover). Kept per day in SQLite, so the feed builds a history. |
@@ -177,7 +215,7 @@ And **every short form on the site is explained**: "24 h", "2.4 min", "$1.2M", "
 | Risk read | Every token page has a 0 to 100 score with every point explained: census base rate for its launchpad and age, mint and freeze authority, top 10 holders, creator share, liquidity, an empty post-graduation pool, honeypot flag, lookalike name. A checklist, not a prediction. |
 | Token Blinks | Every token page is also a Solana Action (`/api/actions/token/{mint}`, matched by `/actions.json` for `/token/*`): the card shows its survival, census odds and risk read as a generated SVG, with the Reclaim button. |
 | Survivor holders | `/survivors`: for the latest final census day, the top 25 holders of the 60 busiest survivors, with pools, bonding curves and other program accounts removed by an ed25519 curve check (program-derived addresses have no private key). What is left: wallets that keep showing up among the holders of the launches that lasted. |
-| Telegram bot | [@aftermintbot](https://t.me/aftermintbot), `/alerts` and `app/Alerts.php`. Paste a token address for a card (survival, census odds, price, liquidity, holders, risk read) with buttons for the risk details, the creator check, watch, the full page and the token Blink; paste a wallet for its launch record and the SOL it can reclaim, with the Reclaim Blink. `/watch` sends a message when a token stops trading, trades again, graduates, drops under $1,000 of liquidity or moves 50%. `/why`, `/changes`, `/fact`, `/reclaim`, `/daily` (a daily digest). Every screen is one message: buttons edit it in place and a new menu replaces the old one. Works in groups: as an admin it answers every pasted address, and the group shares one watchlist and digest that only its admins change. The whole site is in it too (`app/Bot.php`): `/explore` opens every page of the navigation with its live numbers, `/ask` (or any plain text in a chat) answers from the same engine as the Ask bubble, `/thread` writes an X thread, `/data` lists the 25 datasets with their JSON endpoints and a CSV per day, plus survivor holders, sector notes, research notes, the glossary and the tour. Every page links to its screen in the bot (`t.me/aftermintbot?start=...`), inline mode shares a token card in any chat (`@aftermintbot <address>`), and `/alerts` runs the real bot screens in the browser (`/api/bot`). Live replies with `php bin/telegram.php` (long polling) or, on hosting where nothing can stay running, `php bin/telegram.php --webhook` (Telegram posts to `/api/telegram/{secret}`; `--status` shows delivery); otherwise the collector polls. |
+| Telegram bot | [@aftermintbot](https://t.me/aftermintbot), `/alerts` and `app/Alerts.php`. Paste a token address for a card (survival, census odds, price, liquidity, holders, risk read) with buttons for the risk details, the creator check, watch, the full page and the token Blink; paste a wallet for its launch record and the SOL it can reclaim, with the Reclaim Blink. `/watch` sends a message when a token stops trading, trades again, graduates, drops under $1,000 of liquidity or moves 50%. `/why`, `/changes`, `/fact`, `/reclaim`, `/daily` (a daily digest). Every screen is one message: buttons edit it in place and a new menu replaces the old one. Works in groups: as an admin it answers every pasted address, and the group shares one watchlist and digest that only its admins change. The whole site is in it too (`app/Bot.php`): `/explore` opens every page of the navigation with its live numbers, `/ask` (or any plain text in a chat) answers from the same engine as the Ask bubble, `/thread` writes an X thread, `/data` lists the 25 datasets with their JSON endpoints and a CSV per day, plus survivor holders, sector notes, research notes, the glossary and the tour. Every page links to its screen in the bot (`t.me/aftermintbot?start=...`), inline mode shares a token card in any chat (`@aftermintbot <address>`), and `/alerts` runs the real bot screens in the browser (`/api/bot`). Live replies with `php bin/telegram.php` (long polling) or, on hosting where nothing can stay running, `php bin/telegram.php --webhook` (Telegram posts to `/api/telegram` with the secret in its `X-Telegram-Bot-Api-Secret-Token` header; `--status` shows delivery); otherwise the collector polls. |
 | Statement embed | `/widget/statement`: a live card for newsletters that rotates through true statements, each with its source link. In the embed builder. |
 | Quick search | The header box (and Ctrl+K or Cmd+K) finds pages, Coingecko coins on Solana, census tokens by name or symbol, and glossary terms, and still checks any pasted address. |
 | Guided tour | `/tour`: seven stops with a live number each, in the order and at the timestamps of the 2 minute 53 second demo video, with the narration for each scene. |
@@ -314,6 +352,16 @@ php -S 127.0.0.1:8000 index.php             # then open http://127.0.0.1:8000
 
 ## Verify it yourself
 
+Every claim in this README, its evidence and the command to check it again are in **[AUDIT.md](AUDIT.md)**, together with the security review. The test scripts are in [tests/](tests/):
+
+```bash
+COINGECKO_API_KEY=CG-... python tests/verify_live.py   # independent cross-check of the live site against Coingecko and Solana devnet
+python tests/api_check.py                              # every API endpoint, MCP tool and internal link
+php tests/security_unit.php                            # the security rules on the app code
+```
+
+The app also audits itself:
+
 ```
 php bin/audit.php
 ```
@@ -357,7 +405,7 @@ Requirements: PHP 7.2 or newer (8.x works) with `curl`, `pdo_sqlite` and `mbstri
 5. Schedule one collector run every 15 minutes:
    - Linux or macOS cron: `*/15 * * * * php /path/to/aftermint/bin/collect.php`
    - Windows: `schtasks /Create /SC MINUTE /MO 15 /TN "Aftermint collector" /TR "wscript.exe //B //Nologo C:\path\to\aftermint\bin\collect-hidden.vbs"` (edit the paths inside the `.vbs` first)
-   - No scheduler: call `/api/collect?secret=YOUR_CRON_SECRET` from any external cron service. Page visits also trigger a small step at most every 15 minutes.
+   - No scheduler: call `/api/collect` from any external cron service with the header `X-Cron-Secret: YOUR_CRON_SECRET` (or `?secret=` if the service cannot send headers; it then shows in access logs). The secret needs 16 characters or more. Page visits also trigger a small step at most every 15 minutes, one at a time; set `AM_SCHEDULER=1` once a scheduler runs the collector.
 6. Open the site. Until the first windows are measured you see a warm-up page that refreshes itself.
 
 ### Host it free on one small server
@@ -406,7 +454,7 @@ No framework, no build step, no client-side dependencies.
 
 ## Versions
 
-- **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference, candles with impossible price jumps left out of token charts (the chart says so and breaks the line there), and a Blink page on the site's own domain after dial.to was paused.
+- **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference, candles with impossible price jumps left out of token charts (the chart says so and breaks the line there), and a Blink page on the site's own domain after dial.to was paused. Security review ([AUDIT.md](AUDIT.md#security-review)): per-visitor limits on Coingecko calls, Ask, MCP and Solana RPC that a forged header cannot reset, a hard daily cap for web traffic, collector work no visitor can start, alerts that cannot go out twice, Ask links only to known sites, secrets out of URLs, a CSV formula guard, HSTS, and private files refused in any letter case.
 - **2.4**: plain words for people new to crypto: `/how-it-works`, an "In plain words" box on every page, plain labels in the bot.
 - **2.3**: the Telegram bot covers the whole site (Explore, Ask, threads, data), works in groups, profile photo and banner.
 - **2.2**: quick search, why it moved, what changed today, the risk read and creator check, Telegram alerts, the guided tour, survivor holders.

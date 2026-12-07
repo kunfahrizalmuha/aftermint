@@ -7,7 +7,7 @@
  * chat's previous menu, so the chat does not fill up. In a group the bot answers its commands; once it is an admin
  * it also answers any Solana address people paste. A group shares one watchlist and one daily digest, and only its
  * admins can change them. Updates arrive by long polling (php bin/telegram.php), from the collector, or by webhook
- * at /api/telegram/{secret}. Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME in .env (free, from @BotFather);
+ * at /api/telegram (secret in the X-Telegram-Bot-Api-Secret-Token header). Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME in .env (free, from @BotFather);
  * without them the bot is off and /alerts says so.
  *
  * Watched tokens are re-read in batches of 30 from Coingecko's tokens/multi endpoint; a message goes out when a
@@ -307,7 +307,7 @@ class Alerts
             return 0;
         }
         if ($wait === 0 && Db::meta('tg_mode', 'poll') === 'webhook') {
-            return 0; // Telegram delivers to /api/telegram/{secret}; getUpdates would be refused
+            return 0; // Telegram delivers to /api/telegram; getUpdates would be refused
         }
         self::setup();
         $offset = (int) Db::meta('tg_offset', 0);
@@ -323,8 +323,8 @@ class Alerts
 
     /**
      * Webhook mode, for hosts that cannot keep bin/telegram.php running: Telegram then posts every update to
-     * /api/telegram/{TELEGRAM_WEBHOOK_SECRET} on the public https APP_URL. A missing secret is created and saved
-     * to .env. Off goes back to long polling. Returns the public address with the secret hidden.
+     * /api/telegram on the public https APP_URL, with TELEGRAM_WEBHOOK_SECRET in the X-Telegram-Bot-Api-Secret-Token
+     * header (never in the URL). A missing secret is created and saved to .env. Off goes back to long polling.
      */
     public static function webhook($on)
     {
@@ -352,12 +352,13 @@ class Alerts
         }
         self::setup();
         self::api('setWebhook', array(
-            'url' => am_abs('/api/telegram/' . $secret),
+            'url' => am_abs('/api/telegram'),
+            'secret_token' => $secret,
             'allowed_updates' => array('message', 'callback_query', 'my_chat_member', 'inline_query'),
             'max_connections' => 8,
         ));
         Db::setMeta('tg_mode', 'webhook');
-        return am_abs('/api/telegram/') . '(secret)';
+        return am_abs('/api/telegram') . ' (secret in the X-Telegram-Bot-Api-Secret-Token header)';
     }
 
     /** What Telegram reports about delivery: mode, pending updates and the last delivery error, if any. */
@@ -1497,8 +1498,41 @@ class Alerts
         return $out;
     }
 
+    /** Runs $fn only if no other process holds the named lock; otherwise returns 0 (another run is already sending). */
+    private static function exclusive($name, $fn)
+    {
+        $fh = @fopen(AM_DATA . '/' . $name . '.lock', 'c');
+        if (!$fh) {
+            return $fn();
+        }
+        if (!flock($fh, LOCK_EX | LOCK_NB)) {
+            fclose($fh);
+            return 0;
+        }
+        try {
+            return $fn();
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+    }
+
     /** Compare watched tokens with their last state and message the watchers. Returns messages sent. */
     public static function check($limit = 300)
+    {
+        return self::exclusive('alerts', function () use ($limit) {
+            return self::checkNow($limit);
+        });
+    }
+
+    public static function daily($force = false)
+    {
+        return self::exclusive('digest', function () use ($force) {
+            return self::dailyNow($force);
+        });
+    }
+
+    private static function checkNow($limit)
     {
         self::tables();
         $rows = Db::pdo()->query('SELECT chat_id, mint, state FROM tg_watch ORDER BY created LIMIT ' . (int) $limit)->fetchAll(PDO::FETCH_ASSOC);
@@ -1567,7 +1601,7 @@ class Alerts
     }
 
     /** Once a UTC day, after 00:30: the day's biggest changes to every chat that asked for them. */
-    public static function daily($force = false)
+    private static function dailyNow($force)
     {
         self::tables();
         $today = gmdate('Y-m-d');

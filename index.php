@@ -11,6 +11,12 @@ if (PHP_SAPI === 'cli-server') {
 
 require __DIR__ . '/app/bootstrap.php';
 
+foreach ($_GET as $k => $v) {
+    if (is_array($v)) {
+        $_GET[$k] = '';
+    }
+}
+
 $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
 $path = rawurldecode((string) parse_url($uri, PHP_URL_PATH));
 $base = am_base();

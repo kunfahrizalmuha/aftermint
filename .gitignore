@@ -6,3 +6,5 @@ data/*
 Thumbs.db
 node_modules/
 deploy/railway/seed/
+tests/devnet-state.json
+__pycache__/

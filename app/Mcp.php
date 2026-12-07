@@ -42,6 +42,14 @@ class Mcp
         @set_time_limit(90);
         $batch = isset($msg[0]) || $msg === array();
         $list = $batch ? $msg : array($msg);
+        if (count($list) > 10) {
+            self::send(self::error(null, -32600, 'Batch too large: send at most 10 messages per request.'));
+            return;
+        }
+        if (!am_rate('mcp', 120, 600, max(1, count($list)))) {
+            self::send(self::error(null, -32000, 'Too many requests from this address. Try again in a few minutes.'));
+            return;
+        }
         $out = array();
         foreach ($list as $m) {
             $res = self::dispatch($m);

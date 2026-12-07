@@ -253,6 +253,9 @@ class Api
                         }
                         am_json(Solana::actionMeta(), 200, 300);
                     }
+                    if (!am_rate('rpc', 60, 600)) {
+                        am_json(array('message' => 'That is a lot of requests in a short time. Try again in a few minutes.'), 429);
+                    }
                     $in = json_decode((string) file_get_contents('php://input'), true);
                     $acct = is_array($in) && isset($in['account']) ? trim((string) $in['account']) : '';
                     if (!am_is_solana_address($acct)) {
@@ -277,6 +280,9 @@ class Api
                     }
                     try {
                         $fresh = !empty($_GET['fresh']);
+                        if (!am_rate('rpc', 60, 600)) {
+                            am_json(array('error' => 'busy', 'message' => 'That is a lot of scans in a short time. Try again in a few minutes.'), 429);
+                        }
                         am_json(Solana::scan($arg, $fresh), 200, $fresh ? 0 : 15);
                     } catch (ToolError $ex) {
                         throw $ex;
@@ -290,7 +296,10 @@ class Api
                         am_json(array('error' => 'not_found', 'message' => 'Use /api/solana/status?sig=...'), 404);
                     }
                     try {
-                        am_json(Solana::status(isset($_GET['sig']) ? $_GET['sig'] : ''));
+                        if (!am_rate('status', 150, 600)) {
+                            am_json(array('error' => 'busy', 'message' => 'Too many status checks. Try again in a minute.'), 429);
+                        }
+                        am_json(Solana::status(isset($_GET['sig']) ? (string) $_GET['sig'] : ''));
                     } catch (ToolError $ex) {
                         throw $ex;
                     } catch (Exception $ex) {
@@ -330,13 +339,9 @@ class Api
                     break;
                 case 'bot':
                     // The Telegram bot's screens in the browser (/alerts): ?d=<button data> or ?q=<typed text>.
-                    $ip = isset($_SERVER['HTTP_CF_CONNECTING_IP']) ? $_SERVER['HTTP_CF_CONNECTING_IP'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'x');
-                    $rl = 'botemu_' . substr(sha1($ip . gmdate('YmdH') . floor(gmdate('i') / 10)), 0, 16);
-                    $hits = (int) Cache::get($rl, 700);
-                    if ($hits >= 60) {
+                    if (!am_rate('botemu', 60, 600)) {
                         am_json(array('error' => 'busy', 'message' => 'That is a lot of taps in a short time. Try again in a few minutes.'), 429);
                     }
-                    Cache::put($rl, $hits + 1);
                     @set_time_limit(120);
                     try {
                         am_json(Bot::emulate(isset($_GET['d']) ? (string) $_GET['d'] : '', isset($_GET['q']) ? (string) $_GET['q'] : ''));
@@ -346,11 +351,14 @@ class Api
                     }
                     break;
                 case 'telegram':
-                    // Webhook: POST /api/telegram/{TELEGRAM_WEBHOOK_SECRET}
+                    // Webhook: POST /api/telegram with TELEGRAM_WEBHOOK_SECRET in X-Telegram-Bot-Api-Secret-Token
+                    // (the older /api/telegram/{secret} path still works for a webhook set before this change).
                     $secret = (string) am_env('TELEGRAM_WEBHOOK_SECRET', '');
-                    if ($secret === '' || !hash_equals($secret, (string) $arg)) {
+                    $given = isset($_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN']) ? (string) $_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] : (string) $arg;
+                    if ($secret === '' || !hash_equals($secret, $given)) {
                         am_json(array('error' => 'forbidden'), 403);
                     }
+                    am_internal('bot');
                     $u = json_decode((string) file_get_contents('php://input'), true);
                     if (is_array($u)) {
                         Alerts::handle($u);
@@ -364,10 +372,12 @@ class Api
                     am_json(self::tick());
                     break;
                 case 'collect':
-                    $secret = am_env('CRON_SECRET', '');
-                    if ($secret === '' || !isset($_GET['secret']) || !hash_equals($secret, (string) $_GET['secret'])) {
+                    $secret = (string) am_env('CRON_SECRET', '');
+                    $given = isset($_SERVER['HTTP_X_CRON_SECRET']) ? (string) $_SERVER['HTTP_X_CRON_SECRET'] : (isset($_GET['secret']) ? (string) $_GET['secret'] : '');
+                    if (strlen($secret) < 16 || stripos($secret, 'change-me') === 0 || !hash_equals($secret, $given)) {
                         am_json(array('error' => 'forbidden'), 403);
                     }
+                    am_internal('collector');
                     @set_time_limit(300);
                     ignore_user_abort(true);
                     $c = new Census();
@@ -384,13 +394,48 @@ class Api
         }
     }
 
-    /** Small collector step for hosts without a scheduler. Runs at most once every 15 minutes. */
+    /** A CSV cell that starts like a formula (=, +, -, @) is written with a leading quote so spreadsheets show it as text. */
+    private static function cell($v)
+    {
+        $v = (string) $v;
+        return $v !== '' && strpos("=+-@\t\r", $v[0]) !== false ? "'" . $v : $v;
+    }
+
+    /**
+     * Small collector step for hosts without a scheduler. Runs at most once every 15 minutes, one at a time; does
+     * nothing where a scheduler runs the collector (AM_SCHEDULER set by the install scripts and the container).
+     */
     private static function tick()
     {
-        $last = (int) Db::meta('last_run_ts', 0);
+        if (am_env('AM_SCHEDULER')) {
+            return array('ran' => false, 'scheduler' => true);
+        }
+        $fh = @fopen(AM_DATA . '/tick.lock', 'c');
+        if (!$fh) {
+            return array('ran' => false, 'busy' => true);
+        }
+        if (!flock($fh, LOCK_EX | LOCK_NB)) {
+            fclose($fh);
+            return array('ran' => false, 'busy' => true);
+        }
+        $last = max((int) Db::meta('last_run_ts', 0), (int) Db::meta('tick_started', 0));
         if (time() - $last < 900) {
+            flock($fh, LOCK_UN);
+            fclose($fh);
             return array('ran' => false, 'last_run' => $last);
         }
+        Db::setMeta('tick_started', time());
+        try {
+            return self::tickWork();
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+    }
+
+    private static function tickWork()
+    {
+        am_internal('collector');
         @set_time_limit(120);
         ignore_user_abort(true);
         $c = new Census();
@@ -449,7 +494,7 @@ class Api
         while ($r = $st->fetch()) {
             $last = $r['last_trade_ts'] === null ? null : (int) $r['last_trade_ts'];
             fputcsv($out, array(
-                $r['address'], Launchpads::name((int) $r['lp']), $r['pool'], $r['name'], $r['symbol'],
+                $r['address'], Launchpads::name((int) $r['lp']), $r['pool'], self::cell($r['name']), self::cell($r['symbol']),
                 gmdate('Y-m-d H:i:s', (int) $r['created_ts']), $last ? gmdate('Y-m-d H:i:s', $last) : '',
                 $last ? max(0, $last - (int) $r['created_ts']) : 0,
                 Census::isDead($last, (int) $r['observed_ts']) ? 'dead' : 'trading',

@@ -134,6 +134,15 @@ fi
 # Code belongs to root and is read-only for the web server; only data/ is writable.
 find "$APP" -path "$APP/data" -prune -o -exec chown root:root {} + -exec chmod u+rwX,go+rX,go-w {} +
 chown -R www-data:www-data "$APP/data"
+# A random CRON_SECRET if it is still the example value, and AM_SCHEDULER=1: cron runs the collector, so page
+# views never do collector work.
+php -r '$f = $argv[1]; $t = (string) file_get_contents($f);
+  if (!preg_match("/^CRON_SECRET=(?!change-me).{16,}$/m", $t)) {
+    $s = "CRON_SECRET=" . bin2hex(random_bytes(24));
+    $t = preg_match("/^CRON_SECRET=.*$/m", $t) ? preg_replace("/^CRON_SECRET=.*$/m", $s, $t) : rtrim($t, "\n") . "\n" . $s . "\n";
+  }
+  if (!preg_match("/^AM_SCHEDULER=1$/m", $t)) { $t = rtrim($t, "\n") . "\nAM_SCHEDULER=1\n"; }
+  file_put_contents($f, $t);' "$APP/.env"
 chown root:www-data "$APP/.env"
 chmod 640 "$APP/.env"
 

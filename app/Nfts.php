@@ -186,7 +186,7 @@ class Nfts
                     }
                 }
             }
-            $row['banner'] = isset($n['banner_image']) && preg_match('#^https?://#', (string) $n['banner_image']) ? $n['banner_image'] : null;
+            $row['banner'] = isset($n['banner_image']) && filter_var((string) $n['banner_image'], FILTER_VALIDATE_URL) && preg_match('#^https://[^\s\'"()\\\\<>]+$#', (string) $n['banner_image']) ? $n['banner_image'] : null;
             $row['image_large'] = isset($n['image']['small_2x']) ? $n['image']['small_2x'] : (isset($n['image']['small']) ? $n['image']['small'] : null);
             $row['desc'] = $desc;
             $row['links'] = $links;

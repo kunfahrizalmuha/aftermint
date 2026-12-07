@@ -8,3 +8,4 @@ notes/screenshots/
 *.log
 *.tgz
 *.vbs
+tests/devnet-state.json

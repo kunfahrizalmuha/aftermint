@@ -3,7 +3,7 @@
 #   1. first boot: fills the empty volume at /app/data with the census seed from the image
 #   2. writes /app/.env from the service variables (secrets never live in the image)
 #   3. runs the Telegram bot and the census collector every 15 minutes in the background (Railway Free has no cron)
-#   4. keeps the volume small: cache older than 3 days and long logs are trimmed, and the collector pauses
+#   4. keeps the volume small: cache older than 3 days (or past 20,000 files) and long logs are trimmed, and the collector pauses
 #      if the data folder nears VOLUME_LIMIT_MB (default 480, for a 0.5 GB volume)
 #   5. runs Apache in the foreground on $PORT
 set -u
@@ -39,7 +39,7 @@ if [ -z "${APP_URL:-}" ] && [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
   APP_URL="https://$RAILWAY_PUBLIC_DOMAIN"
 fi
 : > "$APP/.env"
-for k in COINGECKO_API_KEY COINGECKO_PLAN CRON_SECRET SOLANA_RPC_URL APP_URL WEB_DAILY_CALLS CENSUS_START \
+for k in COINGECKO_API_KEY COINGECKO_PLAN CRON_SECRET SOLANA_RPC_URL APP_URL WEB_DAILY_CALLS WEB_HARD_DAILY_CALLS CENSUS_START \
          ANTHROPIC_API_KEY ANTHROPIC_MODEL AGENT_MODE AGENT_DAILY_LLM_CALLS \
          TELEGRAM_BOT_TOKEN TELEGRAM_BOT_NAME TELEGRAM_WEBHOOK_SECRET; do
   if [ -n "${!k:-}" ]; then
@@ -47,6 +47,8 @@ for k in COINGECKO_API_KEY COINGECKO_PLAN CRON_SECRET SOLANA_RPC_URL APP_URL WEB
   fi
 done
 if [ "$(id -u)" -eq 0 ]; then chown root:www-data "$APP/.env"; fi
+# The collector runs on its own schedule below, so page views never run collector work (/api/tick).
+printf 'AM_SCHEDULER=1\n' >> "$APP/.env"
 chmod 640 "$APP/.env"
 log "settings written, APP_URL=${APP_URL:-<from request>}"
 
@@ -87,6 +89,14 @@ fi
 (
   while true; do
     find "$DATA/cache" -type f -mtime +3 -delete 2>/dev/null
+    # A burst of one-off lookups can still leave many small files: past 20,000, the oldest go first.
+    n="$(find "$DATA/cache" -type f 2>/dev/null | wc -l)"
+    if [ "${n:-0}" -gt 20000 ]; then
+      find "$DATA/cache" -type f -printf '%T@ %p
+' | sort -n | head -n $(( n - 15000 )) | cut -d' ' -f2- | xargs -r -d '
+' rm -f
+      log "cache trimmed from $n files"
+    fi
     for f in "$DATA/cron.log" "$DATA/collector.log"; do
       if [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 5000000 ]; then
         tail -c 1000000 "$f" > "$f.tmp" && cat "$f.tmp" > "$f" && rm -f "$f.tmp"

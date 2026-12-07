@@ -45,7 +45,7 @@ $isCurrent = function ($href) use ($cur) {
 <script>(function(){try{var t=localStorage.getItem('am-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();</script>
 <meta name="am-base" content="<?= e(am_base()) ?>">
 <?php if ($meta['jsonld']): ?>
-<script type="application/ld+json"><?= json_encode($meta['jsonld'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
+<script type="application/ld+json"><?= json_encode($meta['jsonld'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif; ?>
 </head>
 <body data-page="<?= e($meta['page']) ?>">

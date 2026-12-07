@@ -75,6 +75,8 @@ class Db
         $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_lp_created ON tokens(lp, created_ts)');
         $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_next ON tokens(next_check_ts)');
         $p->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+        // Rate limit counters (am_rate): one row per visitor and bucket.
+        $p->exec('CREATE TABLE IF NOT EXISTS rl (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)');
         // One row per re-check: the token's state at day 7, 14 or 30 after launch.
         $p->exec('CREATE TABLE IF NOT EXISTS checks_log (
             address TEXT NOT NULL,

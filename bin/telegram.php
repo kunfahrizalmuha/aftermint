@@ -5,7 +5,7 @@
 // messages to it; without it, the collector's cron reads them every few minutes instead.
 //
 // Hosts that cannot keep a process running (shared PHP hosting) use webhook mode instead:
-//   php bin/telegram.php --webhook   Telegram posts each message to APP_URL/api/telegram/{secret}; then exits.
+//   php bin/telegram.php --webhook   Telegram posts each message to APP_URL/api/telegram (secret in a header); then exits.
 //                                    Alerts and the daily digest come from the collector's cron.
 //   php bin/telegram.php --status    where Telegram delivers now, pending messages, last delivery error.
 //   php bin/telegram.php --polling   turns the webhook off and runs the loop above (the loop always does this).

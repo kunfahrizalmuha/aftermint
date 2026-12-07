@@ -88,13 +88,74 @@ function am_abs($path = '/')
     }
     $proto = 'http';
     if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
-        $proto = strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+        $proto = strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0])) === 'https' ? 'https' : 'http';
     } elseif (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
         $proto = 'https';
     }
     $host = isset($_SERVER['HTTP_X_FORWARDED_HOST']) ? $_SERVER['HTTP_X_FORWARDED_HOST'] : (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
     $host = preg_replace('/[^a-z0-9\.\-:]/i', '', $host);
     return $proto . '://' . $host . am_url($path);
+}
+
+/**
+ * The visitor's address. When the request comes from a proxy on a private network (Railway's edge, a local reverse
+ * proxy), the proxy appends the address it saw to X-Forwarded-For: the rightmost public entry is that one, so a client
+ * cannot pick its own address by sending the header itself.
+ */
+function am_client_ip()
+{
+    $isPublic = function ($ip) {
+        return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+            && !preg_match('/^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./', $ip);
+    };
+    $remote = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    if (!$isPublic($remote) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        foreach (array_reverse(array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']))) as $ip) {
+            if ($isPublic($ip)) {
+                return $ip;
+            }
+        }
+    }
+    return $remote !== '' ? $remote : 'unknown';
+}
+
+/**
+ * What kind of trusted work this web request does, once its secret has been checked: "collector" (census work from
+ * /api/collect or /api/tick, counted with the collector's Coingecko calls) or "bot" (a Telegram webhook update: many
+ * people arrive from Telegram's few addresses, so there is no per-address budget). Empty for page views and the API.
+ */
+function am_internal($set = null)
+{
+    static $kind = '';
+    if ($set !== null) {
+        $kind = (string) $set;
+    }
+    return $kind;
+}
+
+/**
+ * Allows $limit units per $window seconds for this visitor in a named bucket. Counters live in SQLite (one row per
+ * visitor and bucket, old rows pruned), so a flood of addresses cannot create files. Fails open if the database is busy.
+ */
+function am_rate($bucket, $limit, $window, $cost = 1, $who = null)
+{
+    $k = $bucket . ':' . substr(sha1($who === null ? am_client_ip() : (string) $who), 0, 16);
+    $now = time();
+    try {
+        $p = Db::pdo();
+        $p->prepare('INSERT INTO rl (k, n, until) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN until <= ? THEN ? ELSE n + ? END, until = CASE WHEN until <= ? THEN ? ELSE until END')
+            ->execute(array($k, $cost, $now + $window, $now, $cost, $cost, $now, $now + $window));
+        $st = $p->prepare('SELECT n FROM rl WHERE k = ?');
+        $st->execute(array($k));
+        $n = (int) $st->fetchColumn();
+        $st->closeCursor();
+        if (mt_rand(1, 200) === 1) {
+            $p->prepare('DELETE FROM rl WHERE until < ?')->execute(array($now));
+        }
+        return $n <= $limit;
+    } catch (Exception $ex) {
+        return true;
+    }
 }
 
 function am_json($data, $status = 200, $maxAge = 0)

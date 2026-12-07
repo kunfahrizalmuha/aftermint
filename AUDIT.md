@@ -1,0 +1,142 @@
+# Aftermint audit
+
+**Version 2.5.0 · December 7, 2026 · live site https://aftermint-production.up.railway.app**
+
+This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/) and run against the live site. Nothing here asks you to take our word for it.
+
+## Verdict
+
+| Area | Result |
+| --- | --- |
+| It works as described | Every page, API endpoint, MCP tool, bot screen and the Reclaim transaction were exercised on December 7, 2026. Results below. |
+| The numbers are real | Every number comes from the Coingecko Pro API. An independent script that shares no code with the app reads Coingecko directly and gets the same numbers. |
+| The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Six such transactions were sent and confirmed on Solana devnet. |
+| Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
+| It is safe to use | Our own review and an independent second review found 15 issues: 2 high, 4 medium, 7 low and 2 informational. All are fixed and live; 14 of the 15 fixes are proved by a test, the last is the new `.dockerignore` file itself. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+
+## Check it yourself
+
+```bash
+# 1. Independent cross-check of the live site (standard library Python). Add a Coingecko Pro key for the data checks.
+COINGECKO_API_KEY=CG-... python tests/verify_live.py
+
+# 2. Every API endpoint, Ask, the Blink, all MCP tools, every internal link
+python tests/api_check.py
+
+# 3. Every page and twenty user flows in a real browser
+chrome --headless=new --remote-debugging-port=9222
+node tests/browser_check.mjs out.json 1280 && node tests/browser_check.mjs out.json 390
+node tests/browser_flows.mjs
+
+# 4. Reclaim on Solana devnet, end to end (a throwaway wallet; see the script header)
+php tests/devnet_reclaim.php fund
+
+# 5. Security: the app code, the Ask link filter, and HTTP checks against a local copy (php -S 127.0.0.1:8231 index.php)
+php tests/security_unit.php && node tests/link_filter_check.mjs && python tests/security_http.py
+```
+
+What each script checks, and its last result, is in [tests/README.md](tests/README.md).
+
+## Proof that it works
+
+| Claim | Evidence (December 7, 2026) | Check it |
+| --- | --- | --- |
+| The site works on desktop and phone | 161 pages (the 155 in the sitemap, plus two token pages, a wallet, the Reclaim Blink, a search and an NFT page) loaded in Chrome at 1280 px and at 390 px, each scrolled to the bottom so lazy parts load: no JavaScript error, no failed request, no loader left spinning, no `NaN` or `undefined` on screen, no sideways scrolling. | `tests/browser_check.mjs` |
+| The features work, not just the pages | 20 of 20 user flows passed, each checked by its result: search, Ask, token check, live holders and trades, wallet check, thread studio, statements, glossary, dark mode, docs tabs, date range, treasury break-even, TV, the recap video on its canvas, screener, compare, the Telegram bot emulator, the phone menu, copy. | `tests/browser_flows.mjs` |
+| The numbers come from Coingecko | Read independently from Coingecko at the same moment: SOL price 0.00% apart (the site caches for minutes, so this can drift a little); SOL held by public companies identical (18,822,495 SOL); BONK price 0.00% apart. The app's own audit (`php bin/audit.php`, fresh Coingecko reads, no cache): 15 of 15 checks pass, among them 40 random census tokens re-read onchain, one census minute re-counted, USDC supply on Solana, SOL open interest, BONK top 10 share, the Mad Lads floor. | `tests/verify_live.py`, `bin/audit.php` |
+| The census is real | December 2, 2026: 43,507 tokens in the CSV and in the API. Tokens picked at random from that day (8 per run, 20 in one run) each exist on Coingecko with the same name or symbol and the same launch time. The site masks a short list of slurs in token names; such a token is matched by address and launch time, and the CSV keeps the raw name. | `tests/verify_live.py`, `/datasets` |
+| Reclaim moves real SOL, correctly | Six Reclaim transactions confirmed on Solana devnet with a throwaway wallet: three through the Blink as a wallet calls it, three through the web page with a Wallet Standard wallet. Each closed 4 empty token accounts (3 Token, 1 Token-2022), returned 0.003018 SOL of rent to the signer, paid a 5,000 lamport fee, carried the memo "Aftermint Reclaim", left an account that still held tokens untouched, and nothing else. Links below. | `tests/devnet_reclaim.php`, the explorer links |
+| The Blink can only close your own empty accounts | The transaction the live Blink returns for a real mainnet wallet, decoded: 20 CloseAccount instructions, each sending the rent to the wallet that signs and owned by it, plus one memo. No transfer, no other program, one signer. The server never holds a key; the wallet signs. | `tests/verify_live.py` |
+| The Blink follows the Solana Actions spec | `GET /api/actions/reclaim` answers type, icon, title, description, label and actions, with `Access-Control-Allow-Origin: *`, `X-Action-Version` and `X-Blockchain-Ids`; `/actions.json` maps `/reclaim` and `/token/*`. Dialect's dial.to viewer was paused in late 2026, so the site opens its Blinks on its own page, `/blink`. | `tests/verify_live.py` |
+| The API and the MCP server are real | 79 endpoints answered with parsed, non-empty JSON and no broken values; bad input gets a clear 4xx. The MCP server lists 52 tools and every one answered with arguments built from its own schema. OpenAPI spec: 69 paths. | `tests/api_check.py` |
+| The Telegram bot works | On the live server the bot's log shows each real update handled; Telegram's `getMe` reports inline mode on. Without Telegram, 45 flows (private chat and group, buttons that edit in place, commands, pasted token and wallet, alerts, digest) and every page as a bot screen pass Telegram's limits. | `tests/bot_check.php`, `tests/bot_pages.php` |
+| Ask never invents a number | The default engine fills fixed templates with numbers from the same data; no model writes the answer. Twelve questions answered, including "Is this financial advice?" (answer: no). | `tests/api_check.py` |
+| No broken links | 192 of 937 internal links checked (every link, plus samples of the token, wallet and coin families): 0 broken. | `tests/api_check.py` |
+| It runs on PHP 8 | The live container runs PHP 8.3. Before the move, all 233 pages and endpoints ran under PHP 7.2 with every warning logged (the warnings that become fatal errors in PHP 8): 0. No unparenthesized nested ternary in 155 files. | `tests/php8_ternary_scan.php` |
+
+### Reclaim transactions on Solana devnet
+
+| Path | Transaction |
+| --- | --- |
+| Blink | [3XWzw3eQ...](https://explorer.solana.com/tx/3XWzw3eQdKKKbNVmhDC5bCjcdswupcmgqGPry2GRwx9Gbche4jzowLRoJuES1539HjReZeSUev8H11YTPagiK3Wg?cluster=devnet) |
+| Blink | [5sLdxAky...](https://explorer.solana.com/tx/5sLdxAkyapYxiaAjDhgHE8RrH4snbUrCqmXkwgGgn1m9a76ChxfuQaA9PJxAXPxKWwRJXHS2e9ryV96RLLJpjcyL?cluster=devnet) |
+| Blink | [2oJkJviF...](https://explorer.solana.com/tx/2oJkJviFNUSeUdgGzatCDZM6BjBQowNnjLhk4D6qGMhHWroUcKpnh8waEBGQhfFA3z3joj4D5FzshtzcM8rGh4cb?cluster=devnet) |
+| Web page | [4yTMntt1...](https://explorer.solana.com/tx/4yTMntt1EFvunDQa3VEDXezGL5j4nFaAy6n6e7g4XEaz4wcRDQvSDTQoUcxj9SY2xccdyM3qGq6rojXdmjyNL58U?cluster=devnet) |
+| Web page | [SfZSF3S5...](https://explorer.solana.com/tx/SfZSF3S5bKEwLVN9PxsdFpxCKCA1C13ZgCuXY1vU6ek1M1fL6TnXQemmnEXLFhtRegwEv8PQ7j3o29tukuQcJ7c?cluster=devnet) |
+| Web page | [x7V47zY1...](https://explorer.solana.com/tx/x7V47zY1vbZ4NVe9PNuv6QvYDz3Pkd7YSoVPc8KWu5QV4YtRs6urKJqKqa6c24Fi3v6BpTmiy7XbvczPq4hjydN?cluster=devnet) |
+
+## Security review
+
+How it was done, on December 7, 2026:
+
+1. **Our own checks**: every database query, every place user text reaches a page, every outgoing request, every secret and the Reclaim transaction were reviewed line by line.
+2. **A second, independent review**: a separate AI code reviewer was given only the code and asked to find what an attacker could do. It was not told our own conclusions.
+3. **Every finding was fixed**, and every fix but one (the new `.dockerignore`) is proved by a test that anyone can run (right column). The fixes are live.
+
+This is a code review plus tests, not a paid penetration test. What is still open is listed under [Known limits](#known-limits).
+
+### Findings and fixes
+
+| # | Severity | What could go wrong | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| 1 | High | Anyone could make the site spend the shared Coingecko key without limit: every new token or wallet lookup is a fresh call. | Each visitor gets at most 300 new Coingecko calls per 10 minutes, and all page and API traffic has a hard daily stop (`WEB_HARD_DAILY_CALLS`, 12,000). Past either, pages show what is cached and make no call. The census collector has its own budget. | `tests/security_http.py`: a lookup past the budget makes 0 new Coingecko calls and still answers cleanly. |
+| 2 | High | One request to the MCP server could carry thousands of tool calls. | At most 10 messages per request, and 120 per 10 minutes per visitor. | `tests/security_http.py`: a batch of 11 is refused, a batch of 2 works. |
+| 3 | Medium | Any visitor could start collector work through `/api/tick`, two runs could overlap, and an alert or the daily digest could go out twice when the bot and the collector both sent it. | Where a scheduler runs the collector (the Railway container and both install scripts set `AM_SCHEDULER=1`), `/api/tick` does nothing. Elsewhere it runs one at a time behind a file lock. Alerts and the digest each run behind their own lock. | `tests/verify_live.py`: the live `/api/tick` answers `{"ran": false, "scheduler": true}`. `tests/bot_check.php`: one alert sent, digest once. |
+| 4 | Medium | Rate limits trusted the `CF-Connecting-IP` header, which a visitor can send themselves, and behind Railway's proxy every visitor could share one address. | The visitor's address is the rightmost public entry of `X-Forwarded-For` when the request comes from a private proxy, which is the one the proxy itself added. Headers a client can forge are ignored. | `tests/security_unit.php` (3 checks). `tests/security_http.py`: Ask answers questions 29 and 30, refuses the 31st with 429 while the left part of the header is forged each time, and another visitor is still answered. |
+| 5 | Medium | Rate limit counters were files, so a flood from many addresses could fill the disk with them. | Counters live in one SQLite table and old rows are pruned. The container also trims the cache by age (3 days) and by count (20,000 files), and pauses the collector before the volume is full. | `tests/security_unit.php`: limits, separate visitors, cost per request. |
+| 6 | Medium | A token name written like a markdown link could put a link to any website into an Ask answer, including `//evil.example` links. | Answers link only to the site itself, Coingecko, GeckoTerminal, Solscan, Solana Explorer and t.me, over https. Anything else stays plain text. | `tests/link_filter_check.mjs`: 10 hostile inputs, among them a fake airdrop link, a protocol-relative link, `javascript:`, a lookalike domain, HTML and a quote in the link. |
+| 7 | Low | An install could keep the example `CRON_SECRET`. | `/api/collect` refuses any secret shorter than 16 characters or still the example. Both install scripts write a random one. | `tests/security_unit.php`, `tests/security_http.py`. |
+| 8 | Low | A forged `X-Forwarded-Proto` header ended up in absolute links. Structured data (JSON-LD) did not escape `<`. | Only `https` or `http` is accepted. JSON-LD escapes `<`, `>` and `&`. | `tests/security_unit.php`. `tests/security_http.py`: no raw `<` in JSON-LD. |
+| 9 | Low | The rules that hide private files were case-sensitive, and a few file types were missing. | Rules ignore case. Database journals, archives, Python and test files, `tests/` and this file are refused too. | `tests/verify_live.py`: 17 private paths, upper and lower case, none served. |
+| 10 | Low | An NFT banner address from the data went into the page's CSS unchecked. | Only clean `https` addresses are used: no quotes, brackets, spaces or backslashes. | `tests/security_unit.php` (3 checks). |
+| 11 | Low | The census CSV could carry a token name like `=HYPERLINK(...)` that a spreadsheet runs as a formula. | Cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheets show them as text. | `tests/security_unit.php` (3 checks). |
+| 12 | Low | Secrets sat in URLs (the Telegram webhook path, `?secret=`), and URLs end up in access logs. | The Telegram webhook now uses Telegram's `X-Telegram-Bot-Api-Secret-Token` header, with no secret in the URL. The collector takes its secret in an `X-Cron-Secret` header. | `tests/security_http.py`: webhook refused without the header and with a wrong one. |
+| 13 | Low | No `.dockerignore`: a local build could copy `.env` or the database into an image. | Added: `.env`, `data/` and `.git` never enter an image. | `.dockerignore` |
+| 14 | Info | Some pages answered 500 when a query parameter was sent as an array (`?q[]=x`). | Array parameters are turned into empty strings before routing. | `tests/security_http.py` (4 checks). |
+| 15 | Info | No HSTS or Permissions-Policy header. | Both sent on every page (HSTS only over https). | `tests/verify_live.py`: security headers. |
+
+The review also checked these, and they were already fine:
+
+- **SQL**: every query that takes outside input uses bound parameters.
+- **Server-rendered pages**: user and token text is escaped on output (`e()`, `htmlspecialchars`), and token names are cleaned of bidirectional and zero-width characters.
+- **Files**: cache keys are cleaned, so a request cannot reach a path outside `data/`.
+- **Outgoing requests**: addresses and ids are validated before any call to Coingecko or Solana, so a visitor cannot make the server fetch an address of their choice.
+- **Secrets**: every secret comparison uses `hash_equals`. No secret is in the code or in any commit.
+- **Solana**: the server never holds a key and never signs. The Reclaim transaction only closes the signer's own empty token accounts, returns the rent to the signer, and adds a memo.
+
+### Security tests
+
+```bash
+php tests/security_unit.php           # 16 checks on the app code, no network
+node tests/link_filter_check.mjs      # 10 hostile links and names through the Ask formatter
+php -S 127.0.0.1:8231 index.php       # then, in another terminal:
+python tests/security_http.py         # 15 checks over HTTP against that local copy
+```
+
+Last results (December 7, 2026): 16 of 16, 10 of 10 and 15 of 15 passed. `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
+
+## Secrets
+
+- `.env` is git-ignored and was never committed: a scan of every commit finds no API key, bot token, private key or cron secret, and none of the real values appears anywhere in the history.
+- On Railway the keys are service variables, sent through stdin when they were set. The container writes them to `.env` at start, readable by the web server only, and `.htaccess` refuses every dot file.
+- The live server answers 403 or 404 for 17 private paths, in upper and lower case: `/.env`, the database and its journal, `/app/...`, `/bin/...`, `/deploy/...`, `/tests/...`, `/Dockerfile`, `/railway.json`, `/.git/config`, `/README.md` and this file (checked by `tests/verify_live.py`).
+- The server never holds a Solana key and never signs: it builds an unsigned transaction, the visitor's wallet shows it and signs it.
+
+## Data integrity
+
+- Every Coingecko request goes to `https://pro-api.coingecko.com/api/v3` with the key in the `x-cg-pro-api-key` header (`app/CoinGecko.php`).
+- Some new pools carry impossible candles at the source (one graduated token showed a $1.7 billion value for 60 hours on $7 of hourly volume). Token charts leave out any candle more than 1,000 times above the last believable close, break the line there, and say how many candles were left out (`TokenCheck::believable`). A real rise passes step by step.
+- Estimates are labeled as estimates on their pages (past sector shares, treasury costs rebuilt from filings, implied staking yield); numbers that need more time say "pending".
+
+## Known limits
+
+- Blinks do not unfold inside X posts right now: Dialect paused dial.to and its registry in late 2026. The Blink works on the site's `/blink` page and in apps that read Solana Actions.
+- Reclaim was signed and sent on devnet with a test wallet. On mainnet the transaction is built and simulated for real wallets; a real Phantom signature on mainnet was not part of these tests.
+- The site runs on Railway's free plan: $5 of usage a month and a 0.5 GB volume. The collector pauses before the data folder reaches 480 MB.
+- The Coingecko Analyst access used by the census is free until December 31, 2026.
+- The census starts on December 1, 2026. A launch is measured once it is three days old; the newest days use the early read until then.
+- No Content Security Policy header yet: the pages use inline styles, so a strict policy needs more work. Text is escaped on output and Ask links are filtered (findings 6 and 8), which is what a policy would back up.
+- Rate limits are per visitor address. They stop one visitor from using up the Coingecko key or the Solana RPC. They do not stop a large flood from many addresses: the free plan runs 10 web workers, and only Railway's edge sits in front of them.
+- The public API sends `Access-Control-Allow-Origin: *` on purpose: it is read-only, holds no user data, and Solana Actions require it.
+- The security review was done by us and by an AI reviewer. No outside firm has tested the site.
+- The public Solana RPC limits requests; the app waits and retries, and a free Helius key gives more headroom.
