@@ -537,7 +537,7 @@ class Alerts
 
     public static function blink($path)
     {
-        return 'https://dial.to/?action=' . rawurlencode('solana-action:' . am_abs($path));
+        return Solana::blinkUrl($path);
     }
 
     /** Dollars, short: $12.3K, $1.23M; whole dollars under $10,000. */

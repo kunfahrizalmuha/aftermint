@@ -2725,6 +2725,50 @@
     AMW.on(function (kind, st) { if ((st ? st.address : null) !== shown) draw(); });
   };
 
+  // Blink page: our Solana Action drawn as a card. The button asks the Action for a transaction (POST {account}),
+  // the visitor's wallet signs and sends it, and the page waits for Solana to confirm.
+  pages.blink = function () {
+    var card = $('#blink-card'); if (!card) return;
+    var log = $('#blink-log', card), done = $('#blink-done', card), walletBox = $('#blink-wallet', card);
+    function status(sig, n) {
+      return api('/api/solana/status?sig=' + encodeURIComponent(sig), { silent: true, timeout: 15000 }).then(function (r) { return r.status; }, function () { return 'pending'; }).then(function (s) {
+        if (s === 'confirmed' || s === 'finalized' || s === 'failed') return s;
+        if (n >= 30) return 'unknown';
+        return new Promise(function (r) { setTimeout(r, 2000); }).then(function () { return status(sig, n + 1); });
+      });
+    }
+    function run(btn) {
+      var st = AMW.state();
+      if (!st) {
+        walletBox.textContent = ''; walletBox.hidden = false;
+        walletBox.appendChild(el('p', { class: 'small', text: 'Connect the wallet that should sign:' }));
+        walletChoices(walletBox, function () { walletBox.hidden = true; run(btn); });
+        return;
+      }
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); done.textContent = '';
+      log.textContent = 'Building the transaction for ' + shortAddr(st.address) + ' and simulating it on Solana…';
+      var info = null;
+      fetch(btn.getAttribute('data-blink-href'), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ account: st.address }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || 'Could not build the transaction.'); return j; }); })
+        .then(function (j) { info = j; log.textContent = j.message + ' Approve it in your wallet.'; return AMW.signAndSend(fromB64(j.transaction)); })
+        .then(function (sig) {
+          log.textContent = ''; log.appendChild(document.createTextNode('Sent. Waiting for Solana to confirm… '));
+          log.appendChild(el('a', { href: 'https://solscan.io/tx/' + sig, target: '_blank', rel: 'noopener', text: 'View the transaction' }));
+          return status(sig, 0).then(function (s) {
+            if (s === 'failed') throw new Error('The transaction failed on Solana. Only the network fee was spent.');
+            var msg = s === 'unknown' ? 'Sent, but Solana has not confirmed it yet. Check the transaction link.' : 'Done: ' + info.closes + ' account' + (info.closes === 1 ? '' : 's') + ' closed, ' + fmtSol(info.sol) + ' SOL back in your wallet.';
+            done.textContent = '';
+            done.appendChild(el('p', { class: 'rc-ok' }, [el('b', { text: msg + ' ' }), el('a', { href: 'https://solscan.io/tx/' + sig, target: '_blank', rel: 'noopener', text: 'Transaction' })]));
+            log.textContent = '';
+            toast(s === 'unknown' ? 'Sent, still confirming' : 'Done');
+          });
+        })
+        .catch(function (e) { log.textContent = walletErr(e, 'Not sent'); })
+        .then(function () { btn.disabled = false; btn.removeAttribute('aria-busy'); });
+    }
+    $$('[data-blink-href]', card).forEach(function (b) { b.addEventListener('click', function () { run(b); }); });
+  };
+
   // Telegram bot emulator on /alerts: the bot's real screens, run in the page. A button edits its own message,
   // as in Telegram; typed text adds a message, like a chat.
   pages.alerts = function () {

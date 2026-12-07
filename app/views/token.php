@@ -88,7 +88,7 @@
       <button class="btn btn-ghost" type="button" data-copy="<?= e(am_abs('/token/' . $addr)) ?>" data-copy-msg="Link copied"><?= Display::icon('copy') ?>Copy link</button>
       <button class="btn btn-ghost" type="button" id="token-embed" data-copy-msg="Embed code copied"><?= Display::icon('copy') ?>Copy embed code</button>
       <button class="btn btn-ghost" type="button" id="token-image" data-share-image=""><?= Display::icon('download') ?>Download image</button>
-      <a class="btn btn-ghost" href="<?= e('https://dial.to/?action=' . rawurlencode('solana-action:' . am_abs('/api/actions/token/' . $addr))) ?>" target="_blank" rel="noopener"><?= Display::icon('external') ?>Open as a Blink</a>
+      <a class="btn btn-ghost" href="<?= e(Solana::blinkUrl('/api/actions/token/' . $addr)) ?>"><?= Display::icon('external') ?>Open as a Blink</a>
       <?php if (Alerts::enabled()): ?><a class="btn btn-ghost" href="<?= e(Alerts::link('w_' . $addr)) ?>" target="_blank" rel="noopener"><?= Display::icon('send') ?>Alert me on Telegram</a><?php endif; ?>
     </div>
     <p class="tiny muted" style="margin-top:16px">Not financial advice. Aftermint reports what happened to tokens like this one; it does not say what this token will do.</p>

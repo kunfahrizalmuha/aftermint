@@ -179,6 +179,11 @@ class Router
             case 'how-it-works':
                 return Pages::howItWorks();
             case 'blink':
+                // The Blink page: /blink?action=/api/actions/reclaim (or a token Action) renders the card and runs it.
+                if (!isset($seg[1])) {
+                    Pages::blink();
+                    return;
+                }
                 // Blink card images: /blink/token/{mint}.svg
                 $file = isset($seg[2]) ? preg_replace('/\.svg$/', '', $seg[2]) : '';
                 if (!isset($seg[1]) || $seg[1] !== 'token' || !am_is_solana_address($file)) {

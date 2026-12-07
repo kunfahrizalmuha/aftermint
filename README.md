@@ -4,6 +4,8 @@
 
 Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.0, December 7, 2026 (see [Versions](#versions)).
 
+**Live:** https://aftermint-production.up.railway.app  ·  **Telegram bot:** [@aftermintbot](https://t.me/aftermintbot)  ·  **Code:** https://github.com/kunfahrizalmuha/aftermint
+
 ## In plain words
 
 - **The problem:** anyone can create a new coin on Solana in about a minute. Tens of thousands appear every day, and half of them stop being traded within a few minutes. A buyer cannot tell which ones will last.

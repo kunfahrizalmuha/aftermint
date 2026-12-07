@@ -101,6 +101,14 @@ fi
 if [ -w /etc/apache2/ports.conf ]; then
   sed -ri "s/^Listen [0-9]+$/Listen ${PORT}/" /etc/apache2/ports.conf
   sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
+  # mod_php needs the prefork MPM, and Apache refuses to start with two MPMs loaded.
+  for m in mpm_event mpm_worker; do
+    rm -f "/etc/apache2/mods-enabled/$m.load" "/etc/apache2/mods-enabled/$m.conf"
+  done
+  if [ ! -e /etc/apache2/mods-enabled/mpm_prefork.load ]; then
+    a2enmod -q mpm_prefork
+  fi
+  apache2ctl -t 2>&1 | sed 's/^/[apache config] /'
 fi
 log "Apache on port $PORT"
 exec apache2-foreground

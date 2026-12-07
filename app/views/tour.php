@@ -34,7 +34,7 @@ $scenes = array(
         'Open a token. Scroll to the risk read and the creator: "this creator launched N other tokens, M are dead". Show the Blink button.'),
     array('1:11', 'Your wallet, then Reclaim', 'Connect a wallet to see how many of your tokens are dead, then close their empty accounts and get the SOL rent back in one transaction, signed in your wallet. The same action is a Blink.',
         'About 0.002 SOL per empty account', '/reclaim', 'Open Reclaim',
-        'Connect Phantom in the header. Open Reclaim: the scan shows the SOL locked. Press Reclaim, approve in the wallet, wait for "Done". Show the Blink on dial.to.'),
+        'Connect Phantom in the header. Open Reclaim: the scan shows the SOL locked. Press Reclaim, approve in the wallet, wait for "Done". Then open it as a Blink.'),
     array('1:29', 'The market around it', 'Sectors taking share, the season index, what moved SOL, why the biggest movers moved, and what changed since yesterday.',
         $topMover ? '$' . $topMover['symbol'] . ' ' . fmt_chg($topMover['ch24']) . ': ' . $topMover['summary_lc'] : ($topChange ? $topChange['title'] : null), '/why', 'Why it moved',
         'Open Why it moved: each reason has a number. Then What changed today, the list a writer would start from.'),

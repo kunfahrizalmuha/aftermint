@@ -1432,6 +1432,28 @@ class Pages
     }
 
     /** Reclaim: close empty token accounts in one transaction, from this page or as a Blink. */
+    /** Our own Blink page: one of our Solana Actions shown as a card, run with the visitor's wallet. */
+    public static function blink()
+    {
+        try {
+            $a = Solana::blinkAction(isset($_GET['action']) ? (string) $_GET['action'] : '');
+        } catch (Exception $ex) {
+            am_log('blink page: ' . $ex->getMessage());
+            $a = null;
+        }
+        if (!$a) {
+            View::notFound('Blink');
+            return;
+        }
+        View::page('blink', array('a' => $a), array(
+            'title' => $a['meta']['title'] . ' | Aftermint Blink',
+            'description' => mb_substr($a['meta']['description'], 0, 300),
+            'page' => 'blink',
+            'og_image' => $a['meta']['icon'],
+            'noindex' => isset($a['mint']),
+        ));
+    }
+
     public static function reclaim()
     {
         View::page('reclaim', array('board' => Stats::board()), array(

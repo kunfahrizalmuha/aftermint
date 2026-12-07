@@ -875,7 +875,7 @@ class Explore
                 array('Token account', '', 'The small account Solana keeps for every token a wallet holds or ever held. It locks about 0.002 SOL of rent until it is closed.', '/reclaim'),
                 array('Rent', '', 'SOL locked in a Solana account so the network stores it. Closing an empty token account returns it to the owner.', '/reclaim'),
                 array('Solana Action', '', 'A link that returns a ready-to-sign Solana transaction, so a button anywhere can trigger it. Aftermint\'s Reclaim is one.', '/reclaim'),
-                array('Blink', '', 'Short for blockchain link: a Solana Action shown as a card with a button inside a post, a wallet or dial.to.', '/reclaim'),
+                array('Blink', '', 'Short for blockchain link: a Solana Action shown as a card with a button inside a post, a chat or a wallet.', '/reclaim'),
                 array('Program-derived address', 'PDA', 'An account address owned by a program, such as a pool or a bonding curve. It sits off the ed25519 curve, so no one holds a private key for it.', '/survivors'),
                 array('Risk read', '', 'Aftermint\'s 0 to 100 checklist for one token: census base rate, authorities, holder concentration, creator share, liquidity and flags, every point explained.', '/token'),
                 array('Turnover', '', '24 hour volume divided by market cap: how much of a token changes hands in a day.', '/why'),

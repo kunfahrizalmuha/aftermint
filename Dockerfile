@@ -9,10 +9,13 @@ RUN set -eux; \
     apt-get update; apt-get install -y --no-install-recommends xz-utils; rm -rf /var/lib/apt/lists/*; \
     sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf; \
     sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf; \
-    a2enmod rewrite headers deflate expires; \
+    a2dismod -f mpm_event mpm_worker || true; \
+    a2enmod mpm_prefork rewrite headers deflate expires; \
     printf '<Directory /app>\n    Options -Indexes +FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-available/aftermint.conf; \
     printf 'ServerName localhost\nServerTokens Prod\nServerSignature Off\n<IfModule mpm_prefork_module>\n    StartServers 2\n    MinSpareServers 1\n    MaxSpareServers 3\n    MaxRequestWorkers 10\n    MaxConnectionsPerChild 500\n</IfModule>\n' > /etc/apache2/conf-available/aftermint-tuning.conf; \
     a2enconf aftermint aftermint-tuning; \
+    printf 'SetEnvIf Remote_Addr "^::1$" dontlog\nSetEnvIf Remote_Addr "^127\\.0\\.0\\.1$" dontlog\n' >> /etc/apache2/conf-available/aftermint-tuning.conf; \
+    sed -ri 's#(CustomLog .*access\.log combined)$#\1 env=!dontlog#' /etc/apache2/sites-available/000-default.conf; \
     printf 'expose_php = Off\nmemory_limit = 256M\nmax_execution_time = 120\ndisplay_errors = Off\nlog_errors = On\n' > /usr/local/etc/php/conf.d/aftermint.ini
 
 COPY . /app

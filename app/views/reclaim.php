@@ -3,7 +3,7 @@
 $wk = $board && empty($board['empty']) ? $board['ranges']['week']['all'] : null;
 $action = am_abs('/api/actions/reclaim');
 $page = am_abs('/reclaim');
-$dial = 'https://dial.to/?action=' . rawurlencode('solana-action:' . $action);
+$blink = Solana::blinkUrl('/api/actions/reclaim');
 $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your wallet. Reclaim it in one transaction, as a Solana Blink built on Coingecko and Solana data:';
 ?>
 <div class="container">
@@ -19,7 +19,7 @@ $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your w
       <div id="rc-state" class="rc-state" aria-live="polite">
         <p class="muted"><span class="spin" aria-hidden="true"></span> Looking for a Solana wallet in this browser&hellip;</p>
       </div>
-      <noscript><p class="small">Reclaim runs in your browser with your wallet. Turn on JavaScript, or open the <a href="<?= e($dial) ?>">Blink on dial.to</a>.</p></noscript>
+      <noscript><p class="small">Reclaim runs in your browser with your wallet. Turn on JavaScript, or open the <a href="<?= e($blink) ?>">Blink</a>.</p></noscript>
     </section>
     <aside class="note-card prose" style="align-self:start">
       <h2 class="h-row" style="font-size:1.2rem;margin-top:0"><?= Display::hi('shield', 'blue') ?>What the transaction does</h2>
@@ -37,14 +37,14 @@ $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your w
 <section class="band" aria-labelledby="blink-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="blink-h" class="h-row"><?= Display::hi('share', 'orange') ?>Share it as a Blink</h2><p>The same Reclaim button works outside this site. It is a Solana Action: Blink-aware wallets and extensions show it right inside a post, and dial.to opens it anywhere, on any device.</p></div></div>
+      <div class="section-head"><div><h2 id="blink-h" class="h-row"><?= Display::hi('share', 'orange') ?>Share it as a Blink</h2><p>The same Reclaim button works outside this site. It is a Solana Action: Blink-aware wallets and extensions show it right inside a post, and the Blink page opens it anywhere, on any device.</p></div></div>
       <div class="rc-blink">
         <img src="<?= e(am_url('/assets/img/blink-reclaim.png')) ?>" alt="Blink card: Reclaim the SOL your dead tokens left behind" width="160" height="160" loading="lazy">
         <div>
           <p class="small muted" style="margin:0 0 8px">Action URL</p>
           <div class="codeblock"><pre class="code rc-url"><?= e($action) ?></pre></div>
           <div class="share-actions" style="margin-top:12px">
-            <a class="btn" href="<?= e($dial) ?>" target="_blank" rel="noopener"><?= Display::icon('external') ?>Open the Blink on dial.to</a>
+            <a class="btn" href="<?= e($blink) ?>"><?= Display::icon('external') ?>Open the Blink</a>
             <button class="btn btn-ghost" type="button" data-post-x="<?= e($post . "\n" . $page) ?>"><?= Display::icon('share') ?>Post on X</button>
             <button class="btn btn-ghost" type="button" data-copy="<?= e($page) ?>" data-copy-msg="Blink link copied"><?= Display::icon('copy') ?>Copy link</button>
           </div>

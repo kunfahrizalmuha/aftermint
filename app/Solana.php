@@ -400,6 +400,29 @@ class Solana
         ));
     }
 
+    /**
+     * Where a person opens one of our Actions as a Blink: our own Blink page, which renders the Action card and runs
+     * it with the visitor's wallet. (Dialect's dial.to viewer was paused in late 2026.)
+     */
+    public static function blinkUrl($actionPath)
+    {
+        return am_abs('/blink?action=' . rawurlencode($actionPath));
+    }
+
+    /** The Action behind a /blink?action= value, only ours: the Reclaim Action or a token Action. Null otherwise. */
+    public static function blinkAction($actionPath)
+    {
+        $p = (string) parse_url((string) $actionPath, PHP_URL_PATH);
+        if ($p === '' || $p === '/api/actions/reclaim') {
+            return array('path' => '/api/actions/reclaim', 'meta' => self::actionMeta());
+        }
+        if (preg_match('#^/api/actions/token/([1-9A-HJ-NP-Za-km-z]{32,44})$#', $p, $m) && am_is_solana_address($m[1])) {
+            $meta = self::tokenActionMeta($m[1]);
+            return $meta ? array('path' => $p, 'meta' => $meta, 'mint' => $m[1]) : null;
+        }
+        return null;
+    }
+
     public static function actionMeta()
     {
         $b = Stats::board();
