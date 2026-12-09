@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="notes/readme-banner.png" alt="Aftermint: will this Solana coin last? Half of 139,591 launches stopped trading within 2.2 minutes. A survival census of every Solana launchpad token, built on Coingecko data." width="100%">
+  <img src="notes/readme-banner.gif" alt="Animated banner. Aftermint: will this Solana coin last? Half of 139,591 launches stopped trading within 2.2 minutes. A survival census of every Solana launchpad token, built on Coingecko data." width="100%">
 </p>
 
 <h1 align="center">Aftermint</h1>
@@ -21,6 +21,7 @@
   <img src="https://img.shields.io/badge/Track-Analytics%2C_Data_%26_Media-2F6FDE?style=flat-square" alt="Track: Analytics, Data and Media">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
   <img src="https://img.shields.io/badge/version-2.5.0-535861?style=flat-square" alt="Version 2.5.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-535861?style=flat-square" alt="License: MIT"></a>
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-0a924b?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-15_findings_fixed-0a924b?style=flat-square" alt="Security review: 15 findings fixed"></a>
 </p>
@@ -67,6 +68,7 @@
 16. [Project layout](#project-layout)
 17. [Versions](#versions)
 18. [Notes](#notes)
+19. [License](#license)
 
 ## What it is
 
@@ -467,3 +469,7 @@ No framework, no build step, no client-side dependencies.
 - Not financial advice. Aftermint reports what happened to tokens like a given one; it does not predict what a token will do.
 - Token names are written by their creators. A short list of slurs is hidden on screen, and bidirectional override characters are stripped so names cannot spoof the page; raw names stay in the CSV.
 - Data provided by Coingecko.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The data shown on the site belongs to Coingecko and is used under its API terms; the license covers this code.

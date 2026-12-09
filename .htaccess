@@ -10,7 +10,7 @@ DirectoryIndex index.php
   # Let's Encrypt proves the domain here; every other dot path stays private.
   RewriteRule ^\.well-known/acme-challenge/ - [L]
   RewriteRule (^|/)\. - [F,L]
-  RewriteRule ^(README\.md|AUDIT\.md|need_this\.txt|Dockerfile|railway\.json)$ - [F,L,NC]
+  RewriteRule ^(README\.md|AUDIT\.md|LICENSE|need_this\.txt|Dockerfile|railway\.json)$ - [F,L,NC]
   RewriteRule \.(php|vbs|sqlite|sqlite-wal|sqlite-shm|log|sh|tgz|gz|xz|py|mjs)$ - [F,L,NC]
 
   # Real static files are served directly.

@@ -1,6 +1,6 @@
 # Aftermint audit
 
-**Version 2.5.0 · December 7, 2026 · live site https://aftermint-production.up.railway.app**
+**Version 2.5.0 · December 7, 2026, run again December 9 · live site https://aftermint-production.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/) and run against the live site. Nothing here asks you to take our word for it.
 
@@ -13,6 +13,20 @@ This page lists every claim that matters, the evidence for it, and the command t
 | The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Six such transactions were sent and confirmed on Solana devnet. |
 | Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
 | It is safe to use | Our own review and an independent second review found 15 issues: 2 high, 4 medium, 7 low and 2 informational. All are fixed and live; 14 of the 15 fixes are proved by a test, the last is the new `.dockerignore` file itself. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+
+## Run again on December 9, 2026
+
+Every script was run again against the live site two days later, with the census still growing:
+
+| Script | Result |
+| --- | --- |
+| `tests/verify_live.py` (with the Coingecko cross-checks) | 18 passed, 0 failed |
+| `tests/api_check.py` | 0 problems; 52 MCP tools; 194 of 957 internal links checked, 0 broken |
+| `tests/browser_flows.mjs` | 20 of 20 flows passed |
+| `tests/browser_check.mjs` | 157 sitemap pages at 1280 px and at 390 px: nothing to look at |
+| `tests/bot_check.php`, `tests/bot_pages.php` | no problems, none broken |
+| `tests/security_unit.php`, `tests/link_filter_check.mjs`, `tests/security_http.py` | 16 of 16, 10 of 10, 15 of 15 |
+| `tests/php8_ternary_scan.php` | 158 files, none |
 
 ## Check it yourself
 
