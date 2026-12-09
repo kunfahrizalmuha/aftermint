@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/version-2.5.1-535861?style=flat-square" alt="Version 2.5.1">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-535861?style=flat-square" alt="License: MIT"></a>
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-0a924b?style=flat-square" alt="Audit: every claim tested"></a>
-  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-31_findings_fixed-0a924b?style=flat-square" alt="Security review: 31 findings fixed"></a>
+  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-32_findings_fixed-0a924b?style=flat-square" alt="Security review: 32 findings fixed"></a>
 </p>
 
 ## At a glance
@@ -37,7 +37,7 @@
 | **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
 | **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
-| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and two rounds of security review plus a black-box test of the live site found 31 issues, all fixed and live. The test scripts are in [tests/](tests/). |
+| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and two rounds of security review plus a black-box test of the live site found 32 issues, all fixed and live. The test scripts are in [tests/](tests/). |
 | **Code** | https://github.com/kunfahrizalmuha/aftermint |
 
 ## Contents

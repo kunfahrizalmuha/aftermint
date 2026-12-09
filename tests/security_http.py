@@ -49,6 +49,18 @@ s, b = req('/api/token/' + mint, headers={'X-Forwarded-For': ip2})
 after = json.load(open(uf)) if os.path.exists(uf) else {'web': 0}
 ok('Coingecko budget: lookup past the budget makes 0 new Coingecko calls', after.get('web', 0) == before.get('web', 0), 'status %s, web calls %s -> %s' % (s, before.get('web'), after.get('web')))
 ok('Coingecko budget: the page still answers cleanly (no 500)', s in (200, 404, 429, 503), str(s))
+# 2b. A visitor over the budget cannot blank shared data for everyone: the market data is made stale, the over-budget
+# visitor asks for it (which would rebuild it), then another visitor must still get real numbers.
+mf = APP + '/data/cache/market.json'
+if os.path.exists(mf):
+    old = time.time() - 3600
+    j = json.load(open(mf, encoding='utf-8'))
+    if isinstance(j, dict) and 't' in j:
+        j['t'] = int(old); json.dump(j, open(mf, 'w', encoding='utf-8'))
+    s, b = req('/api/market', headers={'X-Forwarded-For': ip2})
+    ok('over budget: shared data is not rebuilt empty (stale copy or 429)', s == 429 or '"sol"' in b, '%s %s' % (s, b[:60]))
+    s, b = req('/api/market', headers={'X-Forwarded-For': '9.9.7.7'})
+    ok('the next visitor still gets real market data', s == 200 and '"sol"' in b, '%s %s' % (s, b[:60]))
 clear('cg', ip2)
 
 # 3. MCP: batches over 10 are refused before any tool runs.

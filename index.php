@@ -39,6 +39,20 @@ if ($bodyLen > 262144) {
 try {
     Router::dispatch($path);
 } catch (Throwable $ex) {
+    if ($ex instanceof ApiError && $ex->status === 429) {
+        // This visitor is over the lookup budget and nothing cached could stand in.
+        header('Retry-After: 60');
+        if (strpos($path, '/api/') === 0) {
+            am_json(array('error' => 'busy', 'message' => 'Too many new lookups in a short time. Wait a minute and try again.'), 429);
+        }
+        http_response_code(429);
+        View::page('error', array('message' => 'That is a lot of new lookups in a short time. Wait a minute and try again.'), array(
+            'title' => 'Slow down | Aftermint',
+            'description' => 'Too many requests.',
+            'noindex' => true,
+        ));
+        exit;
+    }
     am_log('web error on ' . $path . ': ' . $ex->getMessage());
     if (strpos($path, '/api/') === 0) {
         am_json(array('error' => 'Something failed on our side. Try again in a minute.'), 500);

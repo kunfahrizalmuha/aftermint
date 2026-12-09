@@ -12,7 +12,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 | The numbers are real | Every number comes from the Coingecko Pro API. An independent script that shares no code with the app reads Coingecko directly and gets the same numbers. |
 | The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Six such transactions were sent and confirmed on Solana devnet. |
 | Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
-| It is safe to use | Two rounds of review (December 7 and 9), each with our own checks and an independent AI code reviewer, plus a black-box test of the live site, found 31 issues: 3 high, 10 medium, 16 low and 2 informational. All are fixed and live, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+| It is safe to use | Two rounds of review (December 7 and 9), each with our own checks and an independent AI code reviewer, plus a black-box test of the live site, found 32 issues: 3 high, 11 medium, 16 low and 2 informational. All are fixed and live, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
 
 ## Run again on December 9, 2026
 
@@ -25,7 +25,7 @@ Every script was run again against the live site two days later, with the census
 | `tests/browser_flows.mjs` | 20 of 20 flows passed |
 | `tests/browser_check.mjs` | 157 sitemap pages at 1280 px and at 390 px: nothing to look at |
 | `tests/bot_check.php`, `tests/bot_pages.php` | no problems, none broken |
-| `tests/security_unit.php`, `tests/link_filter_check.mjs`, `tests/security_http.py` | 26 of 26, 15 of 15, 25 of 25 (after the second round of fixes) |
+| `tests/security_unit.php`, `tests/link_filter_check.mjs`, `tests/security_http.py` | 26 of 26, 15 of 15, 27 of 27 (after the second round of fixes) |
 | `tests/php8_ternary_scan.php` | 158 files, none |
 
 ## Check it yourself
@@ -123,7 +123,7 @@ The review also checked these, and they were already fine:
 Two days later the site was tested again from both sides.
 
 - **From the outside (black box)**: about 190 requests against the live site, at low volume: a script-injection marker through 36 page and API routes, forged proxy headers on 6 routes, 45 private file and path traversal attempts, unusual HTTP methods, 22 broken or hostile request bodies and 45 hostile query values. Result: no 500, no file served, no markup reflected unescaped.
-- **From the inside (code)**: a second AI code reviewer, again given only the code, was asked to check the first 15 fixes for ways around them and to look for new problems. It found no high-severity issue. It found that three earlier fixes were incomplete (1, 6 and 14) and 12 new issues. Testing the rate limit on the live site then showed that a fourth fix (4) did not hold behind Railway. All 16 are fixed and live:
+- **From the inside (code)**: a second AI code reviewer, again given only the code, was asked to check the first 15 fixes for ways around them and to look for new problems. It found no high-severity issue. It found that three earlier fixes were incomplete (1, 6 and 14) and 12 new issues. Testing on the live site then showed that a fourth fix (4) did not hold behind Railway, and that the new limits had a side effect on shared data (32). All 17 are fixed and live:
 
 | # | Severity | What could go wrong | Fix | Proof |
 | --- | --- | --- | --- | --- |
@@ -143,6 +143,7 @@ Two days later the site was tested again from both sides.
 | 29 | Low | A token name with a control character produced invalid XML, which broke its Blink card image. A long thread in the bot could be cut in the middle of an escaped character. | Control characters are removed from names. The bot shows whole posts only. | `tests/security_unit.php` |
 | 30 | Low | Request bodies had no size limit of their own. | Bodies over 256 KB are refused with 413 before they are read. | `tests/security_http.py` |
 | 31 | High | Found by testing the limit on the live site instead of a local copy: behind Railway every rate limit could be passed. Railway rewrites `X-Forwarded-For` so that its last entry is Railway's own edge server, which changes from request to request, so one visitor's requests were counted in many separate buckets and the limit was never reached (34 of 34 Ask questions answered). | On Railway the visitor's address is read from `X-Real-IP`, which Railway sets itself and overwrites if a client sends it (`TRUSTED_IP_HEADER`, set by the container). Verified on live: with new forged `X-Forwarded-For`, `X-Real-IP` and `CF-Connecting-IP` headers on every request, 30 questions are answered and the 31st is refused. | `tests/rate_limit_live.py` (runs against the live site), `tests/security_unit.php` |
+| 32 | Medium | Found by the API check right after the limits went live: a visitor over the Coingecko budget who asked for shared data (for example `/api/market`) made the site rebuild it from refused calls and store the nearly empty result, which every visitor then saw for a few minutes. | Past the budget the request stops with an error instead of an empty answer, so the cache keeps and serves its last good copy; that visitor gets the older copy or a 429, everyone else gets fresh data. | `tests/security_http.py`: the over-budget visitor gets the last good copy, the next visitor gets real numbers. |
 
 Checked again in this round and found correct: the Reclaim transaction builder (accounts only from the signer's own token accounts, empty only, rent and authority always the signer, nothing but CloseAccount and one memo), the Blink page (only the site's own two Actions), every place the pages write HTML, the SVG cards, the feeds and the CSV, bot permissions in groups (only admins change a group's watchlist or digest, tampered buttons reach read-only screens), every SQL query, redirects, and what the logs and error messages contain.
 
@@ -159,11 +160,11 @@ Reported and left as they are, on purpose:
 php tests/security_unit.php           # 26 checks on the app code, no network
 node tests/link_filter_check.mjs      # 15 hostile links and names through the Ask formatter
 php -S 127.0.0.1:8231 index.php       # then, in another terminal:
-python tests/security_http.py         # 25 checks over HTTP against that local copy
+python tests/security_http.py         # 27 checks over HTTP against that local copy
 python tests/rate_limit_live.py       # the Ask limit on the live site, with forged address headers
 ```
 
-Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 25 of 25 passed, and the live rate limit test passed (refused at request 31). `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
+Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 27 of 27 passed, and the live rate limit test passed (refused at request 31). `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
 
 ## Secrets
 

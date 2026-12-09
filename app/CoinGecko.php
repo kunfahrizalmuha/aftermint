@@ -139,15 +139,13 @@ class CoinGecko
             // Page views and the public API share the key with the census collector, so they get a hard daily cap
             // (WEB_HARD_DAILY_CALLS, default 12000) and a per-visitor budget (300 calls per 10 minutes and 2,500 a day,
             // so one visitor can never use up the whole day's budget). Past either,
-            // pages fall back to what is cached instead of calling Coingecko.
+            // the request stops with an error instead of an empty answer: shared caches keep their last good data
+            // (Cache::remember serves it), so a visitor over the budget can never blank a page for everyone else.
             $u = self::usage();
             $why = $u['web'] >= (int) am_env('WEB_HARD_DAILY_CALLS', 12000) ? 'Daily web budget used'
                 : (am_internal() !== 'bot' && (!am_rate('cg', 300, 600, count($reqs)) || !am_rate('cgday', (int) am_env('WEB_VISITOR_DAILY_CALLS', 2500), 86400, count($reqs))) ? 'Too many new lookups from one visitor' : null);
             if ($why) {
-                foreach ($reqs as $k => $r) {
-                    $out[$k] = array('ok' => false, 'status' => 429, 'data' => null, 'date' => null, 'error' => $why);
-                }
-                return $out;
+                throw new ApiError($why, 429);
             }
         }
         $queue = array();
