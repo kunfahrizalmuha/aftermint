@@ -89,14 +89,21 @@ class Search
         }
 
         // Census tokens by exact symbol or name start, busiest first.
-        if (mb_strlen($bare) >= 2) {
+        if (mb_strlen($bare) >= 2 && mb_strlen($bare) <= 48 && (am_is_cli() || am_rate('search', 90, 60))) {
             try {
-                $st = Db::pdo()->prepare('SELECT address, name, symbol, lp, created_ts FROM tokens WHERE symbol = ? COLLATE NOCASE OR name LIKE ? ORDER BY vol24 DESC LIMIT 5');
-                $st->execute(array($bare, $bare . '%'));
+                // Two indexed lookups (symbol, then name prefix) instead of one scan; % and _ typed by the visitor are
+                // matched as plain characters.
+                $like = str_replace(array('!', '%', '_'), array('!!', '!%', '!_'), $bare) . '%';
+                $st = Db::pdo()->prepare('SELECT address, name, symbol, lp, created_ts FROM (
+                        SELECT * FROM (SELECT address, name, symbol, lp, created_ts, vol24 FROM tokens WHERE symbol = ? COLLATE NOCASE ORDER BY vol24 DESC LIMIT 5)
+                        UNION
+                        SELECT * FROM (SELECT address, name, symbol, lp, created_ts, vol24 FROM tokens WHERE name LIKE ? ESCAPE \'!\' ORDER BY vol24 DESC LIMIT 5)
+                    ) ORDER BY vol24 DESC LIMIT 5');
+                $st->execute(array($bare, $like));
                 foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
                     $res[] = array('type' => 'token', 'title' => Display::safeName($r['name']) . ' ($' . Display::safeSymbol($r['symbol'], $r['name']) . ')', 'sub' => Launchpads::name((int) $r['lp']) . ' launch, ' . gmdate('M j', (int) $r['created_ts']) . ', ' . am_short_addr($r['address'], 4, 4), 'url' => '/token/' . $r['address']);
                 }
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('search tokens: ' . $ex->getMessage());
             }
         }

@@ -12,7 +12,7 @@ $threadText = implode("\n\n", $thread);
 $tb = null;
 try {
     $tb = Statements::thread('day', null, $date);
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('thread block: ' . $ex->getMessage());
 }
 $checks = array(array('1 minute', 's1m'), array('5 minutes', 's5m'), array('1 hour', 's1h'), array('24 hours', 's24h'), array('3 days', 's72h'));

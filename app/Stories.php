@@ -70,7 +70,7 @@ class Stories
         try {
             $o = Tools::survivalOdds('pump-fun', 3600, 86400);
             $odds1h = isset($o['probability']) ? $o['probability'] : null;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $odds1h = null;
         }
         $liq = Stats::liquidity($b['ranges']['all']['from'], $b['ranges']['all']['to']);

@@ -75,7 +75,7 @@ class Changes
             foreach ($d['items'] as $it) {
                 $st->execute(array($date, $it['key'], $it['score'], json_encode($it, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)));
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('changes persist: ' . $ex->getMessage());
         }
     }
@@ -92,7 +92,7 @@ class Changes
                 $out[$r['date']][] = json_decode($r['data'], true);
             }
             return $out;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return array();
         }
     }
@@ -120,7 +120,7 @@ class Changes
         $safe = function ($f) {
             try {
                 call_user_func($f);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('changes: ' . $ex->getMessage());
             }
         };

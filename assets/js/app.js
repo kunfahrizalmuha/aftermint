@@ -1839,13 +1839,19 @@
     var esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     esc = esc.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
     // Links only to this site's own pages or a few known sites: a token name cannot slip a link of its own into an answer.
-    var LINK_HOSTS = /^(www\.)?(coingecko\.com|geckoterminal\.com|solscan\.io|explorer\.solana\.com|t\.me)$/;
-    esc = esc.replace(/\[([^\]]+)\]\(((?:https:\/\/|\/(?!\/))[^\s)]*)\)/g, function (m0, label, href) {
+    var LINK_HOSTS = /^(www\.)?(coingecko\.com|geckoterminal\.com|solscan\.io|explorer\.solana\.com)$/;
+    esc = esc.replace(/\[([^\]]+)\]\(((?:https:\/\/|\/)[^\s)]*)\)/g, function (m0, label, href) {
       var ext = /^https:/.test(href);
+      // A backslash reads as a slash in browsers ("/\evil.io" leaves the site), and so do control characters.
+      if (/[\\\u0000-\u001f]/.test(href)) return label;
       if (ext) {
-        var host = '';
-        try { host = new URL(href).hostname; } catch (e) { return label; }
-        if (host !== location.hostname && !LINK_HOSTS.test(host)) return label;
+        var u = null;
+        try { u = new URL(href); } catch (e) { return label; }
+        var own = u.hostname === location.hostname;
+        var bot = u.hostname === 't.me' && /^\/aftermintbot(\/|$)/i.test(u.pathname);
+        if (u.username || u.password || (!own && !bot && !LINK_HOSTS.test(u.hostname))) return label;
+      } else if (!/^\/[A-Za-z0-9]/.test(href)) {
+        return label;
       }
       return '<a href="' + href.replace(/"/g, '%22') + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
     });

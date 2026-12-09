@@ -32,7 +32,7 @@ $y = function ($key) {
 $moodNow = null;
 try {
     $moodNow = $sectors ? Explore::mood() : null;
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     $moodNow = null;
 }
 $chainSol = null;
@@ -68,7 +68,7 @@ try {
     $hubWhy = $wTmp && !empty($wTmp['movers']) ? $wTmp['movers'][0] : null;
     $cTmp = Changes::data();
     $hubChg = $cTmp && !empty($cTmp['items']) ? $cTmp['items'][0] : null;
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('hub today: ' . $ex->getMessage());
 }
 $groups = array(
@@ -142,7 +142,7 @@ $statement = null;
 try {
     $bank = Statements::bank();
     $statement = Statements::one(null, 'mix');
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('hub statements: ' . $ex->getMessage());
 }
 $dataCards = array(

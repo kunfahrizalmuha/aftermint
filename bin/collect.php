@@ -52,7 +52,7 @@ foreach (array('Sectors', 'Treasury') as $cls) {
             call_user_func(array($cls, 'data'), true);
             echo $cls, " refreshed\n";
         }
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         fwrite(STDERR, $cls . ' refresh failed: ' . $ex->getMessage() . "\n");
     }
 }
@@ -61,13 +61,13 @@ foreach (array('Pools', 'Nfts', 'Season', 'Supply', 'Recap', 'Trending', 'Stable
     if ($cls === 'Holders') {
         try {
             Research::holderGrowth();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             fwrite(STDERR, 'holder growth refresh failed: ' . $ex->getMessage() . "\n");
         }
     }
     try {
         call_user_func(array($cls, 'data'));
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         fwrite(STDERR, $cls . ' refresh failed: ' . $ex->getMessage() . "\n");
     }
 }
@@ -78,7 +78,7 @@ foreach (array(array('Changes', 'data'), array('Survivors', 'data'), array('Aler
     try {
         $r = call_user_func($f);
         echo strtolower($f[0]), ': ', is_array($r) && isset($r['items']) ? count($r['items']) . ' changes' : (is_array($r) && isset($r['wallets']) ? count($r['wallets']) . ' wallets' : json_encode($r)), "\n";
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         fwrite(STDERR, $f[0] . ' failed: ' . $ex->getMessage() . "\n");
     }
 }

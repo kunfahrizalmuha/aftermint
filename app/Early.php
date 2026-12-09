@@ -47,7 +47,7 @@ class Early
             }
             try {
                 list($pools, $calls, $tokens) = $census->fetchSlicePools($start, true);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('early window ' . gmdate('Y-m-d H:i', $start) . ' failed: ' . $ex->getMessage());
                 continue;
             }

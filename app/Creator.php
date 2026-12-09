@@ -34,7 +34,7 @@ class Creator
         }
         try {
             $w = WalletCheck::run($dev);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('creator wallet ' . $dev . ': ' . $ex->getMessage());
             $w = array('error' => 'unavailable');
         }

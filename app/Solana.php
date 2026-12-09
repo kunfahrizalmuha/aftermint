@@ -266,7 +266,7 @@ class Solana
         try {
             $r = WalletCheck::rpc('simulateTransaction', array($b64, array('encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'confirmed')));
             $sim = $r['value'];
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('reclaim simulate skipped: ' . $ex->getMessage());
         }
         if ($sim && $sim['err'] !== null) {

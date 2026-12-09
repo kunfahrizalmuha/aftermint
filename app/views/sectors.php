@@ -52,7 +52,7 @@ $threadText = implode("\n\n", $thread);
 $tb = null;
 try {
     $tb = Statements::thread('sectors');
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('thread block: ' . $ex->getMessage());
 }
 ?>

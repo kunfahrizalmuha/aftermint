@@ -148,7 +148,7 @@ class Statements
         $safe = function ($f) {
             try {
                 return call_user_func($f);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('statements: ' . $ex->getMessage());
                 return null;
             }
@@ -219,7 +219,7 @@ class Statements
             $liq = null;
             try {
                 $liq = Stats::liquidity($b['ranges']['all']['from'], $b['ranges']['all']['to']);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $liq = null;
             }
             if ($liq && $liq['day3'] !== null && $liq['n'] > 0) {
@@ -359,7 +359,7 @@ class Statements
         try {
             $season = Sectors::cached() ? Season::data() : null;
             $mood = Sectors::cached() ? Explore::mood() : null;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('statements market: ' . $ex->getMessage());
         }
         if ($season && $season['windows'][30]) {
@@ -672,7 +672,7 @@ class Statements
         $sup = null;
         try {
             $sup = Sectors::cached() ? Supply::data() : null;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $sup = null;
         }
         if ($sup) {

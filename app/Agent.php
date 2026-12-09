@@ -41,7 +41,7 @@ class Agent
         if (am_env('ANTHROPIC_API_KEY') && am_env('AGENT_MODE', 'auto') !== 'builtin' && self::llmBudgetLeft()) {
             try {
                 $out = Claude::answer($msgs);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('agent claude failed: ' . $ex->getMessage());
                 $out = null;
             }
@@ -424,7 +424,11 @@ class Agent
             return self::reply($txt, array(self::link('Full wallet report', '/wallet/' . $a)));
         }
         $tk = Tools::checkToken($a);
-        $txt = '**' . $tk['name'] . ($tk['symbol'] ? ' (' . $tk['symbol'] . ')' : '') . '**: ' . $tk['verdict'];
+        // Token names are written by their creators: square brackets go, so a name can never read as a markdown link.
+        $plain = function ($s) {
+            return str_replace(array('[', ']', '`', '*'), '', (string) $s);
+        };
+        $txt = '**' . $plain($tk['name']) . ($tk['symbol'] ? ' (' . $plain($tk['symbol']) . ')' : '') . '**: ' . $tk['verdict'];
         foreach ($tk['odds'] as $o) {
             if ($o['p'] !== null) {
                 $txt .= ' ' . $o['label'] . ': **' . fmt_pct($o['p']) . '** of similar tokens.';

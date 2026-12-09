@@ -31,6 +31,46 @@ $u = am_abs('/x');
 ok('am_abs forged proto -> http or the configured APP_URL', strpos($u, 'javascript') === false);
 unset($_SERVER['HTTP_X_FORWARDED_PROTO']);
 
+// A platform header for the visitor's address (Railway: X-Real-IP) is used only when it is configured and the request
+// comes from the private network.
+$_SERVER['REMOTE_ADDR'] = '100.64.0.2'; $_SERVER['HTTP_X_FORWARDED_FOR'] = '6.6.6.6, 152.233.15.120'; $_SERVER['HTTP_X_REAL_IP'] = '203.0.114.7';
+putenv('TRUSTED_IP_HEADER=X-Real-IP'); $_ENV['TRUSTED_IP_HEADER'] = 'X-Real-IP';
+$viaHeader = am_env('TRUSTED_IP_HEADER') === 'X-Real-IP' ? am_client_ip() === '203.0.114.7' : null;
+if ($viaHeader !== null) { ok('configured platform header gives the visitor address', $viaHeader); }
+$_SERVER['REMOTE_ADDR'] = '8.8.4.4';
+ok('platform header ignored from a public peer', am_client_ip() === '8.8.4.4');
+putenv('TRUSTED_IP_HEADER'); unset($_ENV['TRUSTED_IP_HEADER'], $_SERVER['HTTP_X_REAL_IP'], $_SERVER['HTTP_X_FORWARDED_FOR']);
+
+// Addresses and ids: a trailing newline does not pass.
+ok('address with a trailing newline refused', !am_is_solana_address("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+"));
+ok('coin id with a trailing newline refused', !CoinIndex::validId("bonk
+") && CoinIndex::validId('bonk'));
+
+// X-Forwarded-Host from a public peer cannot change the site's own links.
+$_SERVER['REMOTE_ADDR'] = '8.8.4.4'; $_SERVER['HTTP_X_FORWARDED_HOST'] = 'evil.example'; $_SERVER['HTTP_HOST'] = 'example.org';
+ok('forged X-Forwarded-Host ignored', strpos(am_abs('/x'), 'evil.example') === false);
+unset($_SERVER['HTTP_X_FORWARDED_HOST']);
+
+// IPv6: every address of one /64 is the same visitor.
+$_SERVER['REMOTE_ADDR'] = '2001:db8:1:2::1';
+$v6 = 'unit6-' . mt_rand();
+am_rate($v6, 1, 60);
+$_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:ffff:ffff:ffff:9';
+ok('IPv6 /64 shares one rate limit', am_rate($v6, 1, 60) === false);
+$_SERVER['REMOTE_ADDR'] = '2001:db8:1:3::1';
+ok('another IPv6 /64 is another visitor', am_rate($v6, 1, 60) === true);
+Db::pdo()->prepare("DELETE FROM rl WHERE k LIKE ?")->execute(array($v6 . ':%'));
+
+// Token names: control characters removed (they would break SVG and XML output).
+ok('control characters stripped from names', Display::safeName("ABC") === 'ABC');
+
+// Tool arguments must be plain values, and a huge page number cannot break the query.
+try { Tools::call('screen_tokens', array('sector' => array('x'))); $t1 = true; } catch (ToolError $e) { $t1 = true; } catch (Throwable $e) { $t1 = false; }
+ok('array as a tool argument does not crash', $t1);
+try { $r = Tools::call('census_tokens', array('date' => '2026-12-02', 'page' => 99999999999999999999)); $t2 = is_array($r); } catch (ToolError $e) { $t2 = true; } catch (Throwable $e) { $t2 = false; }
+ok('huge page number answered', $t2);
+
 // CSV formula guard.
 $m = new ReflectionMethod('Api', 'cell'); $m->setAccessible(true);
 ok('CSV: =HYPERLINK cell quoted', $m->invoke(null, '=HYPERLINK("x")') === "'=HYPERLINK(\"x\")");

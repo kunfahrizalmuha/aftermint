@@ -84,7 +84,7 @@ step('4. Database');
 try {
     $pdo = Db::pdo();
     check('SQLite database ready', true, 'data/aftermint.sqlite');
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     check('SQLite database ready', false, $ex->getMessage());
     exit(1);
 }
@@ -98,14 +98,14 @@ if (!check('API key set', $cg->configured(), 'COINGECKO_API_KEY in .env')) {
 try {
     $cg->get('/ping', array(), 0);
     check('key accepted', true);
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     check('key accepted', false, $ex->getMessage());
     exit(1);
 }
 try {
     $mf = $cg->get('/onchain/pools/megafilter', array('networks' => 'solana', 'dexes' => 'pump-fun', 'sort' => 'pool_created_at_desc', 'page' => 1), 0);
     check('onchain megafilter available (Analyst plan)', isset($mf['data']));
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     check('onchain megafilter available (Analyst plan)', false, 'the census needs an Analyst or higher key');
     exit(1);
 }
@@ -132,7 +132,7 @@ foreach (array('Sectors' => 'sector rotation', 'Treasury' => 'treasury companies
             call_user_func(array($cls, 'data'));
         }
         echo '  ' . $label . " built\n";
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         echo '  ' . $label . ' failed: ' . $ex->getMessage() . " (it retries on the next collector run)\n";
     }
 }

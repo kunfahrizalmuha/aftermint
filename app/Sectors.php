@@ -66,7 +66,7 @@ class Sectors
             $data = self::build(PHP_SAPI === 'cli' ? 2000 : 120);
             Cache::put('sectors_v1', $data);
             return $data;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $old = self::cached();
             if ($old) {
                 $old['_stale'] = true;
@@ -356,7 +356,7 @@ class Sectors
             foreach ($data['sectors'] as $k => $s) {
                 $st->execute(array($date, $k, $s['mcap'], $s['share']['now'], $s['coins']));
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('sector snapshot failed: ' . $ex->getMessage());
         }
     }

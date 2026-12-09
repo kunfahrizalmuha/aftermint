@@ -43,7 +43,7 @@ class Trenches
             $fresh = array();
             try {
                 $fresh = self::fetch(array_keys($stale));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('trenches fetch failed: ' . $ex->getMessage());
             }
             foreach ($stale as $col => $old) {
@@ -270,7 +270,7 @@ class Trenches
                 }
             }
             $pdo->commit();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('sightings: ' . $ex->getMessage());
         }
     }

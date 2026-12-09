@@ -97,7 +97,7 @@ class Flow
             $r = CoinGecko::instance()->get('/onchain/networks/solana/tokens/' . $mint . '/trades', $q, 0);
             try {
                 $pools = Flow::pools($mint);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $pools = array();
             }
             $hasReal = false;

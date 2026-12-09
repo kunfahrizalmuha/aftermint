@@ -68,7 +68,7 @@ class Cache
             $v = call_user_func($fn);
             self::put($key, $v);
             return $v;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             if ($d) {
                 $v = $d['v'];
                 if (is_array($v)) {

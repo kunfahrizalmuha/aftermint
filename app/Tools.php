@@ -263,7 +263,8 @@ class Tools
 
     private static function arg($args, $k, $default)
     {
-        return isset($args[$k]) && $args[$k] !== '' ? $args[$k] : $default;
+        // Only plain values: an array or object sent as an argument counts as not given.
+        return isset($args[$k]) && is_scalar($args[$k]) && $args[$k] !== '' ? $args[$k] : $default;
     }
 
     private static function board()
@@ -838,7 +839,7 @@ class Tools
         $cnt->closeCursor();
         $order = $status === 'dead' ? '(last_trade_ts - created_ts) DESC' : 'vol24 DESC, (last_trade_ts - created_ts) DESC';
         $st = $pdo->prepare('SELECT address, lp, name, symbol, image, created_ts, last_trade_ts, observed_ts, graduated, vol24, fdv, theme, swept
-            FROM tokens WHERE ' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per));
+            FROM tokens WHERE ' . $where . ' ORDER BY ' . $order . ' LIMIT ' . (int) $per . ' OFFSET ' . (int) ((max(1, min(1000000, (int) $page)) - 1) * $per));
         $st->execute($args);
         $rows = array();
         foreach ($st->fetchAll() as $r) {

@@ -61,7 +61,7 @@ class Trending
                             $set->execute(array((float) $v['usd'], $id));
                         }
                     }
-                } catch (Exception $ex) {
+                } catch (Throwable $ex) {
                     am_log('trending follow-up: ' . $ex->getMessage());
                 }
             }

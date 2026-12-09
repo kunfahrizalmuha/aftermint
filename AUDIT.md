@@ -1,6 +1,6 @@
 # Aftermint audit
 
-**Version 2.5.0 · December 7, 2026, run again December 9 · live site https://aftermint-production.up.railway.app**
+**Version 2.5.1 · December 7, 2026, tested again December 9 and 10 · live site https://aftermint-production.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/) and run against the live site. Nothing here asks you to take our word for it.
 
@@ -12,7 +12,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 | The numbers are real | Every number comes from the Coingecko Pro API. An independent script that shares no code with the app reads Coingecko directly and gets the same numbers. |
 | The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Six such transactions were sent and confirmed on Solana devnet. |
 | Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
-| It is safe to use | Our own review and an independent second review found 15 issues: 2 high, 4 medium, 7 low and 2 informational. All are fixed and live; 14 of the 15 fixes are proved by a test, the last is the new `.dockerignore` file itself. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+| It is safe to use | Two rounds of review (December 7 and 9), each with our own checks and an independent AI code reviewer, plus a black-box test of the live site, found 31 issues: 3 high, 10 medium, 16 low and 2 informational. All are fixed and live, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
 
 ## Run again on December 9, 2026
 
@@ -25,7 +25,7 @@ Every script was run again against the live site two days later, with the census
 | `tests/browser_flows.mjs` | 20 of 20 flows passed |
 | `tests/browser_check.mjs` | 157 sitemap pages at 1280 px and at 390 px: nothing to look at |
 | `tests/bot_check.php`, `tests/bot_pages.php` | no problems, none broken |
-| `tests/security_unit.php`, `tests/link_filter_check.mjs`, `tests/security_http.py` | 16 of 16, 10 of 10, 15 of 15 |
+| `tests/security_unit.php`, `tests/link_filter_check.mjs`, `tests/security_http.py` | 26 of 26, 15 of 15, 25 of 25 (after the second round of fixes) |
 | `tests/php8_ternary_scan.php` | 158 files, none |
 
 ## Check it yourself
@@ -118,16 +118,52 @@ The review also checked these, and they were already fine:
 - **Secrets**: every secret comparison uses `hash_equals`. No secret is in the code or in any commit.
 - **Solana**: the server never holds a key and never signs. The Reclaim transaction only closes the signer's own empty token accounts, returns the rent to the signer, and adds a memo.
 
+### Second round, December 9, 2026
+
+Two days later the site was tested again from both sides.
+
+- **From the outside (black box)**: about 190 requests against the live site, at low volume: a script-injection marker through 36 page and API routes, forged proxy headers on 6 routes, 45 private file and path traversal attempts, unusual HTTP methods, 22 broken or hostile request bodies and 45 hostile query values. Result: no 500, no file served, no markup reflected unescaped.
+- **From the inside (code)**: a second AI code reviewer, again given only the code, was asked to check the first 15 fixes for ways around them and to look for new problems. It found no high-severity issue. It found that three earlier fixes were incomplete (1, 6 and 14) and 12 new issues. Testing the rate limit on the live site then showed that a fourth fix (4) did not hold behind Railway. All 16 are fixed and live:
+
+| # | Severity | What could go wrong | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| 16 | Medium | Finding 6 could be bypassed: a token named `[Claim airdrop](/\evil.io)` still became a link that leaves the site (browsers read `\` as `/`), and any Telegram account could be linked through `t.me`. | Links with a backslash or a control character are refused, a site link must start with a letter or digit, credentials in a link are refused, and on Telegram only the site's own bot can be linked. Square brackets are also removed from token names in Ask answers. | `tests/link_filter_check.mjs`: 15 hostile inputs. |
+| 17 | Medium | Finding 1 left a gap: 300 calls per 10 minutes is 43,200 a day, so one visitor could use up the whole day's 12,000 call budget for everyone. | A daily budget per visitor (2,500 calls, `WEB_VISITOR_DAILY_CALLS`) on top of the 10 minute one. | `app/CoinGecko.php` |
+| 18 | Medium | The Telegram bot had no limit per person: one user could keep it busy for everyone and spend Coingecko calls through it. | 40 actions per 10 minutes per Telegram user. In webhook mode Telegram may hold 3 connections, not 8. | `app/Alerts.php` (`handle`) |
+| 19 | Medium | The Solana RPC could be reached without its limit through the wallet check and two MCP tools, and one slow RPC call could hold a web worker for over a minute. | Every RPC call made for a visitor counts against that visitor (240 per 10 minutes), wherever it comes from. Page views wait 12 seconds and retry once, not 20 seconds three times. | `app/WalletCheck.php` (`rpc`) |
+| 20 | Medium | Finding 14 covered only query parameters: an array sent as an MCP tool argument raised a PHP 8 type error that nothing caught, so the answer was a blank 500. | PHP errors are caught like exceptions everywhere (125 places), and tool arguments must be plain values. | `tests/security_unit.php`, `tests/security_http.py` |
+| 21 | Medium | Search read the whole token table on every request, had no limit, and `%` or `_` typed by a visitor matched almost every row. | Two indexed lookups instead of a scan, wildcards matched as plain characters, 90 searches a minute per visitor. | `tests/security_http.py`: three wildcard searches answer in under 5 seconds. |
+| 22 | Low | Addresses and coin ids were accepted with a trailing newline, which then reached Coingecko request paths. | The patterns match to the true end of the text, and control characters are removed from every path and query value before routing. | `tests/security_unit.php`, `tests/security_http.py` |
+| 23 | Low | `/api/cohort?page=99999999999999999999` answered 500. | The page number is bounded. | `tests/security_unit.php`, `tests/security_http.py` |
+| 24 | Low | A visitor over the budget was told "Coingecko did not answer in time" with a 503. | The answer is 429 with its own message and a `Retry-After` header. | `app/Api.php` |
+| 25 | Low | Where `APP_URL` is not set, a forged `X-Forwarded-Host` could put another domain into the site's own links, some of them cached. | The header only counts when the request comes from a proxy on a private network. (Railway and both install scripts set `APP_URL`, so the live site was not affected.) | `tests/security_unit.php` |
+| 26 | Low | Rate limits were per full address, and one IPv6 customer owns billions of them. | IPv6 visitors are counted by their /64 network. | `tests/security_unit.php` (2 checks) |
+| 27 | Low | Alerts only ever checked the 300 oldest watches, so many old watches could starve newer ones. | Each run checks the next 300 and moves on. | `app/Alerts.php` (`checkNow`) |
+| 28 | Low | Two wrong status codes: `/api/thread?topic=day` without a date said 503, and `/api/liquidity/{unknown}` answered with every launchpad. | 400 and 404. | `tests/security_http.py` |
+| 29 | Low | A token name with a control character produced invalid XML, which broke its Blink card image. A long thread in the bot could be cut in the middle of an escaped character. | Control characters are removed from names. The bot shows whole posts only. | `tests/security_unit.php` |
+| 30 | Low | Request bodies had no size limit of their own. | Bodies over 256 KB are refused with 413 before they are read. | `tests/security_http.py` |
+| 31 | High | Found by testing the limit on the live site instead of a local copy: behind Railway every rate limit could be passed. Railway rewrites `X-Forwarded-For` so that its last entry is Railway's own edge server, which changes from request to request, so one visitor's requests were counted in many separate buckets and the limit was never reached (34 of 34 Ask questions answered). | On Railway the visitor's address is read from `X-Real-IP`, which Railway sets itself and overwrites if a client sends it (`TRUSTED_IP_HEADER`, set by the container). Verified on live: with new forged `X-Forwarded-For`, `X-Real-IP` and `CF-Connecting-IP` headers on every request, 30 questions are answered and the 31st is refused. | `tests/rate_limit_live.py` (runs against the live site), `tests/security_unit.php` |
+
+Checked again in this round and found correct: the Reclaim transaction builder (accounts only from the signer's own token accounts, empty only, rent and authority always the signer, nothing but CloseAccount and one memo), the Blink page (only the site's own two Actions), every place the pages write HTML, the SVG cards, the feeds and the CSV, bot permissions in groups (only admins change a group's watchlist or digest, tampered buttons reach read-only screens), every SQL query, redirects, and what the logs and error messages contain.
+
+Reported and left as they are, on purpose:
+
+- If the database is briefly locked, the rate limiter lets the request through instead of refusing it. Refusing would take the site down for everyone during a busy write.
+- `/api/collect?secret=` and `/api/telegram/{secret}` still work beside the header forms, for schedulers that cannot send headers. The live site uses neither.
+- The bot's own Coingecko calls are limited per Telegram user, not by the daily web budget.
+- Markdown exports (`/report/{id}.md`, `/weekly.md`) carry token names as written. They are served as plain text, so nothing runs; whoever renders them elsewhere should escape them.
+
 ### Security tests
 
 ```bash
-php tests/security_unit.php           # 16 checks on the app code, no network
-node tests/link_filter_check.mjs      # 10 hostile links and names through the Ask formatter
+php tests/security_unit.php           # 26 checks on the app code, no network
+node tests/link_filter_check.mjs      # 15 hostile links and names through the Ask formatter
 php -S 127.0.0.1:8231 index.php       # then, in another terminal:
-python tests/security_http.py         # 15 checks over HTTP against that local copy
+python tests/security_http.py         # 25 checks over HTTP against that local copy
+python tests/rate_limit_live.py       # the Ask limit on the live site, with forged address headers
 ```
 
-Last results (December 7, 2026): 16 of 16, 10 of 10 and 15 of 15 passed. `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
+Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 25 of 25 passed, and the live rate limit test passed (refused at request 31). `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
 
 ## Secrets
 

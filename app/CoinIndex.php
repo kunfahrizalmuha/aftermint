@@ -14,7 +14,7 @@ class CoinIndex
         $cg->timeout = max($old, 40);
         try {
             $list = $cg->get('/coins/list', array('include_platform' => 'true'), 0);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $cg->timeout = $old;
             $stale = Cache::read('coin_sol_addr_v1');
             return $stale ? $stale['v'] : array();
@@ -50,6 +50,6 @@ class CoinIndex
     /** Valid Coingecko id shape. */
     public static function validId($id)
     {
-        return is_string($id) && (bool) preg_match('/^[a-z0-9][a-z0-9-]{0,80}$/', $id);
+        return is_string($id) && (bool) preg_match('/^[a-z0-9][a-z0-9-]{0,80}\z/', $id);
     }
 }

@@ -46,7 +46,7 @@ class Why
             foreach ($rk['rows'] as $x) {
                 $risk[$x['id']] = $x;
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $risk = array();
         }
         $sol = isset($sec['sol']['ch24']) ? $sec['sol']['ch24'] / 100 : ($r['sol'] ? $r['sol']['ch24'] / 100 : null);
@@ -188,7 +188,7 @@ class Why
                         $reasons[] = array('kind' => 'whales', 'w' => ($lean >= 0.62 || $lean <= 0.38) ? 3 : 1, 'short' => $lean >= 0.5 ? 'bigger buyers' : 'bigger sellers',
                             'text' => 'Trades of $1,000 or more over the last ' . $span . ': ' . fmt_int($w['trades']) . ' of them, ' . fmt_usd($w['buy_usd']) . ' bought and ' . fmt_usd($w['sell_usd']) . ' sold, net ' . ($net >= 0 ? '+' : '-') . fmt_usd(abs($net)) . '.');
                     }
-                } catch (Exception $ex) {
+                } catch (Throwable $ex) {
                     am_log('why trades ' . $id . ': ' . $ex->getMessage());
                 }
             }

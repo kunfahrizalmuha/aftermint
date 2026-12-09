@@ -24,7 +24,7 @@ class Survivors
             }
             sodium_crypto_sign_ed25519_pk_to_curve25519($k);
             return true;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return false;
         } catch (Error $e) {
             return false;

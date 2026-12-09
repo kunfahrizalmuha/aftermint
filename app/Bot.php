@@ -345,9 +345,17 @@ class Bot
         }
         $n = count($th['posts']);
         $l = array("\u{1F9F5} <b>Thread for X: " . Alerts::h($topics[$topic][0]) . '</b>  ·  version ' . (int) $th['version'], '<i>Every number from live data. Copy the posts in order, or tap New thread.</i>', '');
+        // Whole posts only: text is never cut inside a tag or an escaped character, which Telegram would refuse.
+        $len = 200;
         foreach ($th['posts'] as $k => $post) {
+            $body = Alerts::h(trim($post));
+            if ($len + mb_strlen($body) + 24 > 3800) {
+                $l[] = '<i>The rest is in the studio.</i>';
+                break;
+            }
+            $len += mb_strlen($body) + 24;
             $l[] = '<b>' . ($k + 1) . '/' . $n . '</b>';
-            $l[] = Alerts::h(trim($post));
+            $l[] = $body;
             $l[] = '';
         }
         $kb = array(
@@ -355,7 +363,7 @@ class Bot
             array(Alerts::u("\u{1F310} Open in the studio", isset($th['url']) ? $th['url'] : am_abs('/threads?topic=' . $topic))),
             array(self::back('th', 'Topics'), Alerts::b("\u{1F3E0} Menu", 'm')),
         );
-        return array(Alerts::cut(rtrim(implode("\n", $l)), 3900) . Alerts::foot(isset($th['as_of']) ? $th['as_of'] : null), Alerts::kb($kb));
+        return array(rtrim(implode("\n", $l)) . Alerts::foot(isset($th['as_of']) ? $th['as_of'] : null), Alerts::kb($kb));
     }
 
     /** Aftermint for people new to crypto, with this week's real numbers. */
@@ -400,7 +408,7 @@ class Bot
         $days = array();
         try {
             $days = Pages::dayList(Stats::board());
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $days = array();
         }
         $l = array("\u{1F4C5} <b>Daily notes</b>", 'One note per launch day: how many tokens launched and how long they lasted.', '');
@@ -476,7 +484,7 @@ class Bot
         $days = array();
         try {
             $days = Pages::dayList(Stats::board());
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $days = array();
         }
         $l = array("\u{1F4E5} <b>CSV: every census token, one file per launch day</b>", 'Address, launchpad, launch time, last trade, lifespan, graduation and liquidity, for every token launched that day.', '');

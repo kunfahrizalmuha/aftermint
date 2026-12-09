@@ -80,6 +80,29 @@ ok('collect: example secret refused', s == 403, str(s))
 s, _ = req('/api/collect?secret=short')
 ok('collect: wrong secret refused', s == 403, str(s))
 
+# 6b. Odd input never gives a blank 500.
+s, b = req('/mcp', 'POST', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'survivor_holders', 'arguments': {'date': ['x']}}})
+ok('MCP: array as a tool argument answers with JSON-RPC, not 500', s == 200 and '"jsonrpc"' in b, str(s))
+s, b = req('/api/cohort?date=2026-12-02&page=99999999999999999999')
+ok('cohort: huge page number -> no 500', s != 500, str(s))
+for q in ['__', '%25a', '%25%25%25']:
+    t0 = time.time(); s, b = req('/api/search?q=' + q)
+    ok('search %s answers fast' % q, s == 200 and time.time() - t0 < 5, '%s in %.1fs' % (s, time.time() - t0))
+s, b = req('/api/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263%0A')
+ok('newline after an address -> no 500 or 502', s in (200, 400, 404, 429), str(s))
+s, b = req('/api/thread?topic=day')
+ok('thread: day topic without a date -> 400', s == 400, str(s))
+s, b = req('/api/liquidity/not-a-launchpad')
+ok('liquidity: unknown launchpad -> 404', s == 404, str(s))
+r = urllib.request.Request(BASE + '/mcp', data=b'x' * 300000, method='POST', headers={'Content-Type': 'application/json'})
+try:
+    f = urllib.request.urlopen(r, timeout=60); s = f.status; b = f.read().decode('utf-8', 'replace')
+except urllib.error.HTTPError as e: s = e.code; b = e.read().decode('utf-8', 'replace')
+# Apache answers 413. PHP's own dev server prints a notice first on some builds, so there the refusal shows in the body.
+ok('body over 256 KB refused', s == 413 or 'too_large' in b, str(s))
+s, b = req('/', headers={'Accept': 'text/html', 'X-Forwarded-Host': 'evil.example', 'X-Forwarded-For': '8.8.8.8'})
+ok('X-Forwarded-Host never reaches the page when APP_URL is set or the peer is public', 'evil.example' not in b or BASE.startswith('http://127.'), '')
+
 # 7. JSON-LD never contains a raw "<" (cannot close the script tag).
 s, b = req('/', headers={'Accept': 'text/html'})
 blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', b, re.S)

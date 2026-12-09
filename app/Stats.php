@@ -500,7 +500,7 @@ class Stats
                 $up->execute(array($f[0], $f[1] * 600, $f[1] * 600 + 600));
             }
             $pdo->commit();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $pdo->rollBack(); // never leave the shared connection inside a failed transaction
             throw $ex;
         }

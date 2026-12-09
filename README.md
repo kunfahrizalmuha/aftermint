@@ -20,10 +20,10 @@
   <img src="https://img.shields.io/badge/Data-Coingecko_Pro_API-8DC63F?style=flat-square" alt="Data: Coingecko Pro API">
   <img src="https://img.shields.io/badge/Track-Analytics%2C_Data_%26_Media-2F6FDE?style=flat-square" alt="Track: Analytics, Data and Media">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-2.5.0-535861?style=flat-square" alt="Version 2.5.0">
+  <img src="https://img.shields.io/badge/version-2.5.1-535861?style=flat-square" alt="Version 2.5.1">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-535861?style=flat-square" alt="License: MIT"></a>
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-0a924b?style=flat-square" alt="Audit: every claim tested"></a>
-  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-15_findings_fixed-0a924b?style=flat-square" alt="Security review: 15 findings fixed"></a>
+  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-31_findings_fixed-0a924b?style=flat-square" alt="Security review: 31 findings fixed"></a>
 </p>
 
 ## At a glance
@@ -37,7 +37,7 @@
 | **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
 | **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
-| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and a security review found 15 issues, all fixed and live, 14 of them proved by a test. The test scripts are in [tests/](tests/). |
+| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and two rounds of security review plus a black-box test of the live site found 31 issues, all fixed and live. The test scripts are in [tests/](tests/). |
 | **Code** | https://github.com/kunfahrizalmuha/aftermint |
 
 ## Contents
@@ -74,7 +74,7 @@
 
 Aftermint is a census of every token launched on 16 Solana launchpads. Each launch is measured once it is three days old: did it ever trade again, when was its last trade, did it graduate, does it still have real liquidity. On top of that census sit a live launch board with a reality check on every card, a daily note that exists for today too, and the Solana market around the launches: sector rotation, a Solana Season Index, SOL against the market, a trending study, new listings, DEX share, a wash trading volume check, stablecoins and liquid staking on Solana, holder concentration, where SOL trades, perps and funding, supply overhang, NFTs, the public companies that hold SOL, and a 60 second daily recap you can download as a video. Every token and NFT collection has its own page. To read, watch and share: a weekly report written from the data (email HTML, Markdown, RSS), data stories, a market heatmap and eleven live embeds. To research: a screener, a compare tool, risk and beta to SOL, road to all-time high, holder growth and a watchlist. A homepage ties it together with a live number from every page. Token and wallet checks, a Reclaim transaction that closes empty token accounts (also a Solana Action and Blink), a free API, an MCP server with 52 tools, and an Ask bubble that answers from the data. The site is organized in three parts, after the track: **Analytics** (what is happening, measured), **Data** (every dataset, its Coingecko source and freshness, free to take away) and **Media** (X threads that are new on every refresh, a daily video, share cards and embeds).
 
-Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.0, December 7, 2026 (see [Versions](#versions)).
+Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.1, December 10, 2026 (see [Versions](#versions)).
 
 ## In plain words
 
@@ -456,6 +456,7 @@ No framework, no build step, no client-side dependencies.
 
 ## Versions
 
+- **2.5.1** (December 10, 2026): second security round. Rate limits now count the real visitor behind Railway's proxy (they could be passed before), a daily Coingecko budget per visitor, limits per Telegram user and per Solana RPC call, the Ask link filter closed against backslash links, PHP 8 errors caught everywhere, indexed search, an MIT license and an animated banner. Details in [AUDIT.md](AUDIT.md#second-round-december-9-2026).
 - **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference, candles with impossible price jumps left out of token charts (the chart says so and breaks the line there), and a Blink page on the site's own domain after dial.to was paused. Security review ([AUDIT.md](AUDIT.md#security-review)): per-visitor limits on Coingecko calls, Ask, MCP and Solana RPC that a forged header cannot reset, a hard daily cap for web traffic, collector work no visitor can start, alerts that cannot go out twice, Ask links only to known sites, secrets out of URLs, a CSV formula guard, HSTS, and private files refused in any letter case.
 - **2.4**: plain words for people new to crypto: `/how-it-works`, an "In plain words" box on every page, plain labels in the bot.
 - **2.3**: the Telegram bot covers the whole site (Explore, Ask, threads, data), works in groups, profile photo and banner.

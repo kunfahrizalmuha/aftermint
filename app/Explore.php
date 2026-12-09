@@ -521,7 +521,7 @@ class Explore
         try {
             $rk = Research::risk();
             $risk = self::byId($rk ? $rk['rows'] : array());
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('sector risk: ' . $ex->getMessage());
         }
         $h = self::c('holders_v1');
@@ -619,7 +619,7 @@ class Explore
             $rk = $s ? Research::risk() : null;
             $tmp = self::byId($rk ? $rk['rows'] : array());
             $risk = isset($tmp[$id]) ? $tmp[$id] : null;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $risk = null;
         }
         $hg = self::c('holdergrowth_v1');
@@ -800,7 +800,7 @@ class Explore
             try {
                 call_user_func(array('Explore', $m));
                 $done[] = $m;
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('explore ' . $m . ': ' . $ex->getMessage());
             }
         }

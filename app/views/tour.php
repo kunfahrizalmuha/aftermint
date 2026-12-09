@@ -12,7 +12,7 @@ try {
     $why = Why::data();
     $chg = Changes::data();
     $bank = Statements::bank();
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('tour: ' . $ex->getMessage());
 }
 if ($early && !empty($early['top'])) {

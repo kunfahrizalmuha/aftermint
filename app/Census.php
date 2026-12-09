@@ -62,7 +62,7 @@ class Census
                 $r = $this->processSlice($start);
                 $slices++;
                 am_log(sprintf('slice %s: %d pools, %d tokens, %d calls', gmdate('Y-m-d H:i', $start), $r['pools'], $r['tokens'], $r['calls']));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $failed++;
                 am_log('slice ' . gmdate('Y-m-d H:i', $start) . ' failed: ' . $ex->getMessage());
                 if ($failed >= 5) {
@@ -76,7 +76,7 @@ class Census
         if (time() - $t0 < $timeBudget) {
             try {
                 $early = Early::run($this, max(20, (int) (($timeBudget - (time() - $t0)) * 0.6)));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('early read failed: ' . $ex->getMessage());
             }
         }
@@ -84,12 +84,12 @@ class Census
             try {
                 // Read the live board columns that feed graduation tracking, so it fills in without visitors.
                 Trenches::data(array('almost', 'graduated'));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('board refresh failed: ' . $ex->getMessage());
             }
             try {
                 Trenches::resolveSightings();
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('sightings failed: ' . $ex->getMessage());
             }
         }
@@ -98,7 +98,7 @@ class Census
         if (time() - $t0 < $timeBudget) {
             try {
                 $rechecks = $this->recheck(max(30, $timeBudget - (time() - $t0)));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('recheck failed: ' . $ex->getMessage());
             }
         }
@@ -108,7 +108,7 @@ class Census
             try {
                 Stats::rebuild();
                 $built = true;
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('stats rebuild failed: ' . $ex->getMessage());
             }
         }
@@ -124,7 +124,7 @@ class Census
                     ->execute(array(time(), $calls, $slices, $rechecks, $runId));
                 Db::setMeta('last_run_ts', time());
                 break;
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('run bookkeeping failed (try ' . ($try + 1) . '): ' . $ex->getMessage());
                 sleep(2);
             }

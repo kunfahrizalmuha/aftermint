@@ -162,7 +162,7 @@ class Pages
         if ($withEarly) {
             try {
                 $early = Early::days();
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $early = array();
             }
         }
@@ -277,7 +277,7 @@ class Pages
             try {
                 $c = new Census();
                 $due = count($c->dueSlices());
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $due = 0;
             }
             View::page('warmup', array('due' => $due), array('title' => $title . ' | Aftermint', 'noindex' => true, 'page' => $page));
@@ -300,7 +300,7 @@ class Pages
         if ($has) {
             try {
                 $liq = Stats::liquidity($b['ranges']['all']['from'], $b['ranges']['all']['to']);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $liq = null;
             }
         }
@@ -309,7 +309,7 @@ class Pages
         try {
             $season = $sectors ? Season::data() : null;
             $supply = $sectors ? Supply::data() : null;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('hub: ' . $ex->getMessage());
         }
         View::page('hub', array(
@@ -431,7 +431,7 @@ class Pages
         $early = array();
         try {
             $early = Early::days();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $early = array();
         }
         // Partly measured census days with no early read (the first day of the census) still get a note.
@@ -452,7 +452,7 @@ class Pages
                     }
                 }
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('early days: ' . $ex->getMessage());
         }
         ksort($out);
@@ -524,7 +524,7 @@ class Pages
         $data = null;
         try {
             $data = call_user_func($loader);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log($view . ' page: ' . $ex->getMessage());
         }
         if (!$data) {
@@ -567,7 +567,7 @@ class Pages
         $d = null;
         try {
             $d = Coin::data($id);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('coin page: ' . $ex->getMessage());
             http_response_code(502);
             return View::page('error', array('message' => 'Coingecko did not answer in time. Try again in a minute.'), array('title' => 'Try again | Aftermint', 'description' => 'Try again.', 'noindex' => true));
@@ -584,7 +584,7 @@ class Pages
         $d = null;
         try {
             $d = Nfts::detail($id);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('nft page: ' . $ex->getMessage());
             http_response_code(502);
             return View::page('error', array('message' => 'Coingecko did not answer in time. Try again in a minute.'), array('title' => 'Try again | Aftermint', 'description' => 'Try again.', 'noindex' => true));
@@ -753,7 +753,7 @@ class Pages
                 if ($c && empty($c['missing'])) {
                     $coins[] = $c;
                 }
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('compare ' . $id . ': ' . $ex->getMessage());
             }
         }
@@ -1006,7 +1006,7 @@ class Pages
         $runs = array();
         try {
             $runs = Db::pdo()->query('SELECT started_ts, finished_ts, calls, slices, rechecks FROM runs ORDER BY id DESC LIMIT 1')->fetch();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $runs = array();
         }
         View::page('methodology', array('board' => $b, 'lastRun' => $runs), array(
@@ -1048,7 +1048,7 @@ class Pages
             $d = null;
             try {
                 $d = call_user_func($wmap[$type][1]);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $d = null;
             }
             View::widget($wmap[$type][0], array('d' => $d, 'theme' => $theme), $wmap[$type][2]);
@@ -1064,7 +1064,7 @@ class Pages
             $data = null;
             try {
                 $data = TokenCheck::run($id);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $data = array('error' => 'upstream', 'message' => 'Coingecko did not answer in time.');
             }
             View::widget('widget_chart', array('t' => $data, 'metric' => isset($_GET['metric']) ? $_GET['metric'] : 'mc', 'theme' => $theme), 'Aftermint live chart');
@@ -1074,7 +1074,7 @@ class Pages
             $data = null;
             try {
                 $data = TokenCheck::run($id);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $data = array('error' => 'upstream', 'message' => 'Coingecko did not answer in time.');
             }
             View::widget('widget_token', array('t' => $data, 'theme' => $theme), 'Aftermint token card');
@@ -1163,7 +1163,7 @@ class Pages
         try {
             Sectors::data();
             $d = Explore::sector($key);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('sector page: ' . $ex->getMessage());
         }
         if (!$d) {
@@ -1196,7 +1196,7 @@ class Pages
         try {
             Sectors::cached() ?: Sectors::data();
             $r = Explore::report($id);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('report ' . $id . ': ' . $ex->getMessage());
         }
         if (!$r || !empty($r['missing'])) {
@@ -1231,7 +1231,7 @@ class Pages
         $safe = function ($f) {
             try {
                 return call_user_func($f);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('tv: ' . $ex->getMessage());
                 return null;
             }
@@ -1363,7 +1363,7 @@ class Pages
         $d = null;
         try {
             $d = Why::data();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('why page: ' . $ex->getMessage());
         }
         View::page('why', array('d' => $d), array(
@@ -1378,7 +1378,7 @@ class Pages
         $d = null;
         try {
             $d = Changes::data();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('changes page: ' . $ex->getMessage());
         }
         View::page('changes', array('d' => $d, 'history' => Changes::history(14)), array(
@@ -1402,7 +1402,7 @@ class Pages
         $c = null;
         try {
             $c = Changes::data();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $c = null;
         }
         View::page('alerts', array('enabled' => Alerts::enabled(), 'bot' => Alerts::botName(), 'stats' => Alerts::stats(), 'changes' => $c), array(
@@ -1437,7 +1437,7 @@ class Pages
     {
         try {
             $a = Solana::blinkAction(isset($_GET['action']) ? (string) $_GET['action'] : '');
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('blink page: ' . $ex->getMessage());
             $a = null;
         }
@@ -1472,7 +1472,7 @@ class Pages
         $days = array();
         try {
             $days = array_keys(self::dayList(Stats::board()));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $days = array();
         }
         $date = null;
@@ -1491,7 +1491,7 @@ class Pages
         try {
             $t = Statements::thread($topic, $v ?: null, $date);
             $list = Statements::listing($topic, $date);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('threads: ' . $ex->getMessage());
         }
         // A shared version keeps its own address; a fresh visit is a new version and is not indexed separately.
@@ -1544,7 +1544,7 @@ class Pages
         $days = array();
         try {
             $days = self::dayList($b);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $days = array();
         }
         $rows = array();

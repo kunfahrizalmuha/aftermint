@@ -25,7 +25,7 @@ if (in_array('--webhook', $argv, true)) {
     try {
         $url = Alerts::webhook(true);
         Alerts::profilePhoto();
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         fwrite(STDERR, 'webhook: ' . $ex->getMessage() . "\n");
         exit(1);
     }
@@ -35,21 +35,21 @@ if (in_array('--webhook', $argv, true)) {
 }
 try {
     Alerts::webhook(false); // this loop reads the messages itself
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     fwrite(STDERR, 'webhook off: ' . $ex->getMessage() . "\n");
 }
 try {
     if (Alerts::setup(in_array('--setup', $argv, true))) {
         echo "Command menu and descriptions sent to Telegram.\n";
     }
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     fwrite(STDERR, 'setup: ' . $ex->getMessage() . "\n");
 }
 try {
     if (Alerts::profilePhoto()) {
         echo "Profile photo sent to Telegram (assets/img/tg-avatar.jpg).\n";
     }
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     fwrite(STDERR, 'profile photo: ' . $ex->getMessage() . "\n");
 }
 echo 'Aftermint bot @', Alerts::botName(), " is running.\n";
@@ -69,7 +69,7 @@ while (true) {
                 echo gmdate('H:i:s'), ' alerts ', $sent, ', digests ', $daily, "\n";
             }
         }
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         fwrite(STDERR, gmdate('H:i:s') . ' ' . $ex->getMessage() . "\n");
         sleep(5);
     }

@@ -74,6 +74,9 @@ class Db
         $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_created ON tokens(created_ts)');
         $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_lp_created ON tokens(lp, created_ts)');
         $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_next ON tokens(next_check_ts)');
+        // Search by symbol or by the start of a name without reading the whole table.
+        $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_symbol ON tokens(symbol COLLATE NOCASE, vol24)');
+        $p->exec('CREATE INDEX IF NOT EXISTS ix_tokens_name ON tokens(name COLLATE NOCASE)');
         $p->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
         // Rate limit counters (am_rate): one row per visitor and bucket.
         $p->exec('CREATE TABLE IF NOT EXISTS rl (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)');

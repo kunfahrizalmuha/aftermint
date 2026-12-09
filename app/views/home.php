@@ -33,7 +33,7 @@ for ($j = 0; $total < 100 && $j < count($order); $j++, $total++) {
 $early = null;
 try {
     $early = Early::day(gmdate('Y-m-d'));
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     $early = null;
 }
 ?>

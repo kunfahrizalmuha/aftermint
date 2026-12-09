@@ -194,7 +194,7 @@ class Router
                 header('Cache-Control: public, max-age=300');
                 try {
                     echo Solana::tokenCardSvg($file);
-                } catch (Exception $ex) {
+                } catch (Throwable $ex) {
                     am_log('blink svg: ' . $ex->getMessage());
                     http_response_code(503);
                 }

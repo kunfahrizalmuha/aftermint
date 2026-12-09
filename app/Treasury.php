@@ -39,7 +39,7 @@ class Treasury
             $v = self::build();
             Cache::put('treasury_v1', $v);
             return $v;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('treasury build failed: ' . $ex->getMessage());
             if ($d) {
                 $old = $d['v'];

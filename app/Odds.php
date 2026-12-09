@@ -80,7 +80,7 @@ class Odds
                         }
                     }
                 }
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 $memo = array();
             }
             Cache::put('grad_odds', $memo);

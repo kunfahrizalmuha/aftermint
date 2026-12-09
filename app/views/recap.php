@@ -19,7 +19,7 @@ $threadText = implode("\n\n", $thread);
 $tb = null;
 try {
     $tb = Statements::thread('market');
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('thread block: ' . $ex->getMessage());
 }
 $long = gmdate('l, F j, Y', $d['updated']);
@@ -172,7 +172,7 @@ foreach ($d['volume']['leaders'] as $c) {
   </div>
 </section>
 
-<?php $whyD = null; try { $whyD = Why::data(); } catch (Exception $ex) { $whyD = null; } ?>
+<?php $whyD = null; try { $whyD = Why::data(); } catch (Throwable $ex) { $whyD = null; } ?>
 <?php if ($whyD && !empty($whyD['movers'])): ?>
 <section class="section" aria-labelledby="whyr-h">
   <div class="container">

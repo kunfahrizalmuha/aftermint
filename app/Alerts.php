@@ -163,7 +163,7 @@ class Alerts
         try {
             $r = self::api('sendMessage', $p);
             return isset($r['message_id']) ? (int) $r['message_id'] : false;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $err = self::$lastError;
             if (isset($err['parameters']['migrate_to_chat_id'])) {
                 $to = (int) $err['parameters']['migrate_to_chat_id'];
@@ -172,7 +172,7 @@ class Alerts
                 try {
                     $r = self::api('sendMessage', $p);
                     return (int) $r['message_id'];
-                } catch (Exception $e2) {
+                } catch (Throwable $e2) {
                     $ex = $e2;
                 }
             }
@@ -196,7 +196,7 @@ class Alerts
         try {
             self::api('editMessageText', $p);
             return true;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             if (strpos($ex->getMessage(), 'not modified') !== false) {
                 return true;
             }
@@ -209,7 +209,7 @@ class Alerts
     {
         try {
             self::api('editMessageReplyMarkup', array('chat_id' => $chat, 'message_id' => $id, 'reply_markup' => array('inline_keyboard' => $kb)));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             if (strpos($ex->getMessage(), 'not modified') === false) {
                 am_log('telegram markup ' . $chat . ': ' . $ex->getMessage());
             }
@@ -220,7 +220,7 @@ class Alerts
     {
         try {
             self::api('answerCallbackQuery', array('callback_query_id' => $id, 'text' => $text, 'show_alert' => $alert));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             // A late answer only means the spinner already stopped.
         }
     }
@@ -229,7 +229,7 @@ class Alerts
     {
         try {
             self::api('deleteMessage', array('chat_id' => $chat, 'message_id' => $id));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             // Already gone, or older than 48 hours: nothing to clean up.
         }
     }
@@ -355,7 +355,7 @@ class Alerts
             'url' => am_abs('/api/telegram'),
             'secret_token' => $secret,
             'allowed_updates' => array('message', 'callback_query', 'my_chat_member', 'inline_query'),
-            'max_connections' => 8,
+            'max_connections' => 3,
         ));
         Db::setMeta('tg_mode', 'webhook');
         return am_abs('/api/telegram') . ' (secret in the X-Telegram-Bot-Api-Secret-Token header)';
@@ -429,7 +429,7 @@ class Alerts
         try {
             $r = self::api('getChatMember', array('chat_id' => $chat, 'user_id' => (int) $uid));
             $ok = in_array($r['status'], array('creator', 'administrator'), true);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $ok = false;
         }
         self::$admins[$k] = array($ok, time());
@@ -444,7 +444,7 @@ class Alerts
         try {
             $r = self::api('getChatMember', array('chat_id' => $chat, 'user_id' => self::botId()));
             return in_array($r['status'], array('creator', 'administrator'), true);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return false;
         }
     }
@@ -593,7 +593,7 @@ class Alerts
             try {
                 Solana::key($a);
                 return $a;
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 // not 32 bytes: not an address
             }
         }
@@ -835,13 +835,13 @@ class Alerts
         $w = null;
         try {
             $w = WalletCheck::run($addr);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('tg wallet ' . $addr . ': ' . $ex->getMessage());
         }
         $rc = null;
         try {
             $rc = Solana::scan($addr);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('tg reclaim ' . $addr . ': ' . $ex->getMessage());
         }
         $l = array("\u{1F45B} <b>Wallet</b>  <code>" . self::h($addr) . '</code>', '');
@@ -1029,7 +1029,7 @@ class Alerts
             $id = $slow !== null ? self::send($chat, self::loading($slow), null, $opts) : false;
             try {
                 $screen = call_user_func($screen);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('tg panel: ' . $ex->getMessage());
                 $screen = self::oops('m');
             }
@@ -1057,7 +1057,7 @@ class Alerts
         $id = self::send($chat, self::loading('live data'), null, $replyTo ? array('reply_parameters' => array('message_id' => (int) $replyTo, 'allow_sending_without_reply' => true)) : array());
         try {
             $s = Bot::ask($q);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('tg ask: ' . $ex->getMessage());
             $s = self::oops('ask');
         }
@@ -1073,7 +1073,7 @@ class Alerts
         try {
             $type = Pages::addressType($addr);
             $s = $type === 'token' ? self::card($chat, $addr, $notice) : self::wallet($chat, $addr);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('tg lookup ' . $addr . ': ' . $ex->getMessage());
             $s = self::oops('t:' . $addr);
         }
@@ -1085,6 +1085,22 @@ class Alerts
     public static function handle($u)
     {
         try {
+            // 40 actions per 10 minutes per Telegram user: one person cannot keep the bot busy for everyone or spend
+            // the Coingecko key through it. Past it, buttons say so and other updates are dropped.
+            $from = null;
+            foreach (array('callback_query', 'inline_query', 'message') as $kind) {
+                if (isset($u[$kind]['from']['id'])) {
+                    $from = (int) $u[$kind]['from']['id'];
+                }
+            }
+            if ($from !== null && self::$outbox === null && !am_rate('tg', 40, 600, 1, 'tg' . $from)) {
+                if (isset($u['callback_query']['id'])) {
+                    self::answer($u['callback_query']['id'], 'That is a lot of taps. Try again in a few minutes.');
+                } elseif (isset($u['inline_query']['id'])) {
+                    self::api('answerInlineQuery', array('inline_query_id' => $u['inline_query']['id'], 'results' => array(), 'cache_time' => 30));
+                }
+                return;
+            }
             if (isset($u['callback_query'])) {
                 self::onButton($u['callback_query']);
             } elseif (isset($u['inline_query'])) {
@@ -1094,7 +1110,7 @@ class Alerts
             } elseif (isset($u['message'])) {
                 self::onMessage($u['message']);
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('telegram handle: ' . $ex->getMessage());
         }
     }
@@ -1464,7 +1480,7 @@ class Alerts
         }
         try {
             $s = call_user_func($build);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('tg screen: ' . $ex->getMessage());
             $s = self::oops('m');
         }
@@ -1535,7 +1551,14 @@ class Alerts
     private static function checkNow($limit)
     {
         self::tables();
-        $rows = Db::pdo()->query('SELECT chat_id, mint, state FROM tg_watch ORDER BY created LIMIT ' . (int) $limit)->fetchAll(PDO::FETCH_ASSOC);
+        // Each run checks the next $limit watches and then moves on, so a long list is covered in turns and the oldest
+        // watches can never crowd out the newer ones.
+        $off = max(0, (int) Db::meta('tg_watch_off', 0));
+        $rows = Db::pdo()->query('SELECT chat_id, mint, state FROM tg_watch ORDER BY created, chat_id, mint LIMIT ' . (int) $limit . ' OFFSET ' . $off)->fetchAll(PDO::FETCH_ASSOC);
+        Db::setMeta('tg_watch_off', count($rows) < (int) $limit ? 0 : $off + (int) $limit);
+        if (!$rows && $off > 0) {
+            $rows = Db::pdo()->query('SELECT chat_id, mint, state FROM tg_watch ORDER BY created, chat_id, mint LIMIT ' . (int) $limit)->fetchAll(PDO::FETCH_ASSOC);
+        }
         if (!$rows) {
             return 0;
         }
@@ -1638,7 +1661,7 @@ class Alerts
             }
             try {
                 $out[$k] = call_user_func(array('Alerts', $m));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log('alerts ' . $m . ': ' . $ex->getMessage());
             }
         }
@@ -1656,7 +1679,7 @@ class Alerts
                 'watching' => (int) $pdo->query('SELECT COUNT(*) FROM tg_watch')->fetchColumn(),
                 'tokens' => (int) $pdo->query('SELECT COUNT(DISTINCT mint) FROM tg_watch')->fetchColumn(),
             );
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return array('chats' => 0, 'groups' => 0, 'watching' => 0, 'tokens' => 0);
         }
     }

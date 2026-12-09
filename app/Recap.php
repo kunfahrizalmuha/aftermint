@@ -28,7 +28,7 @@ class Recap
         $ctx = array();
         try {
             $ctx = Market::context();
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $ctx = array();
         }
 
@@ -163,7 +163,7 @@ class Recap
             $grads['top'] = array_map(function ($c) {
                 return array('name' => $c['name'], 'symbol' => $c['symbol'], 'address' => $c['address'], 'vol24' => $c['vol_h24'], 'fdv' => $c['fdv'], 'dest' => $c['dest']);
             }, array_slice($cards, 0, 4));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             // keep the census count
         }
 

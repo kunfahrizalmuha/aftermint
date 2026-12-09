@@ -92,7 +92,11 @@ function am_abs($path = '/')
     } elseif (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
         $proto = 'https';
     }
-    $host = isset($_SERVER['HTTP_X_FORWARDED_HOST']) ? $_SERVER['HTTP_X_FORWARDED_HOST'] : (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
+    // X-Forwarded-Host only counts when a proxy on a private network sent the request; a visitor cannot set the
+    // site's own links by sending the header. Set APP_URL on a public server and none of this is used.
+    $peer = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    $proxied = $peer !== '' && !filter_var($peer, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+    $host = $proxied && isset($_SERVER['HTTP_X_FORWARDED_HOST']) ? $_SERVER['HTTP_X_FORWARDED_HOST'] : (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
     $host = preg_replace('/[^a-z0-9\.\-:]/i', '', $host);
     return $proto . '://' . $host . am_url($path);
 }
@@ -109,6 +113,16 @@ function am_client_ip()
             && !preg_match('/^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./', $ip);
     };
     $remote = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    // Some platforms rewrite X-Forwarded-For so that its last entry is their own edge server, and give the visitor's
+    // address in a header of their own that they overwrite on every request (Railway: X-Real-IP). TRUSTED_IP_HEADER
+    // names that header; the Railway container sets it. It only counts when the request comes from the private network.
+    $trusted = (string) am_env('TRUSTED_IP_HEADER', '');
+    if ($trusted !== '' && !$isPublic($remote)) {
+        $key = 'HTTP_' . strtoupper(str_replace('-', '_', $trusted));
+        if (!empty($_SERVER[$key]) && $isPublic(trim((string) $_SERVER[$key]))) {
+            return trim((string) $_SERVER[$key]);
+        }
+    }
     if (!$isPublic($remote) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         foreach (array_reverse(array_map('trim', explode(',', (string) $_SERVER['HTTP_X_FORWARDED_FOR']))) as $ip) {
             if ($isPublic($ip)) {
@@ -139,7 +153,15 @@ function am_internal($set = null)
  */
 function am_rate($bucket, $limit, $window, $cost = 1, $who = null)
 {
-    $k = $bucket . ':' . substr(sha1($who === null ? am_client_ip() : (string) $who), 0, 16);
+    if ($who === null) {
+        $who = am_client_ip();
+        // One IPv6 customer owns a whole /64, so the first half of the address is the visitor.
+        $bin = strpos($who, ':') !== false ? @inet_pton($who) : false;
+        if ($bin !== false && strlen($bin) === 16) {
+            $who = 'v6:' . bin2hex(substr($bin, 0, 8));
+        }
+    }
+    $k = $bucket . ':' . substr(sha1((string) $who), 0, 16);
     $now = time();
     try {
         $p = Db::pdo();
@@ -153,7 +175,7 @@ function am_rate($bucket, $limit, $window, $cost = 1, $who = null)
             $p->prepare('DELETE FROM rl WHERE until < ?')->execute(array($now));
         }
         return $n <= $limit;
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         return true;
     }
 }
@@ -175,7 +197,7 @@ function am_json($data, $status = 200, $maxAge = 0)
 /** Solana base58 public key check (32 bytes, 32 to 44 chars). */
 function am_is_solana_address($s)
 {
-    return is_string($s) && preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}$/', $s) === 1;
+    return is_string($s) && preg_match('/^[1-9A-HJ-NP-Za-km-z]{32,44}\z/', $s) === 1;
 }
 
 function am_num($v)

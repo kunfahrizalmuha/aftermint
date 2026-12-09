@@ -9,7 +9,7 @@ class Snapshot
         try {
             Db::pdo()->prepare('INSERT OR REPLACE INTO snapshots (date, kind, data) VALUES (?, ?, ?)')
                 ->execute(array(gmdate('Y-m-d'), $kind, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION)));
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             am_log('snapshot ' . $kind . ' failed: ' . $ex->getMessage());
         }
     }
@@ -25,7 +25,7 @@ class Snapshot
                 $out[$r['date']] = json_decode($r['data'], true);
             }
             return $out;
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return array();
         }
     }

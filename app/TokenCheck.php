@@ -373,7 +373,7 @@ class TokenCheck
         $tf = self::frame($age);
         try {
             $o = CoinGecko::instance()->get('/onchain/networks/solana/pools/' . $pool . '/ohlcv/' . $tf[0], array('aggregate' => $tf[1], 'limit' => $tf[2], 'currency' => 'usd', 'token' => $addr), $ttl);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return array();
         }
         $chart = array();
@@ -428,7 +428,7 @@ class TokenCheck
         }
         try {
             $t = Flow::trades($addr, 0, true);
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             return null;
         }
         return count($t['ticks']) >= 2 ? $t['ticks'] : null;

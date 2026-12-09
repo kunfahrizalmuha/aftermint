@@ -10,7 +10,9 @@ class Display
     public static function safeName($name)
     {
         // Strip bidirectional overrides and zero-width characters: they can make a name display reversed or spoofed.
+        // Control characters go too: they are invalid in XML and would break the SVG cards and the feeds.
         $name = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]/u', '', (string) $name);
+        $name = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', (string) $name);
         $name = trim(preg_replace('/\s+/u', ' ', (string) $name));
         if ($name === '') {
             return 'Unnamed token';

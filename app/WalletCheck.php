@@ -24,15 +24,23 @@ class WalletCheck
     public static function rpc($method, $params)
     {
         $url = am_env('SOLANA_RPC_URL', 'https://api.mainnet-beta.solana.com');
+        // Every RPC call made for a visitor counts against that visitor (240 calls per 10 minutes), whichever page,
+        // API route or MCP tool asked for it, so one visitor cannot get the server's address throttled by the RPC.
+        $web = !am_is_cli() && am_internal() === '';
+        if ($web && !am_rate('rpccall', 240, 600)) {
+            throw new Exception('Solana RPC budget used for this visitor');
+        }
         // Public RPCs allow about 10 calls of one method per few seconds (a scan is 2, Reclaim and the rescan add more),
-        // so a 429 waits briefly and tries again, at most twice.
-        for ($try = 0; $try < 3; $try++) {
+        // so a 429 waits briefly and tries again: twice from the command line, once for a page view (a web worker
+        // must not wait long).
+        $last = $web ? 1 : 2;
+        for ($try = 0; $try <= $last; $try++) {
             $wait = 0;
             $ch = curl_init($url);
             curl_setopt_array($ch, array(
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_POST => true,
-                CURLOPT_TIMEOUT => 20,
+                CURLOPT_TIMEOUT => $web ? 12 : 20,
                 CURLOPT_HTTPHEADER => array('content-type: application/json'),
                 CURLOPT_POSTFIELDS => json_encode(array('jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params)),
                 CURLOPT_ENCODING => '',
@@ -48,10 +56,10 @@ class WalletCheck
             curl_close($ch);
             $j = $body ? json_decode($body, true) : null;
             $limited = $status === 429 || (is_array($j) && isset($j['error']['code']) && (int) $j['error']['code'] === 429);
-            if (!$limited || $try === 2) {
+            if (!$limited || $try === $last) {
                 break;
             }
-            sleep(max(1, min(4, $wait ?: $try + 2)));
+            sleep(max(1, min($web ? 2 : 4, $wait ?: $try + 2)));
         }
         if ($status !== 200 || !is_array($j) || isset($j['error'])) {
             throw new Exception('Solana RPC ' . $method . ' failed (' . $status . ')');
@@ -257,7 +265,7 @@ class WalletCheck
                 'dead' => $deadAcc,
                 'dead_sol' => $deadLamports / 1e9,
             );
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $rpc = array('error' => 'Solana RPC did not answer. Token account counts are unavailable right now.');
         }
 

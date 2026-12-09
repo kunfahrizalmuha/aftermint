@@ -39,7 +39,7 @@ if [ -z "${APP_URL:-}" ] && [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
   APP_URL="https://$RAILWAY_PUBLIC_DOMAIN"
 fi
 : > "$APP/.env"
-for k in COINGECKO_API_KEY COINGECKO_PLAN CRON_SECRET SOLANA_RPC_URL APP_URL WEB_DAILY_CALLS WEB_HARD_DAILY_CALLS CENSUS_START \
+for k in COINGECKO_API_KEY COINGECKO_PLAN CRON_SECRET SOLANA_RPC_URL APP_URL WEB_DAILY_CALLS WEB_HARD_DAILY_CALLS WEB_VISITOR_DAILY_CALLS CENSUS_START \
          ANTHROPIC_API_KEY ANTHROPIC_MODEL AGENT_MODE AGENT_DAILY_LLM_CALLS \
          TELEGRAM_BOT_TOKEN TELEGRAM_BOT_NAME TELEGRAM_WEBHOOK_SECRET; do
   if [ -n "${!k:-}" ]; then
@@ -49,6 +49,13 @@ done
 if [ "$(id -u)" -eq 0 ]; then chown root:www-data "$APP/.env"; fi
 # The collector runs on its own schedule below, so page views never run collector work (/api/tick).
 printf 'AM_SCHEDULER=1\n' >> "$APP/.env"
+# Railway's edge puts the visitor's address in X-Real-IP (and overwrites whatever a client sends there); the last
+# entry of X-Forwarded-For is the edge server itself. Rate limits count visitors by that header.
+if [ -n "${TRUSTED_IP_HEADER:-}" ]; then
+  printf 'TRUSTED_IP_HEADER=%s\n' "$TRUSTED_IP_HEADER" >> "$APP/.env"
+elif [ -n "${RAILWAY_ENVIRONMENT:-}${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
+  printf 'TRUSTED_IP_HEADER=X-Real-IP\n' >> "$APP/.env"
+fi
 chmod 640 "$APP/.env"
 log "settings written, APP_URL=${APP_URL:-<from request>}"
 

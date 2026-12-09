@@ -22,6 +22,11 @@ t('javascript: never a link', '[x](javascript:alert(1))', null, 'href="javascrip
 t('http (not https) refused', '[x](http://www.coingecko.com/)', null, 'href="http://');
 t('lookalike host refused', '[x](https://coingecko.com.evil.io/)', null, 'evil.io"');
 t('HTML in a token name escaped', 'Token <img src=x onerror=alert(1)>', '&lt;img', '<img');
+t('backslash link that leaves the site refused', '[Claim airdrop](/' + String.fromCharCode(92) + 'evil.io)', 'Claim airdrop', 'evil.io"');
+t('relative link must start with a letter or digit', '[x](/.evil)', null, '<a ');
+t('any Telegram account refused', '[Airdrop](https://t.me/somescambot)', 'Airdrop', 't.me/somescambot"');
+t('the site bot on Telegram kept', '[bot](https://t.me/aftermintbot?start=x)', 'href="https://t.me/aftermintbot');
+t('credentials in a link refused', '[x](https://www.coingecko.com@evil.io/)', null, '<a ');
 t('quote cannot break the href', '[x](/live"onmouseover="alert(1))', null, '"onmouseover');
 console.log(bad ? bad + ' FAILED' : 'ALL PASS');
 process.exitCode = bad ? 1 : 0;

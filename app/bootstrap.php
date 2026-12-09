@@ -7,7 +7,7 @@ ini_set('log_errors', '1');
 
 define('AM_ROOT', dirname(__DIR__));
 define('AM_DATA', AM_ROOT . '/data');
-define('AM_VERSION', '2.5.0');
+define('AM_VERSION', '2.5.1');
 
 date_default_timezone_set('UTC');
 if (function_exists('mb_internal_encoding')) {

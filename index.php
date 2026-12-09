@@ -11,10 +11,9 @@ if (PHP_SAPI === 'cli-server') {
 
 require __DIR__ . '/app/bootstrap.php';
 
+// Query values are plain text: arrays become empty, control characters (a stray newline, a null byte) are removed.
 foreach ($_GET as $k => $v) {
-    if (is_array($v)) {
-        $_GET[$k] = '';
-    }
+    $_GET[$k] = is_array($v) ? '' : preg_replace('/[[:cntrl:]]/', '', (string) $v);
 }
 
 $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
@@ -23,7 +22,7 @@ $base = am_base();
 if ($base !== '' && strpos($path, $base) === 0) {
     $path = substr($path, strlen($base));
 }
-$path = '/' . trim($path, '/');
+$path = '/' . trim(preg_replace('/[[:cntrl:]]/', '', $path), '/');
 if ($path !== '/' && substr($path, -10) === '/index.php') {
     $path = substr($path, 0, -10) ?: '/';
 }
@@ -31,9 +30,15 @@ if ($path === '/index.php') {
     $path = '/';
 }
 
+// No route takes a large body: the biggest real one is a Telegram update or an MCP batch, a few kilobytes.
+$bodyLen = isset($_SERVER['CONTENT_LENGTH']) ? (int) $_SERVER['CONTENT_LENGTH'] : (isset($_SERVER['HTTP_CONTENT_LENGTH']) ? (int) $_SERVER['HTTP_CONTENT_LENGTH'] : 0);
+if ($bodyLen > 262144) {
+    am_json(array('error' => 'too_large', 'message' => 'Request body too large.'), 413);
+}
+
 try {
     Router::dispatch($path);
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('web error on ' . $path . ': ' . $ex->getMessage());
     if (strpos($path, '/api/') === 0) {
         am_json(array('error' => 'Something failed on our side. Try again in a minute.'), 500);

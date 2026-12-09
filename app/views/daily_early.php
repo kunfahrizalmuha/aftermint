@@ -6,7 +6,7 @@ $threadText = implode("\n\n", $thread);
 $tb = null;
 try {
     $tb = Statements::thread('day', null, $date);
-} catch (Exception $ex) {
+} catch (Throwable $ex) {
     am_log('thread block: ' . $ex->getMessage());
 }
 $maxH = max(1, max($e['hours']));

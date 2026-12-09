@@ -128,7 +128,7 @@ class Mcp
                     return self::result($id, array('content' => array(array('type' => 'text', 'text' => $ex->getMessage())), 'isError' => true));
                 } catch (ApiError $ex) {
                     return self::result($id, array('content' => array(array('type' => 'text', 'text' => 'Coingecko did not answer in time. Try again in a moment.')), 'isError' => true));
-                } catch (Exception $ex) {
+                } catch (Throwable $ex) {
                     am_log('mcp tool ' . $name . ' failed: ' . $ex->getMessage());
                     return self::result($id, array('content' => array(array('type' => 'text', 'text' => 'The tool failed on the server. Try again in a minute.')), 'isError' => true));
                 }

@@ -110,7 +110,7 @@ class SolMarkets
                     $dexPools[$k] = (isset($dexPools[$k]) ? $dexPools[$k] : 0) + $p['vol'];
                 }
             }
-        } catch (Exception $ex) {
+        } catch (Throwable $ex) {
             $dexVol = 0.0;
         }
         arsort($dexPools);

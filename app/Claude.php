@@ -83,7 +83,7 @@ class Claude
                         $links[$data['url']] = array('label' => 'Open on Aftermint', 'url' => $data['url']);
                     }
                     $results[] = array('type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-                } catch (Exception $ex) {
+                } catch (Throwable $ex) {
                     $msg = ($ex instanceof ToolError) ? $ex->getMessage() : 'The tool failed on the server.';
                     $results[] = array('type' => 'tool_result', 'tool_use_id' => $b['id'], 'content' => $msg, 'is_error' => true);
                 }

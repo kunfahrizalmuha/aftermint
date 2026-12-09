@@ -179,6 +179,9 @@ class Api
                     am_json(Tools::nftMarket(), 200, 900);
                     break;
                 case 'liquidity':
+                    if ($arg !== '' && !Launchpads::bySlug($arg)) {
+                        am_json(array('error' => 'not_found', 'message' => 'Unknown launchpad. The list is at /api/launchpads.'), 404);
+                    }
                     am_json(Tools::liquidity(Stats::board(), $arg !== '' ? (int) Launchpads::bySlug($arg) : 0), 200, 900);
                     break;
                 case 'token':
@@ -205,6 +208,9 @@ class Api
                 case 'thread':
                     $v = isset($_GET['v']) ? (int) $_GET['v'] : 0;
                     $t = Statements::thread(isset($_GET['topic']) ? (string) $_GET['topic'] : 'mix', $v ?: null, isset($_GET['date']) ? (string) $_GET['date'] : null);
+                    if (!$t && isset($_GET['topic']) && $_GET['topic'] === 'day' && empty($_GET['date'])) {
+                        am_json(array('error' => 'bad_request', 'message' => 'The day topic needs a launch day: add date=YYYY-MM-DD.'), 400);
+                    }
                     if (!$t) {
                         am_json(array('error' => 'not_ready', 'message' => 'Not enough data for this topic yet. Try another topic or come back after the next collector run.'), 503);
                     }
@@ -242,7 +248,7 @@ class Api
                         if ($arg === 'token') {
                             try {
                                 $meta = Solana::tokenActionMeta($seg[2]);
-                            } catch (Exception $ex) {
+                            } catch (Throwable $ex) {
                                 am_log('token action: ' . $ex->getMessage());
                                 $meta = null;
                             }
@@ -265,7 +271,7 @@ class Api
                         $tx = Solana::buildReclaim($acct);
                     } catch (ToolError $ex) {
                         am_json(array('message' => $ex->getMessage()), 422);
-                    } catch (Exception $ex) {
+                    } catch (Throwable $ex) {
                         am_log('reclaim action: ' . $ex->getMessage());
                         am_json(array('message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
                     }
@@ -286,7 +292,7 @@ class Api
                         am_json(Solana::scan($arg, $fresh), 200, $fresh ? 0 : 15);
                     } catch (ToolError $ex) {
                         throw $ex;
-                    } catch (Exception $ex) {
+                    } catch (Throwable $ex) {
                         am_log('reclaim scan: ' . $ex->getMessage());
                         am_json(array('error' => 'rpc', 'message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
                     }
@@ -302,7 +308,7 @@ class Api
                         am_json(Solana::status(isset($_GET['sig']) ? (string) $_GET['sig'] : ''));
                     } catch (ToolError $ex) {
                         throw $ex;
-                    } catch (Exception $ex) {
+                    } catch (Throwable $ex) {
                         am_json(array('error' => 'rpc', 'message' => 'Solana RPC did not answer. Still checking.'), 503);
                     }
                     break;
@@ -345,7 +351,7 @@ class Api
                     @set_time_limit(120);
                     try {
                         am_json(Bot::emulate(isset($_GET['d']) ? (string) $_GET['d'] : '', isset($_GET['q']) ? (string) $_GET['q'] : ''));
-                    } catch (Exception $ex) {
+                    } catch (Throwable $ex) {
                         am_log('bot emulator: ' . $ex->getMessage());
                         am_json(array('error' => 'upstream', 'message' => 'Coingecko did not answer in time. Try again in a moment.'), 502);
                     }
@@ -389,8 +395,11 @@ class Api
         } catch (ToolError $ex) {
             am_json(array('error' => 'bad_request', 'message' => $ex->getMessage()), 400);
         } catch (ApiError $ex) {
-            $code = $ex->status === 429 ? 503 : 502;
-            am_json(array('error' => 'upstream', 'message' => 'Coingecko did not answer in time. Try again in a moment.'), $code);
+            if ($ex->status === 429) {
+                header('Retry-After: 60');
+                am_json(array('error' => 'busy', 'message' => 'Too many new lookups in a short time. Wait a minute and try again.'), 429);
+            }
+            am_json(array('error' => 'upstream', 'message' => 'Coingecko did not answer in time. Try again in a moment.'), 502);
         }
     }
 
@@ -446,14 +455,14 @@ class Api
                 if (call_user_func(array($cls, 'stale'))) {
                     call_user_func(array($cls, 'data'), true);
                 }
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log($cls . ' refresh failed: ' . $ex->getMessage());
             }
         }
         foreach (array('Pools', 'Nfts', 'Season', 'Supply', 'Trending', 'Stables', 'Staking', 'Perps', 'SolMarkets', 'Dominance', 'Listings', 'Holders') as $cls) {
             try {
                 call_user_func(array($cls, 'data'));
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log($cls . ' refresh failed: ' . $ex->getMessage());
             }
         }
@@ -461,7 +470,7 @@ class Api
         foreach (array(array('Changes', 'data'), array('Survivors', 'data'), array('Alerts', 'tick')) as $f) {
             try {
                 call_user_func($f);
-            } catch (Exception $ex) {
+            } catch (Throwable $ex) {
                 am_log($f[0] . ' refresh failed: ' . $ex->getMessage());
             }
         }
