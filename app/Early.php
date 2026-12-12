@@ -7,7 +7,10 @@ class Early
 {
     const AGE = 7200;            // a window is read once its end is two hours old
     const BACKFILL = 252000;     // first run reaches back 70 hours, up to where the final census takes over
-    const KEEP = 864000;         // early rows are kept ten days
+    // Early rows are kept six days. Pages switch to the census once a day has 90 of its 96 windows measured, about
+    // four days after the day starts, and a census window can no longer be read after about six days anyway. Ten
+    // days kept some 160,000 rows (about 45 MB) that nothing read, on a 0.5 GB volume.
+    const KEEP = 518400;
 
     public static function due()
     {
