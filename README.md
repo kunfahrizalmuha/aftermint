@@ -31,23 +31,50 @@
 | | |
 | --- | --- |
 | **Try it** | [Live site](https://aftermint-production.up.railway.app) · [How it works, in plain words](https://aftermint-production.up.railway.app/how-it-works) · [Check a token](https://aftermint-production.up.railway.app/token/13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump) · [Telegram bot](https://t.me/aftermintbot) · [Reclaim Blink](https://aftermint-production.up.railway.app/blink) |
-| **Census** | 139,591 launches from 16 Solana launchpads, December 1 to 4, 2026, each checked again three days after launch. Half stopped trading within 2.2 minutes; 2.0% still had real liquidity. |
+| **Census** | Every token from 16 Solana launchpads, each checked again three days after launch: over 375,000 by December 13, 2026, growing by about 40,000 a day. In the first four days (December 1 to 4, 139,591 launches, the figure in the banner), half stopped trading within 2.2 minutes and 2.0% still had real liquidity. |
 | **Analytics** | 40 pages in five groups: launches, market, onchain, money, research. Every number live. |
 | **Data** | 25 datasets with their Coingecko endpoints, a free JSON API with an OpenAPI spec, a CSV per launch day, an MCP server with 52 tools. |
 | **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
 | **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
-| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko (18 of 18), six Reclaim transactions are confirmed on Solana devnet, and two rounds of security review plus a black-box test of the live site found 39 issues, all fixed. The test scripts are in [tests/](tests/). |
+| **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko and Solana (19 of 19), seven Reclaim transactions are confirmed on Solana devnet, and three rounds of review (code, a black-box test of the live site, a mainnet report) found 39 issues, all fixed. The test scripts are in [tests/](tests/). |
 | **Code** | https://github.com/kunfahrizalmuha/aftermint |
+
+## Try it in 2 minutes
+
+No install and no key: everything below runs on the live site and was checked on December 13, 2026.
+
+1. **One coin, in plain words.** Open a [token check](https://aftermint-production.up.railway.app/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263) (BONK), or paste any Solana token address on the [homepage](https://aftermint-production.up.railway.app). It says whether the coin still trades, how coins like it usually end up, a risk read with every point explained, and who created it.
+2. **What happens to new coins.** The [survival board](https://aftermint-production.up.railway.app/survival) shows how long launches last on each launchpad; the [live board](https://aftermint-production.up.railway.app/live) shows launches as they happen, each with the odds for a coin like it. New to crypto? Start with [How it works](https://aftermint-production.up.railway.app/how-it-works), or take the [guided tour](https://aftermint-production.up.railway.app/tour).
+3. **Solana, without signing anything.** On [Reclaim](https://aftermint-production.up.railway.app/reclaim), paste any wallet address to see the SOL locked in its empty token accounts. Connecting a wallet lets it close them: the wallet shows the transaction before anything is sent. The same action is a [Blink](https://aftermint-production.up.railway.app/blink).
+4. **Media made from the data.** The [thread studio](https://aftermint-production.up.railway.app/threads) writes a new X thread from live numbers on every press; the [recap](https://aftermint-production.up.railway.app/recap) plays the 60 second video of the day.
+5. **Telegram.** Send a token address to [@aftermintbot](https://t.me/aftermintbot), or try the bot's screens in the browser on [/alerts](https://aftermint-production.up.railway.app/alerts).
+6. **The data, from a terminal.** A free JSON API ([reference](https://aftermint-production.up.railway.app/docs)) and an MCP server with 52 tools; add `https://aftermint-production.up.railway.app/mcp` to any MCP client.
+
+   ```bash
+   curl -s https://aftermint-production.up.railway.app/api/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+   curl -s https://aftermint-production.up.railway.app/api/board
+   curl -s -X POST https://aftermint-production.up.railway.app/mcp -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+   ```
+7. **Check that it is real.** One script with no dependencies (Python 3) reads the live site, Coingecko and Solana on its own and compares them. Without a key, 15 checks run and pass and the Coingecko comparison is skipped; with a Coingecko key, all 19 run. The evidence for every claim is in [AUDIT.md](AUDIT.md).
+
+   ```bash
+   git clone https://github.com/kunfahrizalmuha/aftermint && cd aftermint
+   python tests/verify_live.py                              # no key: 15 passed, 1 skipped
+   COINGECKO_API_KEY=CG-... python tests/verify_live.py     # with a key: 19 passed
+   ```
+
+To run it on your own machine instead, see [Run it on your machine](#run-it-on-your-machine).
 
 ## Contents
 
-1. [What it is](#what-it-is)
-2. [In plain words](#in-plain-words)
-3. [Screenshots](#screenshots)
-4. [Who it is for](#who-it-is-for)
-5. [How it fits the track: Analytics, Data & Media](#how-it-fits-the-track-analytics-data--media)
-6. [Features](#features)
+1. [Try it in 2 minutes](#try-it-in-2-minutes)
+2. [What it is](#what-it-is)
+3. [In plain words](#in-plain-words)
+4. [Screenshots](#screenshots)
+5. [Who it is for](#who-it-is-for)
+6. [How it fits the track: Analytics, Data & Media](#how-it-fits-the-track-analytics-data--media)
+7. [Features](#features)
    - [Launch survival, sectors, embeds, treasuries and the daily recap](#launch-survival-sectors-embeds-treasuries-and-the-daily-recap)
    - [Solana market structure: season, DEX share, real volume, supply and NFTs](#solana-market-structure-season-dex-share-real-volume-supply-and-nfts)
    - [Token and NFT pages, stablecoins, staking, perps and where SOL trades](#token-and-nft-pages-stablecoins-staking-perps-and-where-sol-trades)
@@ -55,20 +82,20 @@
    - [Real-world assets, other chains, market mood and plain-language terms](#real-world-assets-other-chains-market-mood-and-plain-language-terms)
    - [Analytics, Data and Media as the site's shape, and the thread studio](#analytics-data-and-media-as-the-sites-shape-and-the-thread-studio)
    - [Why it moved, risk read, creators, Blinks, the Telegram bot and search](#why-it-moved-risk-read-creators-blinks-the-telegram-bot-and-search)
-7. [What is in it](#what-is-in-it)
-8. [How Coingecko API is used](#how-coingecko-api-is-used)
-9. [How Solana is used](#how-solana-is-used)
-10. [API and MCP server](#api-and-mcp-server)
-11. [Method in short](#method-in-short)
-12. [Run it in 5 minutes](#run-it-in-5-minutes)
-13. [Verify it yourself](#verify-it-yourself)
-14. [Setup](#setup)
+8. [What is in it](#what-is-in-it)
+9. [How Coingecko API is used](#how-coingecko-api-is-used)
+10. [How Solana is used](#how-solana-is-used)
+11. [API and MCP server](#api-and-mcp-server)
+12. [Method in short](#method-in-short)
+13. [Run it on your machine](#run-it-on-your-machine)
+14. [Verify it yourself](#verify-it-yourself)
+15. [Setup](#setup)
     - [Host it free on one small server](#host-it-free-on-one-small-server)
-15. [Brand](#brand)
-16. [Project layout](#project-layout)
-17. [Versions](#versions)
-18. [Notes](#notes)
-19. [License](#license)
+16. [Brand](#brand)
+17. [Project layout](#project-layout)
+18. [Versions](#versions)
+19. [Notes](#notes)
+20. [License](#license)
 
 ## What it is
 
@@ -342,13 +369,17 @@ The Ask bubble and `POST /api/agent` use the same tools. Without any extra key, 
 
 The full method and every known limit are on `/methodology`.
 
-## Run it in 5 minutes
+## Run it on your machine
+
+You need PHP 7.2 or newer with `curl`, `pdo_sqlite` and `mbstring`, and a Coingecko Pro API key (Analyst plan or higher; it starts with `CG-`). Without a key the setup stops and says so: use the live site instead.
 
 ```
 cp .env.example .env                        # or let the setup script do it
 php bin/setup.php --key=YOUR_COINGECKO_KEY  # checks PHP, writes .env, creates the database, loads a first sample
 php -S 127.0.0.1:8000 index.php             # then open http://127.0.0.1:8000
 ```
+
+Measured on a fresh clone on December 13, 2026: the setup took 5.5 minutes and about 2,700 Coingecko calls, then every page answered. The sample has 12 launch windows, so the census pages show a small slice until the collector has run for a while.
 
 `bin/setup.php` checks the PHP version and extensions, that `data/` is writable and that the key works with the onchain endpoints, then measures the twelve newest due launch windows, reads the last hours early, and builds every market page (sectors, season, supply, DEX share and volume check, NFTs, treasuries, recap). `php bin/setup.php --check` runs only the checks; `--full` loads the whole census window (about 30 minutes). The key goes into `.env`, which is git-ignored.
 
@@ -457,7 +488,7 @@ No framework, no build step, no client-side dependencies.
 
 ## Versions
 
-- **2.5.2** (December 13, 2026): Reclaim fixed on mainnet. Wallets answered "Unexpected error" because a full transaction left no room for the safety checks a wallet adds on mainnet; transactions now close up to 12 accounts and stay under 800 bytes, set their own network fee, use a second public RPC when the first is busy, and every wallet error is explained in plain words. Over a lookup limit, every page now says "wait a minute" instead of a false "not found". Early reads are kept six days instead of ten, so the census keeps running through judging on the 0.5 GB volume. Details in [AUDIT.md](AUDIT.md#third-round-december-13-2026-reclaim-on-mainnet).
+- **2.5.2** (December 13, 2026): Reclaim fixed on mainnet. Wallets answered "Unexpected error" because a full transaction left no room for the safety checks a wallet adds on mainnet; transactions now close up to 12 accounts and stay under 800 bytes, set their own network fee, use a second public RPC when the first is busy, and every wallet error is explained in plain words. Over a lookup limit, every page now says "wait a minute" instead of a false "not found". Early reads are kept six days instead of ten, so the census keeps running through judging on the 0.5 GB volume. For judges: a "Try it in 2 minutes" section, a fresh-install setup that takes 5.5 minutes instead of 12 (one early read instead of two, a second try for pages refused by Coingecko's per-minute limit), a clear message when the key is still the example value, and token ages in plain units ("3.9 years" instead of "1437 days 13 h"). Details in [AUDIT.md](AUDIT.md#third-round-december-13-2026-reclaim-on-mainnet).
 - **2.5.1** (December 10, 2026): second security round. Rate limits now count the real visitor behind Railway's proxy (they could be passed before), a daily Coingecko budget per visitor, limits per Telegram user and per Solana RPC call, the Ask link filter closed against backslash links, PHP 8 errors caught everywhere, indexed search, an MIT license and an animated banner. Details in [AUDIT.md](AUDIT.md#second-round-december-9-2026).
 - **2.5.0** (December 7, 2026): ready to host. One-command installs for a VM (`deploy/setup.sh`) and for shared hosting (`deploy/shared.sh`), a one-container deploy for Railway's free plan (`Dockerfile`, `deploy/railway/`), the Telegram bot by webhook (`bin/telegram.php --webhook`), `bin/export.php`. Reliability: SQLite writes no longer fail with "database is locked" while the bot and the collector run together, and Solana RPC calls wait and retry when a public RPC rate-limits. Verified end to end: Reclaim sent and confirmed on Solana devnet through the Blink and through the web page; every page in a real browser at 1280 and 390 px; every API endpoint and MCP tool; PHP 8 compatibility. Fixes: missing NFT images, an Ask answer for "is this financial advice?", the API reference, candles with impossible price jumps left out of token charts (the chart says so and breaks the line there), and a Blink page on the site's own domain after dial.to was paused. Security review ([AUDIT.md](AUDIT.md#security-review)): per-visitor limits on Coingecko calls, Ask, MCP and Solana RPC that a forged header cannot reset, a hard daily cap for web traffic, collector work no visitor can start, alerts that cannot go out twice, Ask links only to known sites, secrets out of URLs, a CSV formula guard, HSTS, and private files refused in any letter case.
 - **2.4**: plain words for people new to crypto: `/how-it-works`, an "In plain words" box on every page, plain labels in the bot.

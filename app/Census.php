@@ -38,7 +38,8 @@ class Census
     }
 
     /** Run one collector cycle. Returns a summary array. */
-    public function run($timeBudget = 600, $maxSlices = 500)
+    /** $withEarly false: census windows only, for callers that run the early read themselves (bin/setup.php). */
+    public function run($timeBudget = 600, $maxSlices = 500, $withEarly = true)
     {
         $lockFile = AM_DATA . '/collect.lock';
         $fh = fopen($lockFile, 'c');
@@ -73,7 +74,7 @@ class Census
 
         // Early read of recent launch windows (about two hours old) for the daily note of today.
         $early = 0;
-        if (time() - $t0 < $timeBudget) {
+        if ($withEarly && time() - $t0 < $timeBudget) {
             try {
                 $early = Early::run($this, max(20, (int) (($timeBudget - (time() - $t0)) * 0.6)));
             } catch (Throwable $ex) {

@@ -292,6 +292,16 @@ function fmt_dur_whole($s)
         return $h . ' h' . ($m ? ' ' . $m . ' min' : '');
     }
     $d = floor($s / 86400);
+    // Long ages read in the unit people use: "3.9 years", "5 months", "12 days", not "1437 days 13 h".
+    if ($d >= 365) {
+        return number_format($s / 31557600, 1) . ' years';
+    }
+    if ($d >= 60) {
+        return floor($s / 2629800) . ' months';
+    }
+    if ($d >= 7) {
+        return $d . ' days';
+    }
     $h = floor(($s % 86400) / 3600);
     return $d . ($d == 1 ? ' day' : ' days') . ($h ? ' ' . $h . ' h' : '');
 }

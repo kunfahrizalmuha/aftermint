@@ -75,9 +75,10 @@ class CoinGecko
         return $u['web'] > (int) am_env('WEB_DAILY_CALLS', 10000);
     }
 
+    /** A key is set, and it is not the example value from .env.example. */
     public function configured()
     {
-        return $this->key !== '';
+        return $this->key !== '' && stripos($this->key, 'your-') !== 0;
     }
 
     public function url($path, $params = array())

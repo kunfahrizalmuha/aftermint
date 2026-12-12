@@ -91,8 +91,9 @@ try {
 
 step('5. Coingecko');
 $cg = CoinGecko::instance();
-if (!check('API key set', $cg->configured(), 'COINGECKO_API_KEY in .env')) {
-    echo "\nAdd your key: php bin/setup.php --key=YOUR_KEY\n";
+if (!check('API key set', $cg->configured(), 'COINGECKO_API_KEY in .env' . (am_env('COINGECKO_API_KEY') ? ' is still the example value' : ' is empty'))) {
+    echo "\nAdd your Coingecko key (Analyst plan or higher, it starts with CG-): php bin/setup.php --key=YOUR_KEY\n";
+    echo "No key? Everything runs on the live site: https://aftermint-production.up.railway.app\n";
     exit(1);
 }
 try {
@@ -100,6 +101,7 @@ try {
     check('key accepted', true);
 } catch (Throwable $ex) {
     check('key accepted', false, $ex->getMessage());
+    echo "\nCoingecko refused the key. Aftermint needs a Pro API key (Analyst plan or higher): php bin/setup.php --key=YOUR_KEY\n";
     exit(1);
 }
 try {
@@ -115,15 +117,18 @@ if (isset($opts['check'])) {
     exit(0);
 }
 
-step(isset($opts['full']) ? '6. Loading the whole census window (about 30 minutes)' : '6. Loading a first sample (a few minutes)');
+step(isset($opts['full']) ? '6. Loading the whole census window (about 30 minutes)' : '6. Loading a first sample (about 5 minutes)');
 $t = microtime(true);
 $census = new Census();
-$sum = isset($opts['full']) ? $census->run(7200, 1000) : $census->run(600, 12);
+// The sample: 12 census windows, then one early read of the last few hours (enough for today's note), then the
+// market pages. The census run leaves the early read to this script, so it happens once, not twice.
+$sum = isset($opts['full']) ? $census->run(7200, 1000) : $census->run(300, 12, false);
 printf("  census: %s\n", json_encode($sum));
-$n = Early::run(new Census(), isset($opts['full']) ? 3600 : 240);
+$n = Early::run(new Census(), isset($opts['full']) ? 3600 : 150);
 printf("  early read of the last hours: %d windows\n", $n);
 Stats::rebuild();
 echo "  survival board rebuilt\n";
+$retry = array();
 foreach (array('Sectors' => 'sector rotation', 'Treasury' => 'treasury companies', 'Season' => 'season index', 'Supply' => 'supply overhang', 'Pools' => 'DEX share and volume check', 'Nfts' => 'NFT pulse', 'Recap' => 'daily recap', 'Trending' => 'trending study', 'Stables' => 'stablecoins', 'Staking' => 'liquid staking', 'Perps' => 'perps and funding', 'SolMarkets' => 'where SOL trades', 'Dominance' => 'SOL vs the market', 'Listings' => 'new listings', 'Holders' => 'holder concentration') as $cls => $label) {
     try {
         if ($cls === 'Sectors' || $cls === 'Treasury') {
@@ -133,7 +138,20 @@ foreach (array('Sectors' => 'sector rotation', 'Treasury' => 'treasury companies
         }
         echo '  ' . $label . " built\n";
     } catch (Throwable $ex) {
-        echo '  ' . $label . ' failed: ' . $ex->getMessage() . " (it retries on the next collector run)\n";
+        $retry[$cls] = $label;
+        echo '  ' . $label . ': ' . $ex->getMessage() . ", trying again after the others\n";
+    }
+}
+// Coingecko limits calls per minute, so a page refused in the burst above usually works a little later.
+if (!empty($retry)) {
+    sleep(20);
+    foreach ($retry as $cls => $label) {
+        try {
+            call_user_func(array($cls, 'data'), true);
+            echo '  ' . $label . " built\n";
+        } catch (Throwable $ex) {
+            echo '  ' . $label . ' failed: ' . $ex->getMessage() . " (it retries on the next collector run)\n";
+        }
     }
 }
 printf("  done in %.0f s, %d Coingecko calls\n", microtime(true) - $t, $cg->calls);
