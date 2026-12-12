@@ -9,3 +9,5 @@ notes/screenshots/
 *.log
 *.tgz
 *.vbs
+node_modules
+.railway

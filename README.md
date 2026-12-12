@@ -423,7 +423,7 @@ Aftermint needs what a serverless host such as Vercel does not give: PHP, a disk
    The script installs Apache and PHP, gets a free Let's Encrypt certificate, sets `APP_URL`, schedules the collector every 15 minutes and runs the Telegram bot as a service that restarts itself. Run it again with a new bundle to update the code; the server keeps its own database and `.env`.
 3. Stop the collector and the bot on the old machine, so that only one copy writes the census and answers Telegram.
 
-Railway, free plan with no card: the `Dockerfile` runs everything in one container (Apache and PHP, the Telegram bot, and the collector every 15 minutes in place of cron), with one volume at `/app/data`. `deploy/railway/make-seed.sh` packs the census for the first boot (about 22 MB: the database without the early read rows, which the first cycle reads again, plus the cache); `deploy/railway/start.sh` loads it into the empty volume, writes `.env` from the service variables, trims old cache and logs, and pauses the collector before the data folder reaches `VOLUME_LIMIT_MB` (480 for the 0.5 GB volume). Deploy with `railway up --no-gitignore`: the seed is uploaded, `.railwayignore` keeps `.env` and `data/` out.
+Railway, free plan with no card: the `Dockerfile` runs everything in one container (Apache and PHP, the Telegram bot, and the collector every 15 minutes in place of cron), with one volume at `/app/data`. `deploy/railway/make-seed.sh` packs the census for the first boot (about 22 MB: the database without the early read rows, which the first cycle reads again, plus the cache); `deploy/railway/start.sh` loads it into the empty volume, writes `.env` from the service variables, trims old cache and logs, and pauses the collector before the data folder reaches `VOLUME_LIMIT_MB` (480 for the 0.5 GB volume). Deploy with `railway up --no-gitignore`: the seed is uploaded, `.railwayignore` keeps `.env` and `data/` out. The service settings (Dockerfile build, health check on `/robots.txt`, restart always, the volume and the variable names) are kept as code in `.railway/railway.ts` and applied with `railway config plan` and `railway config apply`; variable values stay on Railway.
 
 No root and no always-on process (shared PHP hosting with SSH and cron, such as serv00): `bash aftermint/deploy/shared.sh <web folder> <https address>` copies the site, sets `APP_URL`, checks from the internet that `.env` and the database are not downloadable (and removes `.env` if they are), adds the collector to the user's crontab and switches the bot to a webhook (`php bin/telegram.php --webhook`; `--status` shows delivery, the loop switches back to polling).
 
@@ -446,7 +446,8 @@ bin/export.php       a consistent single-file copy of the database, to move the 
 bin/audit.php        compares what the site shows with fresh Coingecko data
 deploy/setup.sh      one-command install on a fresh Ubuntu or Debian VM (Apache, HTTPS, cron, bot service)
 deploy/shared.sh     install on shared PHP hosting without root (cron, bot by webhook, exposure check)
-deploy/railway/      start.sh and make-seed.sh for the one-container Railway deploy (with Dockerfile, railway.json)
+deploy/railway/      start.sh and make-seed.sh for the one-container Railway deploy (with Dockerfile)
+.railway/            the Railway project as code (railway.ts): Dockerfile build, health check, restart policy, volume, variables
 bin/brand.py         brand SVGs from one geometry; bin/brand_png.php for the PNG sources
 data/                SQLite database, cache and log (not committed)
 notes/               design contract and screenshots

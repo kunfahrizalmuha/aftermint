@@ -9,3 +9,5 @@ notes/screenshots/
 *.tgz
 *.vbs
 tests/devnet-state.json
+node_modules/
+.railway/
