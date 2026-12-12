@@ -63,6 +63,22 @@ if os.path.exists(mf):
     ok('the next visitor still gets real market data', s == 200 and '"sol"' in b, '%s %s' % (s, b[:60]))
 clear('cg', ip2)
 
+# 2c. Over a limit, every page and API says "slow down" (429): never "not found" and never "Coingecko did not answer".
+ip3 = '9.9.6.%d' % random.randint(10, 250)
+setn('cg', ip3, 300)
+s, b = req('/report/zz-not-cached-%d' % random.randint(1, 10**9), headers={'X-Forwarded-For': ip3, 'Accept': 'text/html'})
+ok('over budget: a token report says slow down, not "no token with that id"', s == 429 and 'no token with that id' not in b, str(s))
+s, b = req('/api/bot?q=' + ''.join(random.choice(alpha) for _ in range(44)), headers={'X-Forwarded-For': ip3})
+ok('over budget: the bot emulator says slow down, not "Coingecko did not answer"', s in (200, 429) and 'did not answer' not in b, '%s %s' % (s, b[:80]))
+clear('cg', ip3)
+ip4 = '9.9.5.%d' % random.randint(10, 250)
+setn('rpccall', ip4, 240)
+s, b = req('/api/reclaim/DZfQgRFqU6msk7TJxFgwSAbeWfa62Qk4EniW9FRvYh3x?fresh=1', headers={'X-Forwarded-For': ip4})
+ok('over the Solana budget: the scan says slow down, not "RPC did not answer"', s == 429 and 'did not answer' not in b, '%s %s' % (s, b[:80]))
+s, b = req('/api/actions/reclaim', 'POST', {'account': 'DZfQgRFqU6msk7TJxFgwSAbeWfa62Qk4EniW9FRvYh3x'}, {'X-Forwarded-For': ip4})
+ok('over the Solana budget: the Reclaim build says slow down', s == 429, '%s %s' % (s, b[:80]))
+clear('rpccall', ip4)
+
 # 3. MCP: batches over 10 are refused before any tool runs.
 s, b = req('/mcp', 'POST', [{'jsonrpc': '2.0', 'id': i, 'method': 'tools/list'} for i in range(11)])
 ok('MCP: batch of 11 refused with -32600', '-32600' in b, b[:120])

@@ -10,9 +10,9 @@ This page lists every claim that matters, the evidence for it, and the command t
 | --- | --- |
 | It works as described | Every page, API endpoint, MCP tool, bot screen and the Reclaim transaction were exercised on December 7, 2026. Results below. |
 | The numbers are real | Every number comes from the Coingecko Pro API. An independent script that shares no code with the app reads Coingecko directly and gets the same numbers. |
-| The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Six such transactions were sent and confirmed on Solana devnet. |
+| The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Seven such transactions were sent and confirmed on Solana devnet, the last with the December 13 format that leaves room for the wallet's own checks. |
 | Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
-| It is safe to use | Two rounds of review (December 7 and 9), each with our own checks and an independent AI code reviewer, plus a black-box test of the live site, found 32 issues: 3 high, 11 medium, 16 low and 2 informational. All are fixed and live, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+| It is safe to use | Three rounds of review (December 7, 9 and 13): our own checks, an independent AI code reviewer, a black-box test of the live site and a report from mainnet use. Together they found 38 issues: 4 high, 13 medium, 19 low and 2 informational. All are fixed, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
 
 ## Run again on December 9, 2026
 
@@ -60,7 +60,7 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 | The numbers come from Coingecko | Read independently from Coingecko at the same moment: SOL price 0.00% apart (the site caches for minutes, so this can drift a little); SOL held by public companies identical (18,822,495 SOL); BONK price 0.00% apart. The app's own audit (`php bin/audit.php`, fresh Coingecko reads, no cache): 15 of 15 checks pass, among them 40 random census tokens re-read onchain, one census minute re-counted, USDC supply on Solana, SOL open interest, BONK top 10 share, the Mad Lads floor. | `tests/verify_live.py`, `bin/audit.php` |
 | The census is real | December 2, 2026: 43,507 tokens in the CSV and in the API. Tokens picked at random from that day (8 per run, 20 in one run) each exist on Coingecko with the same name or symbol and the same launch time. The site masks a short list of slurs in token names; such a token is matched by address and launch time, and the CSV keeps the raw name. | `tests/verify_live.py`, `/datasets` |
 | Reclaim moves real SOL, correctly | Six Reclaim transactions confirmed on Solana devnet with a throwaway wallet: three through the Blink as a wallet calls it, three through the web page with a Wallet Standard wallet. Each closed 4 empty token accounts (3 Token, 1 Token-2022), returned 0.003018 SOL of rent to the signer, paid a 5,000 lamport fee, carried the memo "Aftermint Reclaim", left an account that still held tokens untouched, and nothing else. Links below. | `tests/devnet_reclaim.php`, the explorer links |
-| The Blink can only close your own empty accounts | The transaction the live Blink returns for a real mainnet wallet, decoded: 20 CloseAccount instructions, each sending the rent to the wallet that signs and owned by it, plus one memo. No transfer, no other program, one signer. The server never holds a key; the wallet signs. | `tests/verify_live.py` |
+| The Blink can only close your own empty accounts | The transaction the live Blink returns for a real mainnet wallet, decoded: up to 12 CloseAccount instructions, each sending the rent to the wallet that signs and owned by it, one memo, and the network fee setting (compute unit limit and price). No transfer, no other program, one signer, at most 800 bytes so the wallet has room for its own safety checks. The server never holds a key; the wallet signs. | `tests/verify_live.py` |
 | The Blink follows the Solana Actions spec | `GET /api/actions/reclaim` answers type, icon, title, description, label and actions, with `Access-Control-Allow-Origin: *`, `X-Action-Version` and `X-Blockchain-Ids`; `/actions.json` maps `/reclaim` and `/token/*`. Dialect's dial.to viewer was paused in late 2026, so the site opens its Blinks on its own page, `/blink`. | `tests/verify_live.py` |
 | The API and the MCP server are real | 79 endpoints answered with parsed, non-empty JSON and no broken values; bad input gets a clear 4xx. The MCP server lists 52 tools and every one answered with arguments built from its own schema. OpenAPI spec: 69 paths. | `tests/api_check.py` |
 | The Telegram bot works | On the live server the bot's log shows each real update handled; Telegram's `getMe` reports inline mode on. Without Telegram, 45 flows (private chat and group, buttons that edit in place, commands, pasted token and wallet, alerts, digest) and every page as a bot screen pass Telegram's limits. | `tests/bot_check.php`, `tests/bot_pages.php` |
@@ -78,6 +78,7 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 | Web page | [4yTMntt1...](https://explorer.solana.com/tx/4yTMntt1EFvunDQa3VEDXezGL5j4nFaAy6n6e7g4XEaz4wcRDQvSDTQoUcxj9SY2xccdyM3qGq6rojXdmjyNL58U?cluster=devnet) |
 | Web page | [SfZSF3S5...](https://explorer.solana.com/tx/SfZSF3S5bKEwLVN9PxsdFpxCKCA1C13ZgCuXY1vU6ek1M1fL6TnXQemmnEXLFhtRegwEv8PQ7j3o29tukuQcJ7c?cluster=devnet) |
 | Web page | [x7V47zY1...](https://explorer.solana.com/tx/x7V47zY1vbZ4NVe9PNuv6QvYDz3Pkd7YSoVPc8KWu5QV4YtRs6urKJqKqa6c24Fi3v6BpTmiy7XbvczPq4hjydN?cluster=devnet) |
+| Blink, December 13 format (network fee set, 800 byte cap) | [WYQpxt95...](https://explorer.solana.com/tx/WYQpxt95RjbJotkgNKMfTkcva23KxiHJmbbADs44wY1rFj3pbF2Bx7mLuAWjLuhYBydVRjuS8x7aNphVNrSzBhu?cluster=devnet) |
 
 ## Security review
 
@@ -116,7 +117,7 @@ The review also checked these, and they were already fine:
 - **Files**: cache keys are cleaned, so a request cannot reach a path outside `data/`.
 - **Outgoing requests**: addresses and ids are validated before any call to Coingecko or Solana, so a visitor cannot make the server fetch an address of their choice.
 - **Secrets**: every secret comparison uses `hash_equals`. No secret is in the code or in any commit.
-- **Solana**: the server never holds a key and never signs. The Reclaim transaction only closes the signer's own empty token accounts, returns the rent to the signer, and adds a memo.
+- **Solana**: the server never holds a key and never signs. The Reclaim transaction only closes the signer's own empty token accounts, returns the rent to the signer, sets its network fee, and adds a memo.
 
 ### Second round, December 9, 2026
 
@@ -154,17 +155,38 @@ Reported and left as they are, on purpose:
 - The bot's own Coingecko calls are limited per Telegram user, not by the daily web budget.
 - Markdown exports (`/report/{id}.md`, `/weekly.md`) carry token names as written. They are served as plain text, so nothing runs; whoever renders them elsewhere should escape them.
 
+### Third round, December 13, 2026: Reclaim on mainnet
+
+Reported from mainnet: Reclaim failed in the wallet with only "Unexpected error". Traced to the root and fixed:
+
+| # | Severity | What went wrong | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| 33 | High | A full Reclaim transaction (20 accounts) was 1,067 bytes. Solana refuses anything over 1,232 bytes, and on mainnet a wallet adds instructions of its own before it sends: Phantom adds Lighthouse safety checks and, when the transaction has none, a priority fee. With too little room left the wallet gives up and answers only "Unexpected error" (Phantom's code -32603). Devnet tests did not show it: they signed the transaction directly, with no wallet adding anything. | At most 12 accounts and 800 bytes per transaction (781 for 12), leaving over 400 bytes for the wallet. The scan and the build share one rule, so the number the page promises is the number the wallet is asked to close. | `tests/wallet_flow.mjs`: a test wallet that adds its own instructions and refuses like Phantom when they do not fit. The old live code failed it (1,066 bytes); the new code passes (781). `tests/reclaim_mainnet.php`, `tests/verify_live.py`. |
+| 34 | Medium | The transaction set no network fee of its own, so the wallet had to add one (using more of the room above), and without a priority fee a transaction can fail to land while Solana is busy. | The transaction sets its own compute unit limit and price: the limit from measured use (a quarter or more of margin, checked by simulation; rebuilt with the measured figure if it ever falls short), the price from Solana's recent fees, kept between 20,000 and 300,000 micro-lamports per unit. Total network fee about 0.000006 SOL. | `tests/reclaim_mainnet.php`: three real mainnet wallets, decoded byte by byte and simulated on mainnet; units used always under the limit. A devnet transaction with the new format, below. |
+| 35 | Medium | Solana's free public RPC limits requests per address, and Railway shares its outgoing addresses with many apps. A busy RPC meant "Solana RPC did not answer in time" on the scan or the build. | A second free endpoint takes over at once when the first is busy (built-in mainnet fallbacks only stand in for a mainnet RPC; devnet setups never get mainnet answers). Reclaim makes one simulation instead of two. | `app/WalletCheck.php` (`rpcUrls`, `rpc`); `tests/reclaim_mainnet.php` |
+| 36 | Low | Wallet errors were shown as the wallet sent them ("Not sent: Unexpected error"), which says nothing about what to do. A wallet with no SOL for the fee got a generic "would fail" message. | Every known wallet code gets plain words and a next step (cancelled, a request already open, not connected, expired, no SOL for the fee, could not finish); the wallet's own words stay in brackets. A wallet with no SOL is told so before the wallet opens. | `tests/wallet_flow.mjs` |
+| 37 | Low | Found by the browser test run, which used up one address's lookup budget: past the limit, a token report said "Coingecko has no token with that id" (404), and the coin, NFT, sector and Blink pages, the bot emulator and the Solana routes said "did not answer in time". Both are false: the visitor was only over the limit. | Over a limit, every page and API now answers 429 "Too many new lookups in a short time. Wait a minute and try again", with a `Retry-After` header. A failed lookup on a token report is no longer called a missing token. | `tests/security_http.py`: report, bot emulator, Solana scan and Reclaim build over their limits. |
+| 38 | Low | The `ApiError` class lived inside `CoinGecko.php`, so it existed only after Coingecko code had run. Solana code that raised it first would have stopped with "class not found". | Its own file, which the autoloader finds from any code path. Checked that it is the only class whose file name did not match. | `app/ApiError.php` |
+
+What was checked on mainnet (read-only, nothing signed): 15 real wallets with between 1 and 12,522 empty token accounts. Every build decoded to the expected instructions only, and every transaction passed an independent simulation on mainnet with its real blockhash.
+
+On chain, with the new format, on devnet: [WYQpxt95...](https://explorer.solana.com/tx/WYQpxt95RjbJotkgNKMfTkcva23KxiHJmbbADs44wY1rFj3pbF2Bx7mLuAWjLuhYBydVRjuS8x7aNphVNrSzBhu?cluster=devnet). It closed 4 empty accounts (3 Token, 1 Token-2022) and left the account holding 5 tokens alone. The rent came back exactly. The fee was 5,760 lamports: 5,000 base and 760 priority. The memo is there and the transaction is finalized.
+
+Not tested: a real Phantom signature on mainnet. The test wallet above reproduces the reported failure and its fix, but it imitates Phantom's behaviour rather than running Phantom.
+
 ### Security tests
 
 ```bash
 php tests/security_unit.php           # 26 checks on the app code, no network
 node tests/link_filter_check.mjs      # 15 hostile links and names through the Ask formatter
 php -S 127.0.0.1:8231 index.php       # then, in another terminal:
-python tests/security_http.py         # 27 checks over HTTP against that local copy
+python tests/security_http.py         # 31 checks over HTTP against that local copy
 python tests/rate_limit_live.py       # the Ask limit on the live site, with forged address headers
+php tests/reclaim_mainnet.php         # Reclaim built for real mainnet wallets, decoded and simulated (read-only)
+node tests/wallet_flow.mjs            # the Reclaim page with a test wallet that behaves like Phantom on mainnet
 ```
 
-Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 27 of 27 passed, and the live rate limit test passed (refused at request 31). `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
+Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 31 of 31 passed (December 13), and the live rate limit test passed (refused at request 31). `tests/security_http.py` pre-fills rate limit counters in the local database, which is why it runs against a local copy.
 
 ## Secrets
 
@@ -190,4 +212,4 @@ Last results (December 9 and 10, 2026): 26 of 26, 15 of 15 and 27 of 27 passed, 
 - Rate limits are per visitor address. They stop one visitor from using up the Coingecko key or the Solana RPC. They do not stop a large flood from many addresses: the free plan runs 10 web workers, and only Railway's edge sits in front of them.
 - The public API sends `Access-Control-Allow-Origin: *` on purpose: it is read-only, holds no user data, and Solana Actions require it.
 - The security review was done by us and by an AI reviewer. No outside firm has tested the site.
-- The public Solana RPC limits requests; the app waits and retries, and a free Helius key gives more headroom.
+- The public Solana RPC limits requests; the app switches to a second free endpoint when the first is busy. A free keyed RPC (Helius, no card) in `SOLANA_RPC_URL` removes most of these limits.

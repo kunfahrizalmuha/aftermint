@@ -568,6 +568,7 @@ class Pages
         try {
             $d = Coin::data($id);
         } catch (Throwable $ex) {
+            am_rethrow_busy($ex);
             am_log('coin page: ' . $ex->getMessage());
             http_response_code(502);
             return View::page('error', array('message' => 'Coingecko did not answer in time. Try again in a minute.'), array('title' => 'Try again | Aftermint', 'description' => 'Try again.', 'noindex' => true));
@@ -585,6 +586,7 @@ class Pages
         try {
             $d = Nfts::detail($id);
         } catch (Throwable $ex) {
+            am_rethrow_busy($ex);
             am_log('nft page: ' . $ex->getMessage());
             http_response_code(502);
             return View::page('error', array('message' => 'Coingecko did not answer in time. Try again in a minute.'), array('title' => 'Try again | Aftermint', 'description' => 'Try again.', 'noindex' => true));
@@ -1164,6 +1166,7 @@ class Pages
             Sectors::data();
             $d = Explore::sector($key);
         } catch (Throwable $ex) {
+            am_rethrow_busy($ex);
             am_log('sector page: ' . $ex->getMessage());
         }
         if (!$d) {
@@ -1197,7 +1200,11 @@ class Pages
             Sectors::cached() ?: Sectors::data();
             $r = Explore::report($id);
         } catch (Throwable $ex) {
+            am_rethrow_busy($ex);
             am_log('report ' . $id . ': ' . $ex->getMessage());
+            // Coingecko failed: that is not proof the token does not exist.
+            http_response_code(502);
+            return View::page('error', array('message' => 'Coingecko did not answer in time. Try again in a minute.'), array('title' => 'Try again | Aftermint', 'description' => 'Try again.', 'noindex' => true));
         }
         if (!$r || !empty($r['missing'])) {
             http_response_code(404);
@@ -1438,6 +1445,7 @@ class Pages
         try {
             $a = Solana::blinkAction(isset($_GET['action']) ? (string) $_GET['action'] : '');
         } catch (Throwable $ex) {
+            am_rethrow_busy($ex);
             am_log('blink page: ' . $ex->getMessage());
             $a = null;
         }

@@ -134,6 +134,18 @@ function am_client_ip()
 }
 
 /**
+ * A lookup refused because this visitor is over the Coingecko budget is not a missing token and not a Coingecko
+ * outage: it goes on to the front controller, which answers "slow down, try again in a minute" (429). Pages that
+ * catch errors to show their own message call this first.
+ */
+function am_rethrow_busy($ex)
+{
+    if ($ex instanceof ApiError && $ex->status === 429) {
+        throw $ex;
+    }
+}
+
+/**
  * What kind of trusted work this web request does, once its secret has been checked: "collector" (census work from
  * /api/collect or /api/tick, counted with the collector's Coingecko calls) or "bot" (a Telegram webhook update: many
  * people arrive from Telegram's few addresses, so there is no per-address budget). Empty for page views and the API.

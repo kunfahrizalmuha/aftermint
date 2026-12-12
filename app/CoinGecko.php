@@ -2,17 +2,6 @@
 // Coingecko REST client: parallel requests with curl_multi, retries on 429 and 5xx,
 // the server Date header for minute alignment, and an optional file cache.
 
-class ApiError extends Exception
-{
-    public $status;
-
-    public function __construct($message, $status = 0)
-    {
-        parent::__construct($message);
-        $this->status = $status;
-    }
-}
-
 class CoinGecko
 {
     private static $inst = null;

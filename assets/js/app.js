@@ -2467,9 +2467,20 @@
   function fromB64(str) { var bin = atob(str), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
   function shortAddr(a) { return a ? a.slice(0, 4) + '\u2026' + a.slice(-4) : ''; }
   function fmtSol(x) { var t = x >= 0.01 ? x.toFixed(4) : x.toFixed(6); return t.replace(/0+$/, '').replace(/\.$/, ''); }
+  // Wallet errors in plain words, with what to do next. Wallets answer with a code and often a vague text
+  // ("Unexpected error" is Phantom's catch-all, code -32603); the wallet's own words stay in brackets for support.
   function walletErr(e, prefix) {
-    var m = (e && (e.message || String(e))) || '';
-    if ((e && e.code === 4001) || /reject|declin|denied|cancel/i.test(m)) return 'Declined in the wallet. Nothing was sent.';
+    var m = (e && (e.message || (typeof e === 'string' ? e : ''))) || '';
+    var code = e && (e.code !== undefined ? e.code : (e.error && e.error.code));
+    var said = m ? ' (the wallet said: ' + m + ')' : '';
+    if (code === 4001 || /reject|declin|denied|cancel/i.test(m)) return 'Declined in the wallet. Nothing was sent.';
+    if (code === -32002 || /already (pending|open)|request.*pending/i.test(m)) return 'Your wallet already has a request open. Finish or close it in the wallet, then try again.';
+    if (code === 4100 || /unauthori[sz]ed|not been authori[sz]ed/i.test(m)) return 'The wallet has not connected this site yet. Connect it again, then try again.';
+    if (code === 4900 || /disconnected/i.test(m)) return 'The wallet lost its connection to Solana. Check your internet, then try again.';
+    if (/blockhash|expired|block height exceeded/i.test(m)) return 'The transaction expired before it was approved. Press the button again for a fresh one. Nothing was sent.';
+    if (/insufficient|debit an account|no record of a prior credit|not enough sol/i.test(m)) return 'This wallet needs a little SOL (about 0.00002) to pay the network fee. Add some, then try again. Nothing was sent.';
+    if (/too large|too big|size/i.test(m)) return 'The wallet could not fit the transaction. Press the button again; it builds a smaller one. Nothing was sent.' + said;
+    if (code === -32603 || code === -32003 || /unexpected|internal error|something went wrong/i.test(m)) return 'Your wallet could not finish this transaction' + said + '. Press the button again: it builds a fresh one. If it keeps failing, update the wallet app or try another wallet.';
     return prefix + ': ' + (m || 'unknown error');
   }
 
@@ -2688,7 +2699,7 @@
           var btn = el('button', { class: 'btn rc-go', type: 'button' }, [el('span', { class: 'spin', 'aria-hidden': 'true' }), document.createTextNode('Reclaim ' + fmtSol(d.next_batch_sol) + ' SOL' + (d.batches > 1 ? ' from the first ' + d.next_batch + ' accounts' : ''))]);
           var log = el('p', { class: 'rc-log small', 'aria-live': 'polite' });
           res.appendChild(btn); res.appendChild(log);
-          if (d.batches > 1) res.appendChild(el('p', { class: 'small muted', text: 'One transaction closes up to 20 accounts. Press it ' + d.batches + ' times to close all ' + F.int(d.accounts) + '.' }));
+          if (d.batches > 1) res.appendChild(el('p', { class: 'small muted', text: 'One transaction closes up to ' + (d.per_tx || 12) + ' accounts, so your wallet has room for its own safety checks. Press it ' + d.batches + ' times to close all ' + F.int(d.accounts) + '.' }));
           btn.addEventListener('click', function () { go(addr, btn, log, res); });
         } else {
           res.appendChild(el('p', { class: 'small muted', text: 'This is a read-only check. Connect this wallet above to reclaim it.' }));

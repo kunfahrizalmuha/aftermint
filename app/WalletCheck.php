@@ -21,50 +21,106 @@ class WalletCheck
         });
     }
 
+    /**
+     * The Solana RPC endpoints to use, in order: SOLANA_RPC_URL (Solana's public endpoint when unset), then the
+     * comma-separated SOLANA_RPC_FALLBACKS (default: a second free public endpoint). Public endpoints limit requests
+     * per address, and a shared host such as Railway shares its address with many other apps, so a busy first
+     * endpoint is common: the next one answers instead of the visitor seeing an error. A free keyed endpoint in
+     * SOLANA_RPC_URL (Helius, Triton, QuickNode) removes most of these limits.
+     */
+    public static function rpcUrls()
+    {
+        $urls = array((string) am_env('SOLANA_RPC_URL', 'https://api.mainnet-beta.solana.com'));
+        // The built-in fallbacks are mainnet endpoints, so they only stand in for a mainnet RPC: a devnet or testnet
+        // setup must never get mainnet answers. Other networks name their own fallbacks in SOLANA_RPC_FALLBACKS.
+        $mainnet = !preg_match('/devnet|testnet|localhost|127\.0\.0\.1/i', $urls[0]);
+        $default = $mainnet ? 'https://api.mainnet-beta.solana.com,https://solana-rpc.publicnode.com' : '';
+        foreach (explode(',', (string) am_env('SOLANA_RPC_FALLBACKS', $default)) as $u) {
+            $u = trim($u);
+            if ($u !== '' && preg_match('#^https://#', $u) && !in_array($u, $urls, true)) {
+                $urls[] = $u;
+            }
+        }
+        return $urls;
+    }
+
     public static function rpc($method, $params)
     {
-        $url = am_env('SOLANA_RPC_URL', 'https://api.mainnet-beta.solana.com');
         // Every RPC call made for a visitor counts against that visitor (240 calls per 10 minutes), whichever page,
         // API route or MCP tool asked for it, so one visitor cannot get the server's address throttled by the RPC.
         $web = !am_is_cli() && am_internal() === '';
         if ($web && !am_rate('rpccall', 240, 600)) {
-            throw new Exception('Solana RPC budget used for this visitor');
+            throw new ApiError('Solana lookups budget used for this visitor', 429);
         }
-        // Public RPCs allow about 10 calls of one method per few seconds (a scan is 2, Reclaim and the rescan add more),
-        // so a 429 waits briefly and tries again: twice from the command line, once for a page view (a web worker
-        // must not wait long).
-        $last = $web ? 1 : 2;
-        for ($try = 0; $try <= $last; $try++) {
-            $wait = 0;
-            $ch = curl_init($url);
-            curl_setopt_array($ch, array(
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST => true,
-                CURLOPT_TIMEOUT => $web ? 12 : 20,
-                CURLOPT_HTTPHEADER => array('content-type: application/json'),
-                CURLOPT_POSTFIELDS => json_encode(array('jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params)),
-                CURLOPT_ENCODING => '',
-                CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$wait) {
-                    if (stripos($h, 'retry-after:') === 0) {
-                        $wait = (int) trim(substr($h, 12));
-                    }
-                    return strlen($h);
-                },
-            ));
-            $body = curl_exec($ch);
-            $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-            $j = $body ? json_decode($body, true) : null;
-            $limited = $status === 429 || (is_array($j) && isset($j['error']['code']) && (int) $j['error']['code'] === 429);
-            if (!$limited || $try === $last) {
-                break;
+        // First every endpoint once, in order. An endpoint that said "too many requests" is kept aside; if no other
+        // endpoint could answer (a fallback may not offer this method at all), the busy ones are asked again after
+        // their Retry-After: one more round for a page view, two from the command line, never more than a few seconds.
+        $busy = array();
+        $why = 'no endpoint';
+        foreach (self::rpcUrls() as $url) {
+            $r = self::rpcOnce($url, $method, $params, $web);
+            if ($r['ok']) {
+                return $r['result'];
             }
-            sleep(max(1, min($web ? 2 : 4, $wait ?: $try + 2)));
+            $why = $r['why'];
+            if ($r['limited']) {
+                $busy[] = array($url, $r['wait']);
+            }
         }
-        if ($status !== 200 || !is_array($j) || isset($j['error'])) {
-            throw new Exception('Solana RPC ' . $method . ' failed (' . $status . ')');
+        $rounds = $web ? 1 : 2;
+        for ($round = 0; $round < $rounds && $busy; $round++) {
+            $still = array();
+            foreach ($busy as $b) {
+                sleep(max(1, min($web ? 2 : 4, $b[1] ?: $round + 1)));
+                $r = self::rpcOnce($b[0], $method, $params, $web);
+                if ($r['ok']) {
+                    return $r['result'];
+                }
+                $why = $r['why'];
+                if ($r['limited']) {
+                    $still[] = array($b[0], $r['wait']);
+                }
+            }
+            $busy = $still;
         }
-        return $j['result'];
+        throw new Exception('Solana RPC ' . $method . ' failed (' . $why . ')');
+    }
+
+    /** One request to one endpoint: ok and result, or why it failed and whether it was a rate limit. */
+    private static function rpcOnce($url, $method, $params, $web)
+    {
+        $wait = 0;
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => $web ? 12 : 20,
+            CURLOPT_HTTPHEADER => array('content-type: application/json'),
+            CURLOPT_POSTFIELDS => json_encode(array('jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params)),
+            CURLOPT_ENCODING => '',
+            CURLOPT_HEADERFUNCTION => function ($c, $h) use (&$wait) {
+                if (stripos($h, 'retry-after:') === 0) {
+                    $wait = (int) trim(substr($h, 12));
+                }
+                return strlen($h);
+            },
+        ));
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $j = $body ? json_decode($body, true) : null;
+        if ($status === 200 && is_array($j) && array_key_exists('result', $j) && !isset($j['error'])) {
+            return array('ok' => true, 'result' => $j['result']);
+        }
+        $limited = $status === 429 || (is_array($j) && isset($j['error']['code']) && (int) $j['error']['code'] === 429);
+        $why = $status . (is_array($j) && isset($j['error']['message']) ? ' ' . substr((string) $j['error']['message'], 0, 120) : '');
+        // A JSON-RPC error that is not a rate limit is the node's real answer (bad input): another node would give
+        // the same answer, so it stops here.
+        if ($status === 200 && is_array($j) && isset($j['error']) && !$limited) {
+            throw new Exception('Solana RPC ' . $method . ' failed (' . $why . ')');
+        }
+        return array('ok' => false, 'limited' => $limited, 'wait' => $wait, 'why' => $why);
     }
 
     /** Token accounts owned by the wallet, both token programs. */

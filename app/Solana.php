@@ -5,8 +5,8 @@
  *
  * Every token a wallet ever held leaves a token account that locks about 0.002 SOL of rent. Most launchpad tokens
  * die within minutes (see the census), so wallets fill up with empty accounts. Reclaim builds one transaction that
- * closes up to 20 empty accounts with the SPL Token program's CloseAccount instruction and sends the rent back to
- * the owner, plus a memo saying what it did. The wallet shows the transaction before signing; the token program
+ * closes up to 12 empty accounts with the SPL Token program's CloseAccount instruction and sends the rent back to
+ * the owner, plus a memo saying what it did and the network fee it pays. The wallet shows the transaction before signing; the token program
  * itself refuses to close an account that still holds tokens. Aftermint never sees a key and never sends anything.
  */
 class Solana
@@ -15,7 +15,13 @@ class Solana
     const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
     const MEMO = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
     const CHAIN = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'; // mainnet, CAIP-2
-    const MAX_CLOSE = 20;
+    const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111';
+    // Accounts per transaction, and the size the transaction must stay under so a wallet can add its own checks.
+    const MAX_CLOSE = 12;
+    const MAX_TX_BYTES = 800;
+    const CU_MAX = 400000;
+    const PRICE_MIN = 20000;
+    const PRICE_MAX = 300000;
     const ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
     // ------------------------------------------------------------------ encoding
@@ -172,7 +178,7 @@ class Solana
         foreach ($all as $a) {
             $lam += $a['lamports'];
         }
-        $first = array_slice($all, 0, self::MAX_CLOSE);
+        $first = self::fitBatch($owner, $all);
         $firstLam = 0;
         foreach ($first as $a) {
             $firstLam += $a['lamports'];
@@ -195,6 +201,7 @@ class Solana
             'next_batch' => count($first),
             'next_batch_sol' => $firstLam / 1e9,
             'batches' => (int) ceil(count($all) / self::MAX_CLOSE),
+            'per_tx' => self::MAX_CLOSE,
             'in_census' => count($names),
             'list' => array_map(function ($a) use ($names) {
                 $n = isset($names[$a['mint']]) ? $names[$a['mint']] : null;
@@ -208,31 +215,111 @@ class Solana
     // ------------------------------------------------------------------ the transaction
 
     /**
-     * One unsigned legacy transaction, fee payer = owner: CloseAccount for up to 20 empty token accounts (rent goes to
-     * the owner) and a memo. Simulated first when the RPC allows it. Returns null when there is nothing to close.
+     * One unsigned legacy transaction, fee payer = owner: a compute unit limit and price (the network fee), CloseAccount
+     * for up to MAX_CLOSE empty token accounts (rent goes to the owner) and a memo. Simulated before it is returned.
+     * Returns null when there is nothing to close.
+     *
+     * The transaction stays under MAX_TX_BYTES on purpose. On mainnet a wallet may add instructions of its own before
+     * it sends (Phantom adds Lighthouse safety checks, and a priority fee when the transaction has none). Solana refuses
+     * any transaction over 1,232 bytes, and a wallet that would cross that line answers "Unexpected error" without
+     * saying why. Setting the fee here also means the wallet has no reason to add one.
      */
     public static function buildReclaim($owner)
     {
-        $ownerKey = self::key($owner);
-        $pick = array_slice(self::closable($owner, true), 0, self::MAX_CLOSE);
+        self::key($owner);
+        $pick = self::fitBatch($owner, self::closable($owner, true));
         if (!$pick) {
             return null;
-        }
-        $lamports = 0;
-        $progs = array();
-        foreach ($pick as $a) {
-            $lamports += $a['lamports'];
-            if (!in_array($a['program'], $progs, true)) {
-                $progs[] = $a['program'];
-            }
         }
         $bh = WalletCheck::rpc('getLatestBlockhash', array(array('commitment' => 'confirmed')));
         $blockhash = self::b58decode($bh['value']['blockhash']);
         if (strlen($blockhash) !== 32) {
             throw new Exception('Solana RPC returned a bad blockhash.');
         }
+        $price = self::priorityPrice();
 
-        // Accounts: the signer first, then the writable token accounts, then the read-only programs.
+        // Measured on mainnet: about 21,000 compute units for the fee setting and the memo, plus 1,500 to 1,800 per
+        // CloseAccount (1 account used 22,628; 12 used 41,966). The limit below keeps a margin of a quarter or more and
+        // the one simulation checks it; only if it ever falls short is the transaction measured and rebuilt.
+        $limit = min(self::CU_MAX, 3000 * count($pick) + 26000);
+        $tx = self::compileReclaim($owner, $pick, $blockhash, $limit, $price);
+        $sim = self::simulate($tx, $owner, true);
+        if ($sim && $sim['err'] !== null) {
+            $wide = self::simulate(self::compileReclaim($owner, $pick, $blockhash, self::CU_MAX, $price), $owner);
+            $used = $wide && isset($wide['unitsConsumed']) ? (int) $wide['unitsConsumed'] : 0;
+            $limit = $used > 0 ? min(self::CU_MAX, (int) ceil($used * 1.2) + 1000) : self::CU_MAX;
+            $tx = self::compileReclaim($owner, $pick, $blockhash, $limit, $price);
+            $sim = $wide;
+        }
+        if (strlen($tx) > 1232) {
+            throw new Exception('Reclaim transaction too large.');
+        }
+        $units = $sim && isset($sim['unitsConsumed']) ? (int) $sim['unitsConsumed'] : null;
+
+        $lamports = 0;
+        foreach ($pick as $a) {
+            $lamports += $a['lamports'];
+        }
+        $fee = 5000 + (int) ceil($price * $limit / 1000000);
+        $sol = self::solText($lamports);
+        $all = self::closable($owner);
+        return array(
+            'transaction' => base64_encode($tx),
+            'closes' => count($pick),
+            'sol' => $lamports / 1e9,
+            'fee_sol' => $fee / 1e9,
+            'left_after' => max(0, count($all) - count($pick)),
+            'simulated' => $sim !== null,
+            'units' => $units,
+            'compute_limit' => $limit,
+            'priority_microlamports' => $price,
+            'bytes' => strlen($tx),
+            'memo' => self::memoText(count($pick), $lamports),
+            'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Network fee about ' . self::solText($fee) . ' SOL. Accounts that still hold tokens are not touched.',
+        );
+    }
+
+    /**
+     * The accounts the next transaction closes: up to MAX_CLOSE, fewer when the transaction would pass MAX_TX_BYTES
+     * (a wallet holding both Token and Token-2022 accounts needs one more program key). The scan and the build use
+     * this same rule, so the number the page promises is the number the wallet is asked to close.
+     */
+    private static function fitBatch($owner, $all)
+    {
+        $pick = array_slice($all, 0, self::MAX_CLOSE);
+        $hash = str_repeat("\1", 32);
+        while (count($pick) > 1 && strlen(self::compileReclaim($owner, $pick, $hash, self::CU_MAX, self::PRICE_MAX)) > self::MAX_TX_BYTES) {
+            array_pop($pick);
+        }
+        return $pick;
+    }
+
+    /** Lamports as SOL text without trailing zeros, for example "0.024471". */
+    private static function solText($lamports)
+    {
+        return rtrim(rtrim(number_format($lamports / 1e9, 6, '.', ''), '0'), '.');
+    }
+
+    private static function memoText($n, $lamports)
+    {
+        return 'Aftermint Reclaim: ' . $n . ' empty account' . ($n === 1 ? '' : 's') . ', ' . self::solText($lamports) . ' SOL rent back';
+    }
+
+    /**
+     * The transaction bytes: one empty signature slot, then the legacy message. Keys: the owner (signer, fee payer),
+     * the token accounts (writable), then the read-only programs. Instructions: compute unit limit, compute unit
+     * price, one CloseAccount per account (account, destination = owner, authority = owner), and the memo.
+     */
+    private static function compileReclaim($owner, $pick, $blockhash, $limit, $price)
+    {
+        $progs = array();
+        $lamports = 0;
+        foreach ($pick as $a) {
+            $lamports += $a['lamports'];
+            if (!in_array($a['program'], $progs, true)) {
+                $progs[] = $a['program'];
+            }
+        }
         $keys = array($owner);
         foreach ($pick as $a) {
             $keys[] = $a['address'];
@@ -241,49 +328,76 @@ class Solana
             $keys[] = $p;
         }
         $keys[] = self::MEMO;
+        $keys[] = self::COMPUTE_BUDGET;
         $idx = array_flip($keys);
-        $msg = chr(1) . chr(0) . chr(count($progs) + 1) . self::cu16(count($keys));
-        foreach ($keys as $i => $k) {
-            $msg .= $i === 0 ? $ownerKey : self::key($k);
+        $msg = chr(1) . chr(0) . chr(count($progs) + 2) . self::cu16(count($keys));
+        foreach ($keys as $k) {
+            $msg .= self::key($k);
         }
         $msg .= $blockhash;
-        $sol = rtrim(rtrim(number_format($lamports / 1e9, 6, '.', ''), '0'), '.');
-        $memo = 'Aftermint Reclaim: closed ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ', ' . $sol . ' SOL rent back to the owner';
+        $memo = self::memoText(count($pick), $lamports);
         $ixs = array();
+        // SetComputeUnitLimit (2, u32) and SetComputeUnitPrice (3, u64 micro-lamports per unit).
+        $ixs[] = chr($idx[self::COMPUTE_BUDGET]) . self::cu16(0) . self::cu16(5) . chr(2) . pack('V', (int) $limit);
+        $ixs[] = chr($idx[self::COMPUTE_BUDGET]) . self::cu16(0) . self::cu16(9) . chr(3) . pack('P', (int) $price);
         foreach ($pick as $a) {
             // CloseAccount (instruction 9): [account, destination, owner]. Rent goes back to the owner.
             $ixs[] = chr($idx[$a['program']]) . self::cu16(3) . chr($idx[$a['address']]) . chr(0) . chr(0) . self::cu16(1) . chr(9);
         }
         $ixs[] = chr($idx[self::MEMO]) . self::cu16(0) . self::cu16(strlen($memo)) . $memo;
         $msg .= self::cu16(count($ixs)) . implode('', $ixs);
-        $tx = self::cu16(1) . str_repeat("\0", 64) . $msg;
-        if (strlen($tx) > 1232) {
-            throw new Exception('Reclaim transaction too large.');
-        }
-        $b64 = base64_encode($tx);
+        return self::cu16(1) . str_repeat("\0", 64) . $msg;
+    }
 
-        $sim = null;
+    /**
+     * Simulates on Solana with the signature check off. Returns the simulation, or null when the RPC could not answer.
+     * A simulation that fails stops the build with a message that says what to do.
+     */
+    private static function simulate($tx, $owner, $budgetOk = false)
+    {
         try {
-            $r = WalletCheck::rpc('simulateTransaction', array($b64, array('encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'confirmed')));
-            $sim = $r['value'];
+            $r = WalletCheck::rpc('simulateTransaction', array(base64_encode($tx), array('encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'confirmed')));
         } catch (Throwable $ex) {
             am_log('reclaim simulate skipped: ' . $ex->getMessage());
+            return null;
+        }
+        $sim = isset($r['value']) ? $r['value'] : null;
+        if ($sim && $sim['err'] !== null && $budgetOk && strpos(json_encode($sim['err']) . json_encode(isset($sim['logs']) ? $sim['logs'] : array()), 'xceeded') !== false) {
+            return $sim; // compute limit too low: the caller measures and rebuilds
         }
         if ($sim && $sim['err'] !== null) {
-            am_log('reclaim simulate failed for ' . $owner . ': ' . json_encode($sim['err']));
+            $err = json_encode($sim['err']);
+            am_log('reclaim simulate failed for ' . $owner . ': ' . $err);
+            if (strpos($err, 'AccountNotFound') !== false || strpos($err, 'InsufficientFunds') !== false) {
+                throw new ToolError('This wallet has no SOL to pay the network fee (about 0.00002 SOL). Add a little SOL to it, then try again.');
+            }
             throw new ToolError('The network says this transaction would fail right now, so it was not sent to your wallet. Try again in a minute.');
         }
-        $all = self::closable($owner);
-        return array(
-            'transaction' => $b64,
-            'closes' => count($pick),
-            'sol' => $lamports / 1e9,
-            'left_after' => count($all) - count($pick),
-            'simulated' => $sim !== null,
-            'units' => $sim && isset($sim['unitsConsumed']) ? (int) $sim['unitsConsumed'] : null,
-            'memo' => $memo,
-            'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Accounts that still hold tokens are never touched.',
-        );
+        return $sim;
+    }
+
+    /**
+     * Priority fee in micro-lamports per compute unit: the 75th percentile of recent non-zero fees on Solana, kept
+     * between PRICE_MIN and PRICE_MAX. With about 40,000 units that is at most 0.000012 SOL on top of the base fee.
+     */
+    private static function priorityPrice()
+    {
+        try {
+            return (int) Cache::remember('prio_fee_v1', 60, function () {
+                $r = WalletCheck::rpc('getRecentPrioritizationFees', array());
+                $v = array();
+                foreach ((array) $r as $x) {
+                    if (!empty($x['prioritizationFee'])) {
+                        $v[] = (int) $x['prioritizationFee'];
+                    }
+                }
+                sort($v);
+                $p = $v ? $v[(int) floor((count($v) - 1) * 0.75)] : 0;
+                return max(Solana::PRICE_MIN, min(Solana::PRICE_MAX, $p));
+            });
+        } catch (Throwable $ex) {
+            return self::PRICE_MIN;
+        }
     }
 
     /** Where a sent transaction stands: processed, confirmed, finalized, or failed. */

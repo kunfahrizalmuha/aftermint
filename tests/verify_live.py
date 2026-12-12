@@ -22,6 +22,10 @@ DEVNET = 'https://api.devnet.solana.com'
 TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 TOKEN22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 MEMO = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'
+COMPUTE = 'ComputeBudget111111111111111111111111111111'
+# A Reclaim transaction must leave this much of Solana's 1,232 bytes free: on mainnet a wallet adds its own safety
+# instructions before sending, and a wallet that runs out of room answers only "Unexpected error".
+MAX_TX_BYTES = 800
 # Reclaim transactions sent and confirmed on Solana devnet on December 7, 2026, with a test wallet:
 # three through the Blink (POST /api/actions/reclaim), three through the web page (/reclaim) with a Wallet Standard wallet.
 DEVNET_TXS = [
@@ -31,6 +35,8 @@ DEVNET_TXS = [
     ('web page', '4yTMntt1EFvunDQa3VEDXezGL5j4nFaAy6n6e7g4XEaz4wcRDQvSDTQoUcxj9SY2xccdyM3qGq6rojXdmjyNL58U'),
     ('web page', 'SfZSF3S5bKEwLVN9PxsdFpxCKCA1C13ZgCuXY1vU6ek1M1fL6TnXQemmnEXLFhtRegwEv8PQ7j3o29tukuQcJ7c'),
     ('web page', 'x7V47zY1vbZ4NVe9PNuv6QvYDz3Pkd7YSoVPc8KWu5QV4YtRs6urKJqKqa6c24Fi3v6BpTmiy7XbvczPq4hjydN'),
+    # December 13, 2026: the format that sets its own network fee and stays under 800 bytes.
+    ('blink, network fee set', 'WYQpxt95RjbJotkgNKMfTkcva23KxiHJmbbADs44wY1rFj3pbF2Bx7mLuAWjLuhYBydVRjuS8x7aNphVNrSzBhu'),
 ]
 results = []
 
@@ -190,11 +196,22 @@ def blink():
         report('INFO', 'Blink transaction', 'the sample wallet has nothing to close right now: ' + post.get('message', ''))
         return
     nsig, header, keys, ixs = parse_tx(post['transaction'])
+    size = len(base64.b64decode(post['transaction']))
     problems = []
     if nsig != 1 or header[0] != 1 or keys[0] != args.wallet:
         problems.append('signer is not only the wallet')
+    if size > MAX_TX_BYTES:
+        problems.append('%d bytes leaves too little room for the wallet (keep it under %d)' % (size, MAX_TX_BYTES))
     closes = 0
+    budget = {}
     for prog, accs, data in ixs:
+        if prog == COMPUTE:
+            # Only the fee settings: SetComputeUnitLimit (2, u32) and SetComputeUnitPrice (3, u64), each at most once.
+            if accs or not data or data[0] not in (2, 3) or len(data) != (5 if data[0] == 2 else 9) or data[0] in budget:
+                problems.append('a compute budget instruction other than one unit limit and one unit price')
+            else:
+                budget[data[0]] = int.from_bytes(data[1:], 'little')
+            continue
         if prog in (TOKEN, TOKEN22):
             if data != b'\x09':
                 problems.append('a token instruction other than CloseAccount')
@@ -207,8 +224,11 @@ def blink():
                 problems.append('unexpected memo')
         else:
             problems.append('unexpected program ' + prog)
+    if budget and (budget.get(3, 0) > 1000000 or budget.get(2, 0) > 1400000):
+        problems.append('network fee set too high: %s micro-lamports per unit, %s units' % (budget.get(3), budget.get(2)))
+    fee = 5000 + budget.get(3, 0) * budget.get(2, 0) // 1000000
     report('PASS' if not problems else 'FAIL', 'Blink transaction safety',
-           ('%d CloseAccount instructions, each returning the rent to the wallet that signs, plus a memo; no transfers, no other program' % closes) if not problems else '; '.join(problems))
+           ('%d CloseAccount instructions, each returning the rent to the wallet that signs, plus a memo and the network fee setting (at most %.6f SOL); no transfers, no other program; %d bytes, so the wallet has room for its own checks' % (closes, fee / 1e9, size)) if not problems else '; '.join(problems))
 check('Blink', blink)
 
 
@@ -236,7 +256,7 @@ def devnet():
         # CloseAccount is instruction 9 of both token programs; base58 of the single byte 9 is "A". (The current
         # Token program no longer logs the instruction name, so the instructions themselves are counted.)
         closes = sum(1 for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] in (TOKEN, TOKEN22) and ix['data'] == 'A')
-        others = [keys[ix['programIdIndex']] for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] not in (TOKEN, TOKEN22, MEMO)]
+        others = [keys[ix['programIdIndex']] for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] not in (TOKEN, TOKEN22, MEMO, COMPUTE)]
         back = (tx['meta']['postBalances'][0] - tx['meta']['preBalances'][0] + tx['meta']['fee']) / 1e9
         ok = tx['meta']['err'] is None and 'Aftermint Reclaim' in logs and closes > 0 and not others
         good += ok

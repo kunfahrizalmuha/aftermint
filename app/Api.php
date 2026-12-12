@@ -263,7 +263,7 @@ class Api
                         am_json(array('message' => 'That is a lot of requests in a short time. Try again in a few minutes.'), 429);
                     }
                     $in = json_decode((string) file_get_contents('php://input'), true);
-                    $acct = is_array($in) && isset($in['account']) ? trim((string) $in['account']) : '';
+                    $acct = is_array($in) && isset($in['account']) && is_string($in['account']) ? trim($in['account']) : '';
                     if (!am_is_solana_address($acct)) {
                         am_json(array('message' => 'Send {"account": "<your Solana address>"} to get the transaction.'), 400);
                     }
@@ -272,13 +272,14 @@ class Api
                     } catch (ToolError $ex) {
                         am_json(array('message' => $ex->getMessage()), 422);
                     } catch (Throwable $ex) {
+                        am_rethrow_busy($ex);
                         am_log('reclaim action: ' . $ex->getMessage());
                         am_json(array('message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
                     }
                     if (!$tx) {
                         am_json(array('message' => 'This wallet has no empty token accounts to close. Nothing to reclaim right now.'), 422);
                     }
-                    am_json(array('type' => 'transaction', 'transaction' => $tx['transaction'], 'message' => $tx['message'], 'closes' => $tx['closes'], 'sol' => $tx['sol'], 'left_after' => $tx['left_after'], 'simulated' => $tx['simulated']));
+                    am_json(array('type' => 'transaction', 'transaction' => $tx['transaction'], 'message' => $tx['message'], 'closes' => $tx['closes'], 'sol' => $tx['sol'], 'fee_sol' => $tx['fee_sol'], 'left_after' => $tx['left_after'], 'simulated' => $tx['simulated'], 'bytes' => $tx['bytes']));
                     break;
                 case 'reclaim':
                     if (!am_is_solana_address($arg)) {
@@ -293,6 +294,7 @@ class Api
                     } catch (ToolError $ex) {
                         throw $ex;
                     } catch (Throwable $ex) {
+                        am_rethrow_busy($ex);
                         am_log('reclaim scan: ' . $ex->getMessage());
                         am_json(array('error' => 'rpc', 'message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
                     }
@@ -309,6 +311,7 @@ class Api
                     } catch (ToolError $ex) {
                         throw $ex;
                     } catch (Throwable $ex) {
+                        am_rethrow_busy($ex);
                         am_json(array('error' => 'rpc', 'message' => 'Solana RPC did not answer. Still checking.'), 503);
                     }
                     break;
@@ -352,6 +355,10 @@ class Api
                     try {
                         am_json(Bot::emulate(isset($_GET['d']) ? (string) $_GET['d'] : '', isset($_GET['q']) ? (string) $_GET['q'] : ''));
                     } catch (Throwable $ex) {
+                        if ($ex instanceof ApiError && $ex->status === 429) {
+                            header('Retry-After: 60');
+                            am_json(array('error' => 'busy', 'message' => 'Too many new lookups in a short time. Wait a minute and try again.'), 429);
+                        }
                         am_log('bot emulator: ' . $ex->getMessage());
                         am_json(array('error' => 'upstream', 'message' => 'Coingecko did not answer in time. Try again in a moment.'), 502);
                     }
