@@ -44,6 +44,23 @@
     return null;
   }
 
+  // Coingecko gives trading sites as ids ("raydium-clmm", "meteora-damm-v2"): show them as names.
+  function dexName(id) {
+    if (!id) return '';
+    return String(id).split('-').map(function (w) {
+      if (/^(clmm|cpmm|amm|dlmm|dbc|damm|v\d|cp)$/i.test(w)) return w.toUpperCase();
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(' ').replace(/^Pump Fun\b/, 'Pump.fun').replace(/^Pumpswap\b/, 'PumpSwap');
+  }
+
+  // Chart spacing in plain words: "one point a day" instead of "daily candles".
+  function frameWords(f) {
+    var m = { '1 minute candles': 'one point a minute', '5 minute candles': 'one point every 5 minutes', '15 minute candles': 'one point every 15 minutes',
+      'hourly candles': 'one point an hour', '4 hour candles': 'one point every 4 hours', 'daily candles': 'one point a day' };
+    var s = m[f] || f || '';
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  }
+
   var F = {
     int: function (n) { return n === null || n === undefined ? 'none' : Math.round(n).toLocaleString('en-US'); },
     hl: function (r) {
@@ -773,7 +790,7 @@
   function renderAtRisk(holder, series, checkpoints, hidden) {
     var cps = checkpoints.slice(0, 7);
     var table = el('table');
-    table.appendChild(el('caption', { text: 'Tokens still trading (number at risk)' }));
+    table.appendChild(el('caption', { text: 'How many tokens were still trading at each moment' }));
     var thead = el('thead'), hr = el('tr');
     hr.appendChild(el('th', { scope: 'col' }, [el('span', { class: 'sr-only', text: 'Series' })]));
     cps.forEach(function (c) { hr.appendChild(el('th', { scope: 'col', text: c[1] })); });
@@ -1036,7 +1053,7 @@
   function tokenCellEl(t, link) {
     var img = avatarEl(t, 28);
     var meta = el('span');
-    if (t.symbol) meta.appendChild(document.createTextNode(t.symbol + ' · '));
+    if (t.symbol) meta.appendChild(document.createTextNode(t.symbol + ', '));
     meta.appendChild(el('span', { class: 'mono', text: F.short(t.address) }));
     var inner = [img, el('span', { class: 't' }, [el('b', { text: t.name }), meta])];
     return link === false ? el('span', { class: 'token-cell' }, inner) : el('a', { class: 'token-cell row-link', href: url('/token/' + t.address) }, inner);
@@ -1078,17 +1095,18 @@
     if (c.lookalike) nm.appendChild(el('span', { class: 'chip chip-warn chip-xs', title: 'Its name or symbol uses letters from other alphabets that look like Latin ones, a common way to imitate a known token', text: 'lookalike name' }));
     var sub = el('div', { class: 'sub' });
     if (c.symbol) sub.appendChild(el('span', { class: 'sym', text: c.symbol }));
-    sub.appendChild(el('span', { 'data-age': col === 'graduated' && c.graduated_at ? c.graduated_at : c.created, text: ageShort(col === 'graduated' && c.graduated_at ? c.graduated_at : c.created) + (col === 'graduated' ? ' since graduating' : '') }));
-    if (c.lp_name) sub.appendChild(el('span', { text: '\u00b7 ' + c.lp_name }));
-    else if (c.dest) sub.appendChild(el('span', { text: '\u00b7 ' + c.dest }));
+    var ageSuffix = col === 'graduated' ? ' since graduating' : ' old';
+    sub.appendChild(el('span', { 'data-age': col === 'graduated' && c.graduated_at ? c.graduated_at : c.created, 'data-age-suffix': ageSuffix, text: ageShort(col === 'graduated' && c.graduated_at ? c.graduated_at : c.created) + ageSuffix }));
+    if (c.lp_name) sub.appendChild(el('span', { text: 'on ' + c.lp_name }));
+    else if (c.dest) sub.appendChild(el('span', { text: 'now on ' + c.dest }));
     nm.appendChild(sub);
     li.appendChild(nm);
-    li.appendChild(el('div', { class: 'mc' }, [el('b', { text: F.usdc(c.fdv) }), document.createTextNode('MC')]));
+    li.appendChild(el('div', { class: 'mc' }, [el('b', { text: F.usdc(c.fdv) }), document.createTextNode('market cap')]));
     if (!compact && col !== 'graduated' && c.grad_pct !== null && c.grad_pct !== undefined && c.grad_pct >= 100) {
       li.appendChild(el('div', { class: 'curve' }, [el('span', { class: 'grad-tag', text: 'Migrated at launch' })]));
     } else if (!compact && col !== 'graduated' && c.grad_pct !== null && c.grad_pct !== undefined) {
       var gp = Math.min(100, Math.max(0, c.grad_pct));
-      li.appendChild(el('div', { class: 'curve', title: 'Bonding curve filled' }, [el('span', { class: 'track' }, [el('i', { style: 'width:' + Math.max(1, gp).toFixed(1) + '%' })]), document.createTextNode(gp.toFixed(1) + '% curve')]));
+      li.appendChild(el('div', { class: 'curve', title: 'How far it is on the way to graduating: when the launch curve fills, it moves to a normal trading pool' }, [el('span', { class: 'track' }, [el('i', { style: 'width:' + Math.max(1, gp).toFixed(1) + '%' })]), document.createTextNode(gp.toFixed(1) + '% to graduation')]));
     }
     var row = el('div', { class: 'row2' });
     if (c.odds) {
@@ -1096,13 +1114,13 @@
       row.appendChild(el('span', { class: 'odds-chip ' + cls, title: c.odds.text, tabindex: '0', text: (c.odds.p === null ? 'odds soon' : F.pct(c.odds.p, 0) + ' ' + c.odds.short) }));
     }
     var tx = (c.buys_h1 || 0) + (c.sells_h1 || 0);
-    var bs = el('span', { class: 'stat', title: c.buys_h1 + ' buys, ' + c.sells_h1 + ' sells in the last hour' }, [el('b', { text: F.int(tx) }), document.createTextNode('tx 1h')]);
+    var bs = el('span', { class: 'stat', title: c.buys_h1 + ' buys, ' + c.sells_h1 + ' sells in the last hour' }, [el('b', { text: F.int(tx) }), document.createTextNode(tx === 1 ? 'trade in 1 h' : 'trades in 1 h')]);
     row.appendChild(bs);
     if (!compact) {
       if (tx > 0) row.appendChild(el('span', { class: 'bs', title: Math.round(c.buys_h1 / tx * 100) + '% buys' }, [el('i', { style: 'width:' + Math.round(c.buys_h1 / tx * 100) + '%' })]));
-      row.appendChild(el('span', { class: 'stat' }, [el('b', { text: F.usdc(c.vol_h1) }), document.createTextNode('vol 1h')]));
-      if (c.traders_h1 !== null && c.traders_h1 !== undefined) row.appendChild(el('span', { class: 'stat opt' }, [el('b', { text: F.int(c.traders_h1) }), document.createTextNode('traders')]));
-      row.appendChild(el('span', { class: 'stat opt' }, [el('b', { text: F.usdc(c.liquidity) }), document.createTextNode('liq')]));
+      row.appendChild(el('span', { class: 'stat' }, [el('b', { text: F.usdc(c.vol_h1) }), document.createTextNode('traded in 1 h')]));
+      if (c.traders_h1 !== null && c.traders_h1 !== undefined) row.appendChild(el('span', { class: 'stat opt' }, [el('b', { text: F.int(c.traders_h1) }), document.createTextNode(c.traders_h1 === 1 ? 'trader' : 'traders')]));
+      row.appendChild(el('span', { class: 'stat opt' }, [el('b', { text: F.usdc(c.liquidity) }), document.createTextNode('in the pool')]));
     }
     li.appendChild(row);
     return li;
@@ -1110,7 +1128,8 @@
   function tickAges(root) {
     $$('[data-age]', root).forEach(function (n) {
       var t = +n.getAttribute('data-age');
-      n.textContent = ageShort(t) + (n.textContent.indexOf('since graduating') > -1 ? ' since graduating' : '');
+      var suf = n.getAttribute('data-age-suffix');
+      n.textContent = ageShort(t) + (suf !== null ? suf : (n.textContent.indexOf('since graduating') > -1 ? ' since graduating' : ''));
     });
   }
 
@@ -1365,9 +1384,9 @@
     list.textContent = '';
     t.posts.forEach(function (p, i) {
       var src = t.sources[i] || {};
-      var count = el('span', { class: 'count' }, [(i + 1) + '/' + n + ' \u00b7 ' + Array.from(p).length + ' chars']);
+      var count = el('span', { class: 'count' }, ['Post ' + (i + 1) + ' of ' + n + ', ' + Array.from(p).length + ' characters']);
       if (src.id && src.id !== 'source') {
-        count.appendChild(document.createTextNode(' \u00b7 '));
+        count.appendChild(document.createTextNode(', '));
         count.appendChild(el('a', { href: url(src.page), text: 'source' }));
       }
       list.appendChild(el('li', { class: 'thread-post' }, [p, count]));
@@ -1768,7 +1787,7 @@
     function tokenLink(t) {
       return el('a', { class: 'fate-tok', href: url('/token/' + t.address) }, [
         avatarEl(t, 32),
-        el('span', { class: 't' }, [el('b', { text: t.name }), el('span', { text: (t.symbol ? t.symbol + ' \u00b7 ' : '') + t.lp })]),
+        el('span', { class: 't' }, [el('b', { text: t.name }), el('span', { text: (t.symbol ? t.symbol + ', ' : '') + t.lp })]),
         el('span', { class: 'fate-life', text: lifeShort(t) })
       ]);
     }
@@ -1783,7 +1802,7 @@
       var x = el('button', { class: 'icon-btn pop-x', type: 'button', 'aria-label': 'Close', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' });
       x.addEventListener('click', closePop);
       pop.appendChild(x);
-      pop.appendChild(el('div', { class: 'pop-head' }, [avatarEl(t, 44), el('div', null, [el('b', { text: t.name }), el('span', { class: 'muted small', text: (t.symbol ? t.symbol + ' \u00b7 ' : '') + t.lp })])]));
+      pop.appendChild(el('div', { class: 'pop-head' }, [avatarEl(t, 44), el('div', null, [el('b', { text: t.name }), el('span', { class: 'muted small', text: (t.symbol ? t.symbol + ', ' : '') + t.lp })])]));
       pop.appendChild(el('span', { class: 'chip ' + (t.alive ? 'chip-alive' : 'chip-dead'), text: data.labels[b.getAttribute('data-g')] }));
       pop.appendChild(el('p', { text: lifeText(t) + '.' }));
       pop.appendChild(el('p', { class: 'tiny muted', text: 'Launched ' + F.dateTime(t.created) + (t.grad ? '. Graduated from its bonding curve.' : '.') }));
@@ -2361,7 +2380,7 @@
     function marketRows() {
       var kv = $('#token-market'); kv.textContent = '';
       [['Price', t.price !== null ? W.price(t.price) : null], ['FDV', t.fdv !== null ? W.usd(t.fdv) : null], ['Market cap', t.market_cap !== null && t.market_cap !== undefined ? W.usd(t.market_cap) : null],
-        ['Price from', t.price_source === 'last trade' ? 'its last trade' : t.price_source === 'migrated' && t.chart_pool_dex ? 'the pool it graduated into (' + t.chart_pool_dex.replace(/-/g, ' ') + ')' : (t.price_source === 'pool' && t.chart_pool_dex ? 'its busiest pool (' + t.chart_pool_dex.replace(/-/g, ' ') + ')' : null)],
+        ['Price from', t.price_source === 'last trade' ? 'its last trade' : t.price_source === 'migrated' && t.chart_pool_dex ? 'the pool it graduated into (' + dexName(t.chart_pool_dex) + ')' : (t.price_source === 'pool' && t.chart_pool_dex ? 'its busiest pool (' + dexName(t.chart_pool_dex) + ')' : null)],
         ['Pool it graduated into', t.migration ? W.usd(t.migration.reserve) + ' of liquidity now' + (t.migration.drop !== null && t.migration.drop < -0.5 ? ', price ' + F.pct(-t.migration.drop, 2) + ' below the bonding curve' : '') : null],
         ['Liquidity across pools', t.liquidity !== null ? W.usd(t.liquidity) : null], ['24 h volume', t.vol24 !== null ? W.usd(t.vol24) : null],
         ['Holders', t.holders !== null ? F.int(t.holders) : 'not published by Coingecko yet'], ['Launched', t.created ? F.dateTime(t.created) : null],
@@ -2378,7 +2397,7 @@
     t.flags.forEach(function (f) {
       flags.appendChild(el('li', { class: 'flag-row' }, [el('span', { class: 'flag-ic ' + (f.ok ? 'ok' : 'warn'), html: f.ok ? ICONS.check : ICONS.alert }), el('span', { class: 'grow', text: f.label }), el('span', { class: 'chip ' + (f.ok ? 'chip-plain' : 'chip-warn'), text: f.value })]));
     });
-    if (t.gt_score !== null) flags.appendChild(el('li', { class: 'tiny muted', style: 'padding-top:8px', text: 'GeckoTerminal score ' + Math.round(t.gt_score) + ' of 100.' }));
+    if (t.gt_score !== null) flags.appendChild(el('li', { class: 'tiny muted', style: 'padding-top:8px', text: 'GeckoTerminal score: ' + Math.round(t.gt_score) + ' of 100. Coingecko\'s own check of this token\'s pools, trading, age, holders and details; higher is better.' }));
     renderRisk(t.risk);
     loadCreator(t.address);
 
@@ -2390,9 +2409,9 @@
       curMode = mode;
       var mc = mode === 'mc' && canMc;
       var pts = t.chart.map(function (c) { return [c[0], mc ? c[1] * t.supply : (t.price >= 1 ? c[1] : c[1] * 1e6), c[3] ? 1 : 0]; });
-      title.textContent = mc ? 'FDV since launch' : 'Price since launch';
-      sub.textContent = (mc ? 'Fully diluted value: closing price per candle times every token that exists, in USD.' : (t.price >= 1 ? 'Closing price per candle, in USD.' : 'Price of one million tokens per candle, in USD.'))
-        + (t.chart_frame ? ' ' + t.chart_frame.charAt(0).toUpperCase() + t.chart_frame.slice(1) + (t.migration ? '.' : (t.chart_pool_dex ? ' from its busiest pool (' + t.chart_pool_dex.replace(/-/g, ' ') + ').' : '.')) : '');
+      title.textContent = mc ? 'Value since launch (FDV)' : 'Price since launch';
+      sub.textContent = (mc ? 'The price times every token that exists, in dollars.' : (t.price >= 1 ? 'The price of one token, in dollars.' : 'The price of one million tokens, in dollars.'))
+        + (t.chart_frame ? ' ' + frameWords(t.chart_frame) + (t.migration ? '.' : (t.chart_pool_dex ? ', from the pool where it trades most (' + dexName(t.chart_pool_dex) + ').' : '.')) : '');
       lineChart(pc, pts, { label: mc ? 'FDV' : (t.price >= 1 ? 'Price' : 'Price per 1M tokens'), format: function (v, axis) { return axis ? W.axis(v) : W.usd(v); }, area: true, zero: true, autoTime: true, color: t.alive ? 'var(--alive)' : 'var(--dead)',
         empty: t.chart.length === 1 ? 'One trade so far, at ' + W.price(t.chart[0][1]) + '. The line starts with the second trade; this chart refreshes every 30 seconds.' : (t.chart_pool ? 'No trades in its pools yet. This chart refreshes every 30 seconds.' : 'Coingecko lists no pool for this token.') });
     }
@@ -2435,7 +2454,7 @@
     t.pools.forEach(function (p) {
       var tr = el('tr');
       tr.appendChild(el('td', { class: 'left', text: p.name }));
-      tr.appendChild(el('td', { class: 'left', text: p.dex }));
+      tr.appendChild(el('td', { class: 'left', text: dexName(p.dex) }));
       tr.appendChild(el('td', { text: p.created ? F.dateTime(p.created) : 'not listed' }));
       tr.appendChild(el('td', { text: W.usd(p.reserve) }));
       tr.appendChild(el('td', { text: W.usd(p.vol24) }));
@@ -3281,7 +3300,9 @@
       try { pages[page](); } catch (e) { if (window.console) console.error(e); }
     }
     // Keep the census moving on hosts without a scheduler. The server runs at most one small step per 15 minutes.
-    setTimeout(function () { api('/api/tick', { silent: true, timeout: 120000 }).catch(function () {}); }, 4000);
+    // Where a scheduler runs the collector (the page says so), there is nothing to start, so no request is sent.
+    var sched = document.querySelector('meta[name="am-scheduler"]');
+    if (!sched) setTimeout(function () { api('/api/tick', { silent: true, timeout: 120000 }).catch(function () {}); }, 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

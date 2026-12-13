@@ -8,6 +8,17 @@ It shares no code with the app, so a pass means the site's numbers and transacti
 Standard library only. Exit code 1 if any check fails.
 """
 import argparse, base64, calendar, json, os, random, sys, time, urllib.error, urllib.request
+import ssl
+
+# Certificates: the system's, plus certifi's when it is installed. Some older Pythons (3.9 with OpenSSL 1.1.1 on
+# Windows) cannot verify the newer certificate chain the Solana devnet RPC moved to in December 2026; certifi's
+# bundle can. Verification is never turned off.
+CTX = ssl.create_default_context()
+try:
+    import certifi
+    CTX.load_verify_locations(certifi.where())
+except Exception:
+    pass
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--base', default='https://aftermint-production.up.railway.app')
@@ -58,12 +69,15 @@ def http(url, body=None, headers=None, timeout=60):
     # certificate chain: retry a network error a few times (certificates are still fully verified, never skipped).
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout, context=CTX) as r:
                 return r.status, dict(r.headers), r.read()
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers), e.read()
-        except urllib.error.URLError:
+        except urllib.error.URLError as e:
             if attempt == 4:
+                if isinstance(getattr(e, 'reason', None), ssl.SSLCertVerificationError):
+                    raise RuntimeError('this Python cannot verify the certificate of %s. Fix: pip install certifi, '
+                                       'or run the script with Python 3.10 or newer' % url.split('/')[2])
                 raise
             time.sleep(1 + attempt)
 

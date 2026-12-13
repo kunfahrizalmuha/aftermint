@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-Coingecko_Pro_API-8DC63F?style=flat-square" alt="Data: Coingecko Pro API">
   <img src="https://img.shields.io/badge/Track-Analytics%2C_Data_%26_Media-2F6FDE?style=flat-square" alt="Track: Analytics, Data and Media">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-2.5.3-535861?style=flat-square" alt="Version 2.5.3">
+  <img src="https://img.shields.io/badge/version-2.5.4-535861?style=flat-square" alt="Version 2.5.4">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-535861?style=flat-square" alt="License: MIT"></a>
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-0a924b?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-39_findings_fixed-0a924b?style=flat-square" alt="Security review: 39 findings fixed"></a>
@@ -30,13 +30,13 @@
 
 | | |
 | --- | --- |
-| **Try it** | [Live site](https://aftermint-production.up.railway.app) · [How it works, in plain words](https://aftermint-production.up.railway.app/how-it-works) · [Check a token](https://aftermint-production.up.railway.app/token/13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump) · [Telegram bot](https://t.me/aftermintbot) · [Reclaim Blink](https://aftermint-production.up.railway.app/blink) |
+| **Try it** | [Live site](https://aftermint-production.up.railway.app), [How it works, in plain words](https://aftermint-production.up.railway.app/how-it-works), [Check a token](https://aftermint-production.up.railway.app/token/13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump), [Telegram bot](https://t.me/aftermintbot), [Reclaim Blink](https://aftermint-production.up.railway.app/blink) |
 | **Census** | Every token from 16 Solana launchpads, each checked again three days after launch: over 375,000 by December 13, 2026, growing by about 40,000 a day. In the first four days (December 1 to 4, 139,591 launches, the figure in the banner), half stopped trading within 2.2 minutes and 2.0% still had real liquidity. |
 | **Analytics** | 40 pages in five groups: launches, market, onchain, money, research. Every number live. |
 | **Data** | 25 datasets with their Coingecko endpoints, a free JSON API with an OpenAPI spec, a CSV per launch day, an MCP server with 52 tools. |
 | **Media** | X threads that are new on every refresh, a 60 second video recap, share images, 11 live embeds, and [@aftermintbot](https://t.me/aftermintbot): the whole site in Telegram, in groups and inline. |
 | **Solana** | Wallet connect, a Reclaim transaction that closes empty token accounts and returns the rent, Solana Actions and Blinks. Sent and confirmed end to end on Solana devnet, through the Blink and through the web page. |
-| **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. |
+| **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step; one Docker container on Railway runs the site, the collector and the bot. Six diagrams you can zoom and drag, from the whole system down to one Reclaim transaction: [ARCHITECTURE.md](ARCHITECTURE.md). |
 | **Proof** | [AUDIT.md](AUDIT.md): every claim with its evidence and the command to check it again. An independent script cross-checks the live site against Coingecko and Solana (19 of 19), seven Reclaim transactions are confirmed on Solana devnet, and three rounds of review (code, a black-box test of the live site, a mainnet report) found 39 issues, all fixed. The test scripts are in [tests/](tests/). |
 | **Code** | https://github.com/kunfahrizalmuha/aftermint |
 
@@ -83,25 +83,26 @@ To run it on your own machine instead, see [Run it on your machine](#run-it-on-y
    - [Analytics, Data and Media as the site's shape, and the thread studio](#analytics-data-and-media-as-the-sites-shape-and-the-thread-studio)
    - [Why it moved, risk read, creators, Blinks, the Telegram bot and search](#why-it-moved-risk-read-creators-blinks-the-telegram-bot-and-search)
 8. [What is in it](#what-is-in-it)
-9. [How Coingecko API is used](#how-coingecko-api-is-used)
-10. [How Solana is used](#how-solana-is-used)
-11. [API and MCP server](#api-and-mcp-server)
-12. [Method in short](#method-in-short)
-13. [Run it on your machine](#run-it-on-your-machine)
-14. [Verify it yourself](#verify-it-yourself)
-15. [Setup](#setup)
+9. [How it is built](#how-it-is-built)
+10. [How Coingecko API is used](#how-coingecko-api-is-used)
+11. [How Solana is used](#how-solana-is-used)
+12. [API and MCP server](#api-and-mcp-server)
+13. [Method in short](#method-in-short)
+14. [Run it on your machine](#run-it-on-your-machine)
+15. [Verify it yourself](#verify-it-yourself)
+16. [Setup](#setup)
     - [Host it free on one small server](#host-it-free-on-one-small-server)
-16. [Brand](#brand)
-17. [Project layout](#project-layout)
-18. [Versions](#versions)
-19. [Notes](#notes)
-20. [License](#license)
+17. [Brand](#brand)
+18. [Project layout](#project-layout)
+19. [Versions](#versions)
+20. [Notes](#notes)
+21. [License](#license)
 
 ## What it is
 
 Aftermint is a census of every token launched on 16 Solana launchpads. Each launch is measured once it is three days old: did it ever trade again, when was its last trade, did it graduate, does it still have real liquidity. On top of that census sit a live launch board with a reality check on every card, a daily note that exists for today too, and the Solana market around the launches: sector rotation, a Solana Season Index, SOL against the market, a trending study, new listings, DEX share, a wash trading volume check, stablecoins and liquid staking on Solana, holder concentration, where SOL trades, perps and funding, supply overhang, NFTs, the public companies that hold SOL, and a 60 second daily recap you can download as a video. Every token and NFT collection has its own page. To read, watch and share: a weekly report written from the data (email HTML, Markdown, RSS), data stories, a market heatmap and eleven live embeds. To research: a screener, a compare tool, risk and beta to SOL, road to all-time high, holder growth and a watchlist. A homepage ties it together with a live number from every page. Token and wallet checks, a Reclaim transaction that closes empty token accounts (also a Solana Action and Blink), a free API, an MCP server with 52 tools, and an Ask bubble that answers from the data. The site is organized in three parts, after the track: **Analytics** (what is happening, measured), **Data** (every dataset, its Coingecko source and freshness, free to take away) and **Media** (X threads that are new on every refresh, a daily video, share cards and embeds).
 
-Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.3, December 13, 2026 (see [Versions](#versions)).
+Built for the Superteam Earn Long Tail hackathon, track "Analytics, Data & Media with Coingecko Data". Version 2.5.4, December 14, 2026 (see [Versions](#versions)).
 
 ## In plain words
 
@@ -273,6 +274,51 @@ And **every short form on the site is explained**: "24 h", "2.4 min", "$1.2M", "
 - **Docs** (`/docs`): API reference with curl, JavaScript and Python examples, MCP setup, embeds.
 
 Every page has a loading state (skeletons, step lists, a progress bar), works from 320 px phones up, supports light and dark themes, and ships SEO metadata, a sitemap, `llms.txt` and Dataset structured data.
+
+## How it is built
+
+One container on Railway runs the website and API, the Telegram bot and the census collector, all on one 500 MB volume. GitHub draws the diagram below from text: hover it and use its buttons to zoom in and drag it around. Five more diagrams (one request from the internet to an answer, the census every 15 minutes, checking a coin, Reclaim step by step, the deploy) and a map of the code are in **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+
+```mermaid
+flowchart TB
+  subgraph people["People and apps"]
+    direction LR
+    browser["Web browser<br/>pages, Ask bubble, embeds"]
+    wallet["Solana wallet<br/>Phantom, Solflare, Backpack"]
+    tg["Telegram<br/>@aftermintbot"]
+    agent["AI agents and developers<br/>JSON API, CSV, MCP"]
+    blinkapp["Blink apps<br/>Solana Actions"]
+  end
+
+  subgraph railway["One container on Railway"]
+    direction LR
+    web["Website and API<br/>Apache + PHP 8.3"]
+    collector["Census collector<br/>every 15 minutes"]
+    bot["Telegram bot loop<br/>answers chats, alerts every 5 minutes, daily digest"]
+  end
+
+  subgraph disk["Volume, 500 MB"]
+    direction LR
+    db[("SQLite database<br/>census, early read, snapshots")]
+    cache[("File cache<br/>recent Coingecko answers")]
+  end
+
+  subgraph outside["Outside services"]
+    direction LR
+    cg["Coingecko Pro API<br/>over 30 endpoints"]
+    rpc["Solana network<br/>public RPC, with a fallback"]
+    tgapi["Telegram Bot API"]
+  end
+
+  browser & agent & blinkapp --> web
+  browser -- "asks the wallet to sign" --> wallet
+  wallet -- "sends the signed Reclaim" --> rpc
+  tg <--> tgapi
+  bot <-- "long polling" --> tgapi
+  web & collector & bot --> disk
+  web & collector & bot --> cg
+  web --> rpc
+```
 
 ## How Coingecko API is used
 
@@ -467,6 +513,8 @@ The brand kit is at `/brand`: the mark on light and dark, a construction drawing
 ## Project layout
 
 ```
+ARCHITECTURE.md      six diagrams of how it is built, and a map of the code
+AUDIT.md             every claim, its evidence and the command to check it again; the security review
 index.php            front controller
 app/                 PHP classes and views: Census, Early, Stats, Trenches, Sectors, Season, Supply, Pools, Nfts, Treasury, Recap, Research, Explore (RWA, chains, narratives, mood, reports, glossary), Statements (true sentences and X threads), Tools, Mcp, Agent, CoinGecko client, ...
 assets/              CSS, plain JavaScript (hand-built SVG charts, the canvas video recap), self-hosted fonts, images
@@ -488,6 +536,7 @@ No framework, no build step, no client-side dependencies.
 
 ## Versions
 
+- **2.5.4** (December 14, 2026): how it is built, as diagrams, and fewer words only crypto people know. [ARCHITECTURE.md](ARCHITECTURE.md) draws the whole system, one request, the census, a coin check, Reclaim and the deploy as six diagrams GitHub can zoom and drag, with a map of the code; the first one is also under [How it is built](#how-it-is-built). The homepage cards, the live board cards ("9% lasted a day", "2 trades in 1 h", "market cap", "0.7% to graduation" instead of "day-1 odds", "tx 1h", "MC" and "curve") and the token page (the chart, the security flags and the pools each say what they mean, and trading sites show their names) are in plain words. Pages no longer call the census step from the browser where the server already runs it on a timer.
 - **2.5.3** (December 13, 2026): clearer for people new to crypto, and easier on a phone. "In plain words" now comes right under every page title, before the technical introduction. The phone menu starts with five tasks and folds the 40 report pages into groups; the footer shows the eight most used pages and folds the rest. Every control is at least 44 px on phones and no text is under 13 px (measured on every page: controls under 44 px went from 13,044 to 706, nearly all of them links drawn inside charts; small text from 4,695 to 195, nearly all chart labels). The homepage search has a visible label and an example, the header buttons have words, the jargon on the live, survival and day pages and in 18 page introductions is rewritten (each term explained where it appears, and no introduction repeating the plain-words box), token ages read "3.9 years" everywhere, and the design brain's scanner passes (no ellipsis, dash or arrow characters, no blur, green only for what still trades).
 - **2.5.2** (December 13, 2026): Reclaim fixed on mainnet. Wallets answered "Unexpected error" because a full transaction left no room for the safety checks a wallet adds on mainnet; transactions now close up to 12 accounts and stay under 800 bytes, set their own network fee, use a second public RPC when the first is busy, and every wallet error is explained in plain words. Over a lookup limit, every page now says "wait a minute" instead of a false "not found". Early reads are kept six days instead of ten, so the census keeps running through judging on the 0.5 GB volume. For judges: a "Try it in 2 minutes" section, a fresh-install setup that takes 5.5 minutes instead of 12 (one early read instead of two, a second try for pages refused by Coingecko's per-minute limit), a clear message when the key is still the example value, and token ages in plain units ("3.9 years" instead of "1437 days 13 h"). Details in [AUDIT.md](AUDIT.md#third-round-december-13-2026-reclaim-on-mainnet).
 - **2.5.1** (December 10, 2026): second security round. Rate limits now count the real visitor behind Railway's proxy (they could be passed before), a daily Coingecko budget per visitor, limits per Telegram user and per Solana RPC call, the Ask link filter closed against backslash links, PHP 8 errors caught everywhere, indexed search, an MIT license and an animated banner. Details in [AUDIT.md](AUDIT.md#second-round-december-9-2026).

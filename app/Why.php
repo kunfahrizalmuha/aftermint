@@ -125,7 +125,8 @@ class Why
                 $s = $sec['sectors'][$row['sector']];
                 if ($s['ret24'] !== null) {
                     if ($s['ret24'] * $ch > 0 && abs($s['ret24']) >= 0.04) {
-                        $reasons[] = array('kind' => 'sector', 'w' => 2, 'short' => $s['name'] . ' moved too',
+                        // "Other moved too" reads as a typo, so the catch-all group is named by what it is.
+                        $reasons[] = array('kind' => 'sector', 'w' => 2, 'short' => $s['name'] === 'Other' ? 'similar coins moved too' : 'the ' . $s['name'] . ' sector moved too',
                             'text' => 'Its sector moved with it: ' . $s['name'] . ' was ' . self::pct($s['ret24']) . ' over 24 hours.');
                     } else {
                         $reasons[] = array('kind' => 'sector', 'w' => 2, 'short' => 'against its sector',

@@ -197,7 +197,7 @@ class Display
     public static function atRisk($series, $checkpoints, $maxCols = 7)
     {
         $cps = array_slice($checkpoints, 0, $maxCols);
-        $h = '<table><caption>Tokens still trading (number at risk)</caption><thead><tr><th scope="col"><span class="sr-only">Series</span></th>';
+        $h = '<table><caption>How many tokens were still trading at each moment</caption><thead><tr><th scope="col"><span class="sr-only">Series</span></th>';
         foreach ($cps as $c) {
             $h .= '<th scope="col">' . e($c[1]) . '</th>';
         }

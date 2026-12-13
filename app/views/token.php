@@ -31,8 +31,8 @@
       <figure class="figure">
         <div class="figure-head figure-head-row">
           <div>
-            <div class="figure-title"><?= Display::hi('line', 'green') ?><span id="chart-title">FDV since launch</span></div>
-            <div class="figure-sub" id="chart-sub">Fully diluted value: closing price per candle times every token that exists, in USD.</div>
+            <div class="figure-title"><?= Display::hi('line', 'green') ?><span id="chart-title">Value since launch (FDV)</span></div>
+            <div class="figure-sub" id="chart-sub">The price times every token that exists, in dollars.</div>
           </div>
           <div class="seg seg-sm" role="group" aria-label="Chart shows" id="chart-mode">
             <button type="button" data-chart-mode="mc" aria-pressed="true">FDV</button>
@@ -55,6 +55,7 @@
       </figure>
       <div>
         <h2 class="h-row"><?= Display::hi('shield', 'purple') ?>Security flags</h2>
+        <p class="small muted">What the token itself allows. A tick is good news: no one can print more tokens or freeze yours. A warning sign is worth a look before you buy.</p>
         <ul class="list-plain" id="token-flags"></ul>
       </div>
     </div>
@@ -77,6 +78,7 @@
 
     <section style="margin-top:40px" aria-labelledby="pools-h">
       <h2 id="pools-h" class="h-row"><?= Display::hi('layers', 'gray') ?>Pools</h2>
+      <p class="small muted">Where this token is bought and sold. Each pool pairs it with another coin, usually SOL or USDC, on one trading site (a DEX). Liquidity is the money in the pool: the more there is, the easier it is to sell.</p>
       <div class="table-wrap"><table class="table">
         <thead><tr><th class="left" scope="col">Pool</th><th class="left" scope="col">DEX</th><th scope="col">Created</th><th scope="col">Liquidity</th><th scope="col">24 h volume</th><th scope="col">Chart</th></tr></thead>
         <tbody id="token-pools"></tbody>

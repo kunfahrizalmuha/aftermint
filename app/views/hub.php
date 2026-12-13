@@ -73,56 +73,56 @@ try {
 }
 $groups = array(
     array('Launches', 'Every token from launchpad to death or graduation', array(
-        array('/survival', 'pulse', 'green', 'Survival board', 'Half-life, survival curves and graduation for every launchpad, any day.', $wk ? 'Half-life ' . fmt_hl($wk['all']) . ', last 7 days' : null),
-        array('/live', 'fire', 'orange', 'Live board', 'New, close to graduating, just graduated, with census odds on each card.', $perHour ? fmt_int(round($perHour)) . ' launches an hour today' : null),
-        array('/launchpads', 'trophy', 'purple', 'Launchpads', 'League table and one page per launchpad, with real liquidity at day 3, 7 and 30.', $liq ? fmt_pct($liq['day3']) . ' had real liquidity at day 3' : null),
-        array('/themes', 'tag', 'blue', 'Launch themes', 'Which memecoin name themes live longest, from the census.', 'Every theme, every launchpad'),
+        array('/survival', 'pulse', 'green', 'Survival board', 'How long new coins keep trading, for every launchpad and any day.', $wk ? 'Half stop within ' . fmt_hl($wk['all']) . ', last 7 days' : null),
+        array('/live', 'fire', 'orange', 'Live board', 'Coins launching right now, with the odds that a coin like each one lasts.', $perHour ? fmt_int(round($perHour)) . ' launches an hour today' : null),
+        array('/launchpads', 'trophy', 'purple', 'Launchpads', 'The sites where new coins are made, ranked by how long their coins last.', $liq ? fmt_pct($liq['day3']) . ' still had real money in them at day 3' : null),
+        array('/themes', 'tag', 'blue', 'Launch themes', 'Do dog, cat or AI coins last longer? Every name theme, measured.', 'Every theme, every launchpad'),
         array('/token', 'search', 'blue', 'Token check', 'Is it still trading, how old is it, what are its odds of lasting a day?', 'Live holders and trades'),
         array('/wallet', 'users', 'green', 'Wallet check', 'How many of your picks are dead, and what they cost you.', 'Connect a wallet or paste one'),
-        array('/reclaim', 'wallet', 'orange', 'Reclaim SOL', 'Close empty token accounts in one signed transaction. Also a Blink.', 'About 0.002 SOL per account'),
-        array('/survivors', 'users', 'purple', 'Survivor holders', 'Wallets that keep turning up among the holders of the tokens that lasted.', 'Pools and programs removed'),
+        array('/reclaim', 'wallet', 'orange', 'Reclaim SOL', 'Get back the SOL locked in your empty token accounts. Your wallet signs, we never hold a key.', 'About 0.002 SOL per account'),
+        array('/survivors', 'users', 'purple', 'Survivor holders', 'Wallets that keep turning up among the holders of the coins that lasted.', 'Exchange and program wallets left out'),
     )),
     array('Today', 'What moved and what changed, with the reasons', array(
-        array('/changes', 'calendar', 'green', 'What changed today', 'Every dataset against yesterday, by fixed rules.', $hubChg ? $hubChg['title'] : null),
-        array('/why', 'bulb', 'orange', 'Why it moved', 'The biggest Solana moves with the reasons the data shows.', $hubWhy ? '$' . $hubWhy['symbol'] . ' ' . fmt_chg($hubWhy['ch24']) . ': ' . $hubWhy['summary_lc'] : null),
-        array('/today', 'pulse', 'blue', 'What moved SOL today', 'SOL\'s day split into the market\'s part and its own.', $y('today_v1') ? 'SOL ' . fmt_chg($y('today_v1')['sol'], 1) . ', own move ' . fmt_chg($y('today_v1')['own'], 1) : null),
-        array('/mood', 'pulse', 'orange', 'Market mood', 'A 0 to 100 reading of the Solana market from five inputs you can check.', $moodNow ? 'Reads ' . $moodNow['score'] . ': ' . strtolower($moodNow['label']) : null),
-        array('/season', 'fire', 'purple', 'Season index', 'How many of the top 50 Solana tokens beat SOL.', $s30 ? 'Index ' . $s30['index'] . ': ' . strtolower($s30['label']) : null),
+        array('/changes', 'calendar', 'green', 'What changed today', 'What is different from yesterday, on every page of the site.', $hubChg ? $hubChg['title'] : null),
+        array('/why', 'bulb', 'orange', 'Why it moved', 'The biggest Solana moves today, and the reasons the numbers show.', $hubWhy ? '$' . $hubWhy['symbol'] . ' ' . fmt_chg($hubWhy['ch24']) . ': ' . $hubWhy['summary_lc'] : null),
+        array('/today', 'pulse', 'blue', 'What moved SOL today', 'How much of SOL\'s move today came from the whole market, and how much from SOL itself.', $y('today_v1') ? 'SOL ' . fmt_chg($y('today_v1')['sol'], 1) . ', of which SOL alone ' . fmt_chg($y('today_v1')['own'], 1) : null),
+        array('/mood', 'pulse', 'orange', 'Market mood', 'One score from 0 (fear) to 100 (greed) for the Solana market, from five numbers you can check.', $moodNow ? 'Today: ' . $moodNow['score'] . ', ' . strtolower($moodNow['label']) : null),
+        array('/season', 'fire', 'purple', 'Season index', 'Are other Solana coins doing better than SOL itself? Counted over the largest ones.', $s30 ? $s30['beat'] . ' of ' . $s30['n'] . ' beat SOL in 30 days: ' . strtolower($s30['label']) : null),
     )),
     array('Market', 'The Solana market around the launches', array(
-        array('/sectors', 'layers', 'blue', 'Sector rotation', 'AI, DePIN, payments, RWA, memes: who is taking share, week on week.', $secHead),
-        array('/narratives', 'grid', 'purple', 'Narratives map', 'Every crypto narrative: where the money is and what moved today.', $y('narratives_v2') ? $y('narratives_v2')['up'] . ' of ' . $y('narratives_v2')['count'] . ' up today' : null),
-        array('/chains', 'bars', 'green', 'Solana vs other chains', 'DEX volume, trades and new pools on six chains, and base chain coins.', $chainSol ? 'Solana carries ' . fmt_pct($chainSol['share']) . ' of DEX volume' : null),
-        array('/dominance', 'line', 'blue', 'SOL vs the market', 'SOL dominance, and SOL priced in BTC and ETH over a year.', $x('dominance') ? 'SOL is ' . number_format($x('dominance')['dom']['sol'], 2) . '% of crypto' : null),
+        array('/sectors', 'layers', 'blue', 'Sector rotation', 'AI, payments, memes and more: which group of coins is growing, week on week.', $secHead),
+        array('/narratives', 'grid', 'purple', 'Narratives map', 'Every crypto theme Coingecko tracks: where the money is and what moved today.', $y('narratives_v2') ? $y('narratives_v2')['up'] . ' of ' . $y('narratives_v2')['count'] . ' up today' : null),
+        array('/chains', 'bars', 'green', 'Solana vs other chains', 'How trading on Solana compares with five other blockchains.', $chainSol ? 'Solana has ' . fmt_pct($chainSol['share']) . ' of the trading' : null),
+        array('/dominance', 'line', 'blue', 'SOL vs the market', 'SOL\'s share of all crypto, and SOL against bitcoin and ether over a year.', $x('dominance') ? 'SOL is ' . number_format($x('dominance')['dom']['sol'], 2) . '% of crypto' : null),
         array('/trending', 'fire', 'orange', 'Trending, then what?', 'What happens to a coin after it trends on Coingecko.', $x('trending') ? fmt_int($x('trending')['tracked']) . ' trending coins followed' : null),
-        array('/listings', 'rocket', 'purple', 'New listings', 'Fresh Coingecko listings on Solana and how they did since.', $x('listings') ? (isset($x('listings')['chains']['solana']) ? $x('listings')['chains']['solana'] : 0) . ' of the last ' . $x('listings')['total'] . ' listings are Solana' : null),
+        array('/listings', 'rocket', 'purple', 'New listings', 'Coins just added to Coingecko, and how they did since.', $x('listings') ? (isset($x('listings')['chains']['solana']) ? $x('listings')['chains']['solana'] : 0) . ' of the last ' . $x('listings')['total'] . ' listings are Solana' : null),
     )),
     array('Onchain', 'Read from Solana itself', array(
-        array('/dexes', 'bars', 'blue', 'DEX share', 'Which DEXes carry the volume and the liquidity.', $topDex ? $topDex['name'] . ' carries ' . fmt_pct($topDex['vol_share']) : null),
-        array('/volume', 'shield', 'orange', 'Volume check', 'Wash trading signals for the 200 busiest pools.', $washShare !== null ? fmt_pct($washShare) . ' of token volume looks washed' : null),
+        array('/dexes', 'bars', 'blue', 'DEX share', 'Which trading sites on Solana (DEXes) get the most trading.', $topDex ? $topDex['name'] . ' has ' . fmt_pct($topDex['vol_share']) : null),
+        array('/volume', 'shield', 'orange', 'Volume check', 'How much trading is fake: the same wallets buying and selling to themselves, in the 200 busiest pools.', $washShare !== null ? fmt_pct($washShare) . ' of token trading looks fake' : null),
         array('/stablecoins', 'coin', 'green', 'Stablecoins', 'The dollars living on Solana, read from each mint.', $x('stables') ? fmt_usd($x('stables')['total']) . ' on Solana' : null),
         array('/rwa', 'coin', 'orange', 'Real-world assets', 'Tokenized stocks, treasury funds, gold and credit living on Solana.', $y('rwa_v3') ? fmt_usd($y('rwa_v3')['total']) . ' on Solana' : null),
-        array('/staking', 'layers', 'purple', 'Liquid staking', 'jitoSOL, bnSOL, mSOL: SOL held, share and implied yield.', $x('staking') ? round($x('staking')['total_sol'] / 1e6, 1) . 'M SOL in liquid staking' : null),
+        array('/staking', 'layers', 'purple', 'Liquid staking', 'SOL that earns a reward while staying tradable (jitoSOL, mSOL and others), and what it pays.', $x('staking') ? round($x('staking')['total_sol'] / 1e6, 1) . 'M SOL in liquid staking' : null),
         array('/holders', 'users', 'blue', 'Holder concentration', 'How much of each big token the top 10 wallets hold.', $x('holders') ? 'Median top 10 holds ' . fmt_pct_whole($x('holders')['median_top10']) : null),
     )),
     array('Money', 'Treasuries, leverage, liquidity and supply', array(
-        array('/treasuries', 'shield', 'green', 'Treasury companies', 'Who holds SOL, at what cost, and who is under water.', $treasury ? $treasury['under'] . ' of ' . $treasury['known'] . ' under water' : null),
-        array('/treasury-league', 'trophy', 'orange', 'Treasury league', 'SOL, bitcoin and ether treasury companies side by side.', $tlSol ? fmt_usd($tlSol['value']) . ' of SOL held by ' . $tlSol['companies'] . ' companies' : null),
-        array('/perps', 'pulse', 'orange', 'Perps and funding', 'Open interest and funding on SOL and Solana tokens.', $x('perps') ? fmt_usd($x('perps')['total_oi']) . ' open interest' : null),
-        array('/supply', 'coin', 'purple', 'Supply overhang', 'Market cap against fully diluted value: what is still to come.', $supply ? fmt_usd($supply['locked']) . ' not circulating yet' : null),
-        array('/sol-markets', 'bars', 'green', 'Where SOL trades', 'Exchange volume, 2% order book depth and DEX flow.', $x('solmarkets') ? fmt_usd($x('solmarkets')['depth']) . ' within 2% of the price' : null),
-        array('/nfts', 'grid', 'purple', 'NFT pulse', 'Top Solana collections, floors in SOL and dollars.', $nfts ? 'Top 100 worth ' . fmt_usd($nfts['sum']['mcap']) : null),
+        array('/treasuries', 'shield', 'green', 'Treasury companies', 'Public companies that bought SOL, what they paid, and who is at a loss.', $treasury ? $treasury['under'] . ' of ' . $treasury['known'] . ' at a loss' : null),
+        array('/treasury-league', 'trophy', 'orange', 'Treasury league', 'Companies holding SOL, bitcoin or ether, side by side.', $tlSol ? fmt_usd($tlSol['value']) . ' of SOL held by ' . $tlSol['companies'] . ' companies' : null),
+        array('/perps', 'pulse', 'orange', 'Perps and funding', 'Borrowed bets on SOL and Solana coins: how much is open and who pays whom.', $x('perps') ? fmt_usd($x('perps')['total_oi']) . ' in open bets' : null),
+        array('/supply', 'coin', 'purple', 'Supply overhang', 'Coins that are not on the market yet but will be, and what they are worth.', $supply ? fmt_usd($supply['locked']) . ' not circulating yet' : null),
+        array('/sol-markets', 'bars', 'green', 'Where SOL trades', 'Which exchanges trade SOL, and how much can be bought or sold without moving the price much.', $x('solmarkets') ? fmt_usd($x('solmarkets')['depth']) . ' ready to trade within 2% of the price' : null),
+        array('/nfts', 'grid', 'purple', 'NFT pulse', 'The largest Solana NFT collections and their cheapest price (the floor).', $nfts ? 'Top 100 worth ' . fmt_usd($nfts['sum']['mcap']) : null),
     )),
     array('Research tools', 'Dig into any token or the whole market', array(
         array('/screener', 'search', 'blue', 'Screener', 'Every Solana token with every metric, filters and CSV export.', $sectors ? fmt_int(count($sectors['rows'])) . ' tokens, 14 columns' : null),
         array('/compare', 'bars', 'purple', 'Compare', 'Up to four tokens side by side, with what the differences mean.', '90 days from the same start'),
         array('/heatmap', 'grid', 'green', 'Heatmap', 'The market at a glance: size is market cap, color is the move.', '24 h, 7 d and 30 d views'),
-        array('/risk', 'pulse', 'orange', 'Risk and beta', 'Which tokens amplify SOL and which go their own way.', 'Beta, correlation, volatility'),
+        array('/risk', 'pulse', 'orange', 'Risk and beta', 'Which coins move more than SOL when it moves, and which go their own way.', 'How much each coin swings'),
         array('/correlations', 'grid', 'orange', 'Correlation matrix', 'Which tokens move together with each other, SOL, bitcoin and ether.', 'The 15 largest, every pair'),
-        array('/drawdowns', 'line', 'orange', 'Road to ATH', 'How far every token is from its high, and what getting back takes.', 'Every token, by sector'),
-        array('/sector/defi', 'layers', 'purple', 'Sector deep dives', 'Every token in one sector with returns, beta, float and holders.', '8 sectors'),
+        array('/drawdowns', 'line', 'orange', 'Road to ATH', 'How far every coin is below its all-time high (ATH), and what getting back takes.', 'Every token, by sector'),
+        array('/sector/defi', 'layers', 'purple', 'Sector deep dives', 'Every coin in one group, with its returns, holders and how much is on the market.', '8 sectors'),
         array('/report/' . ($topCoin ? $topCoin['id'] : 'jupiter-exchange-solana'), 'book', 'green', 'Research notes', 'An automatic written note on any token, ready to copy as Markdown.', $topCoin ? 'Start with ' . $topCoin['symbol'] : null),
-        array('/holder-growth', 'users', 'blue', 'Holder growth', 'Holders against price: accumulation, momentum, distribution or exit.', $x('holdergrowth') ? $x('holdergrowth')['quads']['accumulation'] . ' tokens in accumulation' : null),
+        array('/holder-growth', 'users', 'blue', 'Holder growth', 'Are holders arriving or leaving, and is the price following?', $x('holdergrowth') ? $x('holdergrowth')['quads']['accumulation'] . ' coins gaining holders while the price falls' : null),
     )),
 );
 $analyticsPages = 0;
@@ -210,7 +210,7 @@ if ($wk) {
       <?php $gr = $recap && !empty($recap['graduations']) && $recap['graduations']['n'] !== null ? $recap['graduations'] : null; ?>
       <dl class="hub-today-list">
         <a href="<?= e(am_url('/coin/solana')) ?>"><dt>SOL price</dt><dd><?= $sol ? e(fmt_usd($sol['price'])) . ' <span class="' . tone($sol['ch24'] === null ? null : $sol['ch24'] / 100) . '">' . e(fmt_chg($sol['ch24'] === null ? null : $sol['ch24'] / 100)) . '</span>' : 'loading' ?></dd></a>
-        <a href="<?= e(am_url('/daily')) ?>"><dt>New coins today, so far</dt><dd><?= $early ? fmt_int($early['n']) . ($perHour ? ' <span class="muted">' . fmt_int(round($perHour)) . '/h</span>' : '') : 'pending' ?></dd></a>
+        <a href="<?= e(am_url('/daily')) ?>"><dt>New coins today, so far</dt><dd><?= $early ? fmt_int($early['n']) . ($perHour ? ' <span class="muted">' . fmt_int(round($perHour)) . ' an hour</span>' : '') : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/survival')) ?>"><dt>Coins that graduated<?= $gr ? ', ' . e(gmdate('M j', strtotime($gr['day'] . ' UTC'))) : '' ?></dt><dd><?= $gr ? fmt_int($gr['n']) . ' <span class="muted">' . e(fmt_pct($gr['rate'])) . '</span>' : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/season')) ?>"><dt>Big coins beating SOL, 30 days</dt><dd><?= $s30 ? (int) $s30['index'] . '% <span class="muted">' . e($s30['index'] >= 75 ? 'most beat SOL' : ($s30['index'] <= 25 ? 'SOL leads' : 'mixed')) . '</span>' : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/sectors')) ?>"><dt>Fastest-growing group, 7 days</dt><dd><?= $secHead ? e(preg_replace('/ gains share.*$| holds share.*$/', '', $secHead)) : 'pending' ?></dd></a>

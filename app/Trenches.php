@@ -195,23 +195,23 @@ class Trenches
         if ($col === 'new') {
             $p1 = Odds::keep($lp, $age, 86400);
             if ($p1 !== null) {
-                $odds = array('p' => $p1, 'short' => 'day-1 odds', 'text' => fmt_pct($p1) . ' of ' . Odds::curveName($lp) . ' tokens still trading at this age were still trading a day later.');
+                $odds = array('p' => $p1, 'short' => 'lasted a day', 'text' => fmt_pct($p1) . ' of ' . Odds::curveName($lp) . ' tokens still trading at this age were still trading a day later.');
             }
         } elseif ($col === 'almost') {
             $g = Odds::gradGiven($lp, $gradPct);
             if ($g) {
-                $odds = array('p' => $g['p'], 'short' => 'grad odds', 'text' => fmt_pct($g['p']) . ' of ' . $g['scope'] . ' tokens this board saw at ' . $g['stage'] . '% or more of the curve graduated within a day (' . fmt_int($g['n']) . ' tracked).');
+                $odds = array('p' => $g['p'], 'short' => 'graduated', 'text' => fmt_pct($g['p']) . ' of ' . $g['scope'] . ' tokens this board saw at ' . $g['stage'] . '% or more of the curve graduated within a day (' . fmt_int($g['n']) . ' tracked).');
             } else {
                 // Until the board's own tracking has 30 resolved tokens, show what happens after graduation.
                 $g2 = Odds::graduates();
                 if ($g2) {
-                    $odds = array('p' => $g2['alive_rate'], 'short' => 'of grads alive day 3', 'text' => 'If it graduates: ' . fmt_pct($g2['alive_rate']) . ' of ' . fmt_int($g2['n']) . ' graduates in the census still traded three days after launch. Graduation odds for this stage appear once Aftermint has tracked 30 tokens past it.');
+                    $odds = array('p' => $g2['alive_rate'], 'short' => 'of graduates lasted 3 days', 'text' => 'If it graduates: ' . fmt_pct($g2['alive_rate']) . ' of ' . fmt_int($g2['n']) . ' graduates in the census still traded three days after launch. Graduation odds for this stage appear once Aftermint has tracked 30 tokens past it.');
                 }
             }
         } else {
             $g = Odds::graduates();
             if ($g) {
-                $odds = array('p' => $g['alive_rate'], 'short' => 'alive at day 3', 'text' => fmt_pct($g['alive_rate']) . ' of ' . fmt_int($g['n']) . ' graduates in the census still traded three days after launch.');
+                $odds = array('p' => $g['alive_rate'], 'short' => 'lasted 3 days', 'text' => fmt_pct($g['alive_rate']) . ' of ' . fmt_int($g['n']) . ' graduates in the census still traded three days after launch.');
             }
         }
         if ($odds && Odds::upperBound($lp)) {
