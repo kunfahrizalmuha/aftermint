@@ -82,9 +82,9 @@ $isCurrent = function ($href) use ($cur) {
         <input class="input" id="hq" name="q" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search, or paste an address" required maxlength="60" data-qs aria-keyshortcuts="Control+K Meta+K">
         <button class="btn btn-sm" type="submit"><span class="spin" aria-hidden="true"></span>Check</button>
       </form>
-      <button class="icon-btn wallet-btn" type="button" data-wallet-open aria-haspopup="dialog" aria-expanded="false" aria-controls="wallet-pop" aria-label="Connect a Solana wallet"><?= Display::icon('wallet') ?><span class="wallet-label" data-wallet-label>Connect</span></button>
+      <button class="icon-btn wallet-btn" type="button" data-wallet-open aria-haspopup="dialog" aria-expanded="false" aria-controls="wallet-pop" aria-label="Connect a Solana wallet"><?= Display::icon('wallet') ?><span class="wallet-label" data-wallet-label>Connect</span><span class="wallet-short" aria-hidden="true">Wallet</span></button>
       <div class="wallet-pop" id="wallet-pop" role="dialog" aria-label="Solana wallet" hidden></div>
-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+      <button class="icon-btn theme-head" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
         <span class="theme-icon-light"><?= Display::icon('moon') ?></span><span class="theme-icon-dark"><?= Display::icon('sun') ?></span>
       </button>
       <button class="icon-btn menu-btn" type="button" aria-controls="menu" aria-expanded="false" data-menu-open><?= Display::icon('menu') ?><span>Menu</span></button>
@@ -98,25 +98,40 @@ $isCurrent = function ($href) use ($cur) {
     <div class="header-tools"><button class="icon-btn" type="button" data-menu-close><?= Display::icon('close') ?><span>Close</span></button></div>
   </div>
   <div class="menu-search">
-    <form class="search-form" action="<?= e(am_url('/check')) ?>" method="get" role="search">
-      <label class="sr-only" for="mq">Solana token or wallet address</label>
-      <input class="input" id="mq" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search pages, coins, tokens, or paste an address" required maxlength="60" data-qs>
-      <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check</button>
+    <form class="search-form search-stack" action="<?= e(am_url('/check')) ?>" method="get" role="search">
+      <label class="label" for="mq">Check a coin or a wallet</label>
+      <div class="search-row">
+        <input class="input" id="mq" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Coin name or address" required maxlength="60" data-qs>
+        <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check</button>
+      </div>
     </form>
   </div>
   <nav class="menu-links" aria-label="Main">
-    <?php foreach ($nav as $href => $item): ?>
+    <p class="menu-group">Start here</p>
+    <?php foreach (array(
+        '/how-it-works' => array('How it works', 'What Aftermint does, in plain words'),
+        '/token' => array('Check a coin', 'Is it still traded, and how risky is it?'),
+        '/live' => array('New coins right now', 'Coins launched in the last minutes'),
+        '/survival' => array('How long new coins last', 'The chart behind every answer'),
+        '/reclaim' => array('Get SOL back from dead coins', 'Close empty accounts in your wallet'),
+    ) as $href => $item): ?>
       <a href="<?= e(am_url($href)) ?>"<?= $isCurrent($href) ? ' aria-current="page"' : '' ?>><?= e($item[0]) ?><span><?= e($item[1]) ?></span></a>
     <?php endforeach; ?>
+    <p class="menu-group">All pages</p>
     <?php foreach (View::navGroups() as $glabel => $gitems): $cols = isset($gitems['_cols']) ? $gitems['_cols'] : array($glabel => $gitems); ?>
-      <?php foreach ($cols as $cl => $ci): ?>
-        <p class="menu-group"><?= e($cl === $glabel ? $glabel : $glabel . ': ' . $cl) ?></p>
-        <?php foreach ($ci as $gh => $gi): ?>
-          <a href="<?= e(am_url($gh)) ?>"<?= $isCurrent($gh) ? ' aria-current="page"' : '' ?>><?= e($gi[0]) ?><span><?= e($gi[1]) ?></span></a>
-        <?php endforeach; ?>
+      <?php foreach ($cols as $cl => $ci): $open = false; foreach ($ci as $gh => $gi) { if ($isCurrent($gh)) { $open = true; } } ?>
+        <details class="menu-fold"<?= $open ? ' open' : '' ?>>
+          <summary><?= e($cl === $glabel ? $glabel : $glabel . ': ' . $cl) ?><span><?= count($ci) ?> pages</span></summary>
+          <?php foreach ($ci as $gh => $gi): ?>
+            <a href="<?= e(am_url($gh)) ?>"<?= $isCurrent($gh) ? ' aria-current="page"' : '' ?>><?= e($gi[0]) ?><span><?= e($gi[1]) ?></span></a>
+          <?php endforeach; ?>
+        </details>
       <?php endforeach; ?>
     <?php endforeach; ?>
   </nav>
+  <div class="menu-foot">
+    <button class="btn btn-ghost" type="button" data-theme-toggle><span class="theme-icon-light"><?= Display::icon('moon') ?></span><span class="theme-icon-dark"><?= Display::icon('sun') ?></span><span class="theme-icon-light">Dark mode</span><span class="theme-icon-dark">Light mode</span></button>
+  </div>
 </div>
 
 <?php
@@ -144,68 +159,83 @@ if ($plainBox !== '') {
       <p>What happens to Solana tokens after launch: a census of every launchpad token, sector rotation, treasury companies and a daily recap. Built for the Long Tail hackathon.</p>
       <p><?= Display::attribution() ?>. Solana onchain data via the Coingecko onchain API and Solana JSON-RPC. Not financial advice.</p>
     </div>
-    <nav aria-label="Reports">
-      <a href="<?= e(am_url('/survival')) ?>">Survival board</a>
-      <a href="<?= e(am_url('/launchpads')) ?>">Launchpads</a>
-      <a href="<?= e(am_url('/daily')) ?>">Daily note</a>
-      <a href="<?= e(am_url('/themes')) ?>">Themes</a>
+    <nav class="foot-key" aria-label="Most used">
+      <a href="<?= e(am_url('/how-it-works')) ?>">How it works</a>
+      <a href="<?= e(am_url('/token')) ?>">Check a coin</a>
+      <a href="<?= e(am_url('/live')) ?>">New coins right now</a>
+      <a href="<?= e(am_url('/survival')) ?>">How long coins last</a>
+      <a href="<?= e(am_url('/reclaim')) ?>">Get SOL back</a>
+      <a href="<?= e(am_url('/glossary')) ?>">Crypto words explained</a>
+      <a href="<?= e(am_url('/alerts')) ?>">Telegram bot</a>
+      <a href="<?= e(am_url('/docs')) ?>">Free data and API</a>
     </nav>
-    <nav aria-label="Markets">
-      <a href="<?= e(am_url('/sectors')) ?>">Sector rotation</a>
-      <a href="<?= e(am_url('/season')) ?>">Season index</a>
-      <a href="<?= e(am_url('/dexes')) ?>">DEX share</a>
-      <a href="<?= e(am_url('/volume')) ?>">Volume check</a>
-      <a href="<?= e(am_url('/supply')) ?>">Supply overhang</a>
-      <a href="<?= e(am_url('/nfts')) ?>">NFT pulse</a>
-      <a href="<?= e(am_url('/treasuries')) ?>">Treasury companies</a>
-      <a href="<?= e(am_url('/treasury-league')) ?>">Treasury league</a>
-      <a href="<?= e(am_url('/narratives')) ?>">Narratives map</a>
-      <a href="<?= e(am_url('/mood')) ?>">Market mood</a>
-      <a href="<?= e(am_url('/recap')) ?>">Daily recap</a>
-    </nav>
-    <nav aria-label="Research and reading">
-      <a href="<?= e(am_url('/weekly')) ?>">Weekly report</a>
-      <a href="<?= e(am_url('/stories')) ?>">Data stories</a>
-      <a href="<?= e(am_url('/screener')) ?>">Screener</a>
-      <a href="<?= e(am_url('/compare')) ?>">Compare</a>
-      <a href="<?= e(am_url('/heatmap')) ?>">Heatmap</a>
-      <a href="<?= e(am_url('/risk')) ?>">Risk and beta</a>
-      <a href="<?= e(am_url('/correlations')) ?>">Correlation matrix</a>
-      <a href="<?= e(am_url('/sector/defi')) ?>">Sector deep dives</a>
-      <a href="<?= e(am_url('/drawdowns')) ?>">Road to ATH</a>
-      <a href="<?= e(am_url('/holder-growth')) ?>">Holder growth</a>
-      <a href="<?= e(am_url('/watchlist')) ?>">Watchlist</a>
-      <a href="<?= e(am_url('/feed.xml')) ?>">RSS feed</a>
-    </nav>
-    <nav aria-label="Onchain and trading">
-      <a href="<?= e(am_url('/stablecoins')) ?>">Stablecoins</a>
-      <a href="<?= e(am_url('/rwa')) ?>">Real-world assets</a>
-      <a href="<?= e(am_url('/chains')) ?>">Solana vs other chains</a>
-      <a href="<?= e(am_url('/staking')) ?>">Liquid staking</a>
-      <a href="<?= e(am_url('/holders')) ?>">Holder concentration</a>
-      <a href="<?= e(am_url('/perps')) ?>">Perps and funding</a>
-      <a href="<?= e(am_url('/sol-markets')) ?>">Where SOL trades</a>
-      <a href="<?= e(am_url('/dominance')) ?>">SOL vs the market</a>
-      <a href="<?= e(am_url('/today')) ?>">What moved SOL today</a>
-      <a href="<?= e(am_url('/trending')) ?>">Trending</a>
-      <a href="<?= e(am_url('/listings')) ?>">New listings</a>
-    </nav>
-    <nav aria-label="Data and media">
-      <a href="<?= e(am_url('/tour')) ?>">Guided tour</a>
-      <a href="<?= e(am_url('/threads')) ?>">Thread studio</a>
-      <a href="<?= e(am_url('/reclaim')) ?>">Reclaim SOL</a>
-      <a href="<?= e(am_url('/why')) ?>">Why it moved</a>
-      <a href="<?= e(am_url('/changes')) ?>">What changed today</a>
-      <a href="<?= e(am_url('/alerts')) ?>">Telegram alerts</a>
-      <a href="<?= e(am_url('/datasets')) ?>">Data catalog</a>
-      <a href="<?= e(am_url('/token')) ?>">Token check</a>
-      <a href="<?= e(am_url('/wallet')) ?>">Wallet check</a>
-      <a href="<?= e(am_url('/embed')) ?>">Embed widgets</a>
-      <a href="<?= e(am_url('/methodology')) ?>">Methodology and data</a>
-      <a href="<?= e(am_url('/glossary')) ?>">Glossary</a>
-      <a href="<?= e(am_url('/tv')) ?>">TV mode</a>
-      <a href="<?= e(am_url('/brand')) ?>">Brand kit</a>
-    </nav>
+    <details class="foot-all" data-foot-all>
+      <summary>All pages</summary>
+      <div class="foot-cols">
+        <nav aria-label="Reports">
+          <a href="<?= e(am_url('/survival')) ?>">Survival board</a>
+          <a href="<?= e(am_url('/launchpads')) ?>">Launchpads</a>
+          <a href="<?= e(am_url('/daily')) ?>">Daily note</a>
+          <a href="<?= e(am_url('/themes')) ?>">Themes</a>
+        </nav>
+        <nav aria-label="Markets">
+          <a href="<?= e(am_url('/sectors')) ?>">Sector rotation</a>
+          <a href="<?= e(am_url('/season')) ?>">Season index</a>
+          <a href="<?= e(am_url('/dexes')) ?>">DEX share</a>
+          <a href="<?= e(am_url('/volume')) ?>">Volume check</a>
+          <a href="<?= e(am_url('/supply')) ?>">Supply overhang</a>
+          <a href="<?= e(am_url('/nfts')) ?>">NFT pulse</a>
+          <a href="<?= e(am_url('/treasuries')) ?>">Treasury companies</a>
+          <a href="<?= e(am_url('/treasury-league')) ?>">Treasury league</a>
+          <a href="<?= e(am_url('/narratives')) ?>">Narratives map</a>
+          <a href="<?= e(am_url('/mood')) ?>">Market mood</a>
+          <a href="<?= e(am_url('/recap')) ?>">Daily recap</a>
+        </nav>
+        <nav aria-label="Research and reading">
+          <a href="<?= e(am_url('/weekly')) ?>">Weekly report</a>
+          <a href="<?= e(am_url('/stories')) ?>">Data stories</a>
+          <a href="<?= e(am_url('/screener')) ?>">Screener</a>
+          <a href="<?= e(am_url('/compare')) ?>">Compare</a>
+          <a href="<?= e(am_url('/heatmap')) ?>">Heatmap</a>
+          <a href="<?= e(am_url('/risk')) ?>">Risk and beta</a>
+          <a href="<?= e(am_url('/correlations')) ?>">Correlation matrix</a>
+          <a href="<?= e(am_url('/sector/defi')) ?>">Sector deep dives</a>
+          <a href="<?= e(am_url('/drawdowns')) ?>">Road to ATH</a>
+          <a href="<?= e(am_url('/holder-growth')) ?>">Holder growth</a>
+          <a href="<?= e(am_url('/watchlist')) ?>">Watchlist</a>
+          <a href="<?= e(am_url('/feed.xml')) ?>">RSS feed</a>
+        </nav>
+        <nav aria-label="Onchain and trading">
+          <a href="<?= e(am_url('/stablecoins')) ?>">Stablecoins</a>
+          <a href="<?= e(am_url('/rwa')) ?>">Real-world assets</a>
+          <a href="<?= e(am_url('/chains')) ?>">Solana vs other chains</a>
+          <a href="<?= e(am_url('/staking')) ?>">Liquid staking</a>
+          <a href="<?= e(am_url('/holders')) ?>">Holder concentration</a>
+          <a href="<?= e(am_url('/perps')) ?>">Perps and funding</a>
+          <a href="<?= e(am_url('/sol-markets')) ?>">Where SOL trades</a>
+          <a href="<?= e(am_url('/dominance')) ?>">SOL vs the market</a>
+          <a href="<?= e(am_url('/today')) ?>">What moved SOL today</a>
+          <a href="<?= e(am_url('/trending')) ?>">Trending</a>
+          <a href="<?= e(am_url('/listings')) ?>">New listings</a>
+        </nav>
+        <nav aria-label="Data and media">
+          <a href="<?= e(am_url('/tour')) ?>">Guided tour</a>
+          <a href="<?= e(am_url('/threads')) ?>">Thread studio</a>
+          <a href="<?= e(am_url('/reclaim')) ?>">Reclaim SOL</a>
+          <a href="<?= e(am_url('/why')) ?>">Why it moved</a>
+          <a href="<?= e(am_url('/changes')) ?>">What changed today</a>
+          <a href="<?= e(am_url('/alerts')) ?>">Telegram alerts</a>
+          <a href="<?= e(am_url('/datasets')) ?>">Data catalog</a>
+          <a href="<?= e(am_url('/token')) ?>">Token check</a>
+          <a href="<?= e(am_url('/wallet')) ?>">Wallet check</a>
+          <a href="<?= e(am_url('/embed')) ?>">Embed widgets</a>
+          <a href="<?= e(am_url('/methodology')) ?>">Methodology and data</a>
+          <a href="<?= e(am_url('/glossary')) ?>">Glossary</a>
+          <a href="<?= e(am_url('/tv')) ?>">TV mode</a>
+          <a href="<?= e(am_url('/brand')) ?>">Brand kit</a>
+        </nav>
+      </div>
+    </details>
   </div>
 </footer>
 

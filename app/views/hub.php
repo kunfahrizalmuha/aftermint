@@ -191,18 +191,18 @@ if ($wk) {
       <h1 id="hub-h">Will this Solana coin last? Check before you buy.</h1>
       <?php $hb = Stats::board(); $hw = $hb && empty($hb['empty']) ? $hb['ranges']['week']['all'] : null; $hhl = $hw ? $hw['half_life'] : null; ?>
       <p class="lede">Thousands of new coins appear on Solana every day<?= $hhl !== null ? ', and half of them stop being traded within ' . e($hhl < 3600 ? rtrim(rtrim(number_format($hhl / 60, 1), '0'), '.') . ' minutes' : rtrim(rtrim(number_format($hhl / 3600, 1), '0'), '.') . ' hours') : '' ?>. Aftermint follows every one of them and tells you in plain words how coins like yours usually end up, and what the market is doing today.</p>
-      <form class="search-form hub-search" action="<?= e(am_url('/check')) ?>" method="get" role="search">
-        <label class="sr-only" for="hub-q">Search, or paste a Solana token or wallet address</label>
-        <input class="input" id="hub-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a coin address, or search a coin or topic" required maxlength="60" data-qs>
-        <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check it</button>
+      <form class="search-form search-stack hub-search" action="<?= e(am_url('/check')) ?>" method="get" role="search">
+        <label class="label" for="hub-q">Check a coin: type its name or paste its address</label>
+        <div class="search-row">
+          <input class="input" id="hub-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Coin name or address" required maxlength="60" data-qs>
+          <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check it</button>
+        </div>
+        <p class="small muted">No coin in mind? <a href="<?= e(am_url('/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')) ?>">Try it with BONK</a></p>
       </form>
       <div class="hub-quick">
         <a class="chip chip-plain hub-new" href="<?= e(am_url('/how-it-works')) ?>"><?= Display::icon('help') ?>New here? How it works</a>
-        <a class="chip chip-plain" href="<?= e(am_url('/tour')) ?>"><?= Display::icon('play') ?>Take the 3 minute tour</a>
-        <a class="chip chip-plain" href="<?= e(am_url('/recap')) ?>"><?= Display::icon('play') ?>Watch today in 60 s</a>
         <a class="chip chip-plain" href="<?= e(am_url('/live')) ?>"><?= Display::icon('fire') ?>New coins right now</a>
-        <a class="chip chip-plain" href="<?= e(am_url('/survival')) ?>"><?= Display::icon('pulse') ?>How long coins last</a>
-        <button class="chip chip-plain" type="button" data-ask="How long do new coins last?"><?= Display::icon('chat') ?>Ask a question</button>
+        <a class="chip chip-plain" href="<?= e(am_url('/recap')) ?>"><?= Display::icon('play') ?>Watch today in 60 seconds</a>
       </div>
     </div>
     <aside class="hub-today" aria-labelledby="today-h">
@@ -211,8 +211,8 @@ if ($wk) {
       <dl class="hub-today-list">
         <a href="<?= e(am_url('/coin/solana')) ?>"><dt>SOL price</dt><dd><?= $sol ? e(fmt_usd($sol['price'])) . ' <span class="' . tone($sol['ch24'] === null ? null : $sol['ch24'] / 100) . '">' . e(fmt_chg($sol['ch24'] === null ? null : $sol['ch24'] / 100)) . '</span>' : 'loading' ?></dd></a>
         <a href="<?= e(am_url('/daily')) ?>"><dt>New coins today, so far</dt><dd><?= $early ? fmt_int($early['n']) . ($perHour ? ' <span class="muted">' . fmt_int(round($perHour)) . '/h</span>' : '') : 'pending' ?></dd></a>
-        <a href="<?= e(am_url('/survival')) ?>"><dt>Reached a real market<?= $gr ? ', ' . e(gmdate('M j', strtotime($gr['day'] . ' UTC'))) : '' ?></dt><dd><?= $gr ? fmt_int($gr['n']) . ' <span class="muted">' . e(fmt_pct($gr['rate'])) . '</span>' : 'pending' ?></dd></a>
-        <a href="<?= e(am_url('/season')) ?>"><dt>Coins beating SOL, 30 days</dt><dd><?= $s30 ? (int) $s30['index'] . ' <span class="muted">' . e(strtolower($s30['label'])) . '</span>' : 'pending' ?></dd></a>
+        <a href="<?= e(am_url('/survival')) ?>"><dt>Coins that graduated<?= $gr ? ', ' . e(gmdate('M j', strtotime($gr['day'] . ' UTC'))) : '' ?></dt><dd><?= $gr ? fmt_int($gr['n']) . ' <span class="muted">' . e(fmt_pct($gr['rate'])) . '</span>' : 'pending' ?></dd></a>
+        <a href="<?= e(am_url('/season')) ?>"><dt>Big coins beating SOL, 30 days</dt><dd><?= $s30 ? (int) $s30['index'] . '% <span class="muted">' . e($s30['index'] >= 75 ? 'most beat SOL' : ($s30['index'] <= 25 ? 'SOL leads' : 'mixed')) . '</span>' : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/sectors')) ?>"><dt>Fastest-growing group, 7 days</dt><dd><?= $secHead ? e(preg_replace('/ gains share.*$| holds share.*$/', '', $secHead)) : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/dexes')) ?>"><dt>Busiest trading site</dt><dd><?= $topDex ? e($topDex['name']) . ' <span class="muted">' . fmt_pct($topDex['vol_share']) . '</span>' : 'pending' ?></dd></a>
         <a href="<?= e(am_url('/treasuries')) ?>"><dt>Companies with SOL at a loss</dt><dd><?= $treasury ? (int) $treasury['under'] . ' of ' . (int) $treasury['known'] : 'pending' ?></dd></a>
@@ -312,7 +312,7 @@ if ($wk) {
       <ol class="live-list live-list-compact" id="live-feed" aria-live="polite" aria-busy="true">
         <?php for ($i = 0; $i < 5; $i++): ?><li class="live-card is-skeleton" aria-hidden="true"><span class="sk" style="width:40px;height:40px;border-radius:50%"></span><span class="grow"><span class="sk sk-line" style="width:60%"></span><span class="sk sk-line" style="width:35%"></span></span></li><?php endfor; ?>
       </ol>
-      <p class="tiny muted" style="margin-top:8px" id="live-meta">Loading the newest launches from Coingecko&hellip;</p>
+      <p class="tiny muted" style="margin-top:8px" id="live-meta">Loading the newest launches from Coingecko...</p>
     </div>
     <div>
       <div class="section-head"><div><h2 class="h-row"><?= Display::hi('layers', 'purple') ?>The market mix</h2><p>Share of Solana token market cap by sector, now.</p></div><a class="btn btn-ghost btn-sm" href="<?= e(am_url('/sectors')) ?>">Sectors</a></div>

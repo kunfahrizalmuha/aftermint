@@ -92,13 +92,13 @@
   if (D.gainers && D.gainers.length) {
     slides.push({ name: 'Gainers', dur: 7, draw: function (t) {
       title('Biggest gainers, 24 hours', 'Up the most on Solana', ease(t / 0.5));
-      barList(D.gainers.slice(0, 5).map(function (c) { return [c.symbol, c.name + ' · ' + usd(c.mcap), c.ch24, sgn(c.ch24), UP]; }), t, { color: function () { return UP; } });
+      barList(D.gainers.slice(0, 5).map(function (c) { return [c.symbol, c.name + ', ' + usd(c.mcap), c.ch24, sgn(c.ch24), UP]; }), t, { color: function () { return UP; } });
     } });
   }
   if (D.losers && D.losers.length) {
     slides.push({ name: 'Losers', dur: 7, draw: function (t) {
       title('Biggest losers, 24 hours', 'Down the most on Solana', ease(t / 0.5));
-      barList(D.losers.slice(0, 5).map(function (c) { return [c.symbol, c.name + ' · ' + usd(c.mcap), c.ch24, sgn(c.ch24), DOWN]; }), t, { color: function () { return DOWN; } });
+      barList(D.losers.slice(0, 5).map(function (c) { return [c.symbol, c.name + ', ' + usd(c.mcap), c.ch24, sgn(c.ch24), DOWN]; }), t, { color: function () { return DOWN; } });
     } });
   }
   if (D.volume && D.volume.leaders && D.volume.leaders.length) {
@@ -142,7 +142,7 @@
     slides.push({ name: 'Graduations', dur: 7, draw: function (t) {
       var G = D.graduations;
       title('Graduations', G.n !== null ? int(G.n) + ' graduated on ' + new Date(G.day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'The newest graduates', ease(t / 0.5));
-      barList((G.top || []).slice(0, 4).map(function (g, i) { return [g.symbol || g.name, (g.dest || 'graduated') + ' · FDV ' + usd(g.fdv), g.vol24 || 0, usd(g.vol24), SERIES[(i + 2) % SERIES.length]]; }), t);
+      barList((G.top || []).slice(0, 4).map(function (g, i) { return [g.symbol || g.name, (g.dest || 'graduated') + ', FDV ' + usd(g.fdv), g.vol24 || 0, usd(g.vol24), SERIES[(i + 2) % SERIES.length]]; }), t);
     } });
   }
   if (D.treasury) {

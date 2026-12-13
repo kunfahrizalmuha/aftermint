@@ -23,7 +23,7 @@ $sk = function ($n, $cls) {
       <div class="flow-card" data-flow-holders="<?= e($mint) ?>">
         <div class="flow-head">
           <h3 class="h-row"><?= Display::hi('trophy', 'blue') ?>Top 25 holders</h3>
-          <span class="flow-meta" data-fh-meta>Loading holders&hellip;</span>
+          <span class="flow-meta" data-fh-meta>Loading holders...</span>
         </div>
         <div class="flow-sum" data-fh-sum aria-live="polite"></div>
         <ol class="holder-list" data-fh-list aria-busy="true"><?= $sk(8, 'hl-row') ?></ol>
@@ -47,7 +47,7 @@ $sk = function ($n, $cls) {
         </div>
         <ol class="trade-list" data-ft-list aria-busy="true"><?= $sk(8, 'tr-row') ?></ol>
         <div class="flow-foot">
-          <span class="small muted" data-ft-status>Connecting&hellip;</span>
+          <span class="small muted" data-ft-status>Connecting...</span>
           <button type="button" class="btn btn-ghost btn-sm" data-ft-pause aria-pressed="false">Pause</button>
         </div>
       </div>

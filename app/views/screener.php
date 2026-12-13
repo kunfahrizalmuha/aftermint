@@ -19,7 +19,7 @@
         <label><input type="checkbox" id="scr-perps"> have perpetual futures</label>
       </fieldset>
     </form>
-    <div class="scr-bar"><p class="small" id="scr-count" aria-live="polite">Loading the table&hellip;</p><div class="share-actions" style="margin:0"><button class="btn btn-sm" type="button" id="scr-csv"><?= Display::icon('download') ?>Export CSV</button><button class="btn btn-ghost btn-sm" type="button" id="scr-reset">Reset filters</button></div></div>
+    <div class="scr-bar"><p class="small" id="scr-count" aria-live="polite">Loading the table...</p><div class="share-actions" style="margin:0"><button class="btn btn-sm" type="button" id="scr-csv"><?= Display::icon('download') ?>Export CSV</button><button class="btn btn-ghost btn-sm" type="button" id="scr-reset">Reset filters</button></div></div>
     <div class="table-wrap"><table class="table table-compact scr-table" id="scr-table">
       <thead><tr>
         <th class="left sticky-col" scope="col"><button type="button" data-sort="symbol">Token</button></th>

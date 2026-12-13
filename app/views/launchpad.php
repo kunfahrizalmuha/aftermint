@@ -75,7 +75,7 @@ $instant = !empty($lp['instant_grad']);
   <figure class="figure" aria-labelledby="curve-title">
     <div class="figure-head">
       <div class="figure-title" id="curve-title"><?= e($lp['name']) ?> against all launchpads</div>
-      <div class="figure-sub">Share of launches with at least one trade after each point in time. Time axis is logarithmic.</div>
+      <div class="figure-sub">Share of coins still being traded at each moment after launch. The time axis stretches the first minutes, where most coins stop.</div>
     </div>
     <div class="chart" id="survival-chart" role="img" aria-label="Survival curve of <?= e($lp['name']) ?> tokens compared with all launchpads. The numbers are in the table below.">
       <div class="sk sk-block" aria-hidden="true"></div>
@@ -181,7 +181,7 @@ $instant = !empty($lp['instant_grad']);
         </select>
       </div>
     </form>
-    <p class="small muted" id="cohort-info" aria-live="polite" style="margin:16px 0 8px">Loading tokens from the census&hellip;</p>
+    <p class="small muted" id="cohort-info" aria-live="polite" style="margin:16px 0 8px">Loading tokens from the census...</p>
     <div class="table-wrap"><table class="table">
       <thead><tr><th class="left sticky-col" scope="col">Token</th><th scope="col">Launched</th><th scope="col">Lifespan</th><th scope="col">24 h volume</th><th class="left" scope="col">Theme</th><th class="left" scope="col">Status</th></tr></thead>
       <tbody id="cohort-out"></tbody>

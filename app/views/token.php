@@ -69,7 +69,7 @@
       </section>
       <section aria-labelledby="creator-h">
         <h2 id="creator-h" class="h-row"><?= Display::hi('users', 'purple') ?>Creator</h2>
-        <div id="token-creator" aria-busy="true"><p class="muted small"><span class="spin" aria-hidden="true"></span> Looking up the creator wallet and its other launches&hellip;</p></div>
+        <div id="token-creator" aria-busy="true"><p class="muted small"><span class="spin" aria-hidden="true"></span> Looking up the creator wallet and its other launches...</p></div>
       </section>
     </div>
 

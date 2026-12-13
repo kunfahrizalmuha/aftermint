@@ -10,14 +10,14 @@ $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your w
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('wallet') ?>Solana</span><span>One transaction, signed in your own wallet</span></p>
     <h1>Reclaim the SOL your dead tokens left behind</h1>
-    <p class="lede">Every token you ever held keeps a token account on Solana that locks about 0.002 SOL of rent.<?php if ($wk && $wk['half_life'] !== null): ?> Half of the launchpad tokens in the census stopped trading within <?= e(Statements::words($wk['half_life'])) ?>, but the accounts they left in your wallet are still there.<?php endif; ?> Connect your wallet, see how many empty accounts can be closed, and get the SOL back in one transaction.</p>
+    <p class="lede">Connect your wallet below to see how much SOL is locked in empty token accounts.<?php if ($wk && $wk['half_life'] !== null): ?> Half of new launchpad coins stop trading within <?= e(Statements::words($wk['half_life'])) ?>, but the accounts they left in your wallet stay.<?php endif; ?></p>
   </header>
 
   <div class="grid-7-5 rc-grid">
     <section class="rc-card" aria-labelledby="rc-h">
       <h2 id="rc-h" class="h-row"><?= Display::hi('wallet', 'green') ?>Your wallet</h2>
       <div id="rc-state" class="rc-state" aria-live="polite">
-        <p class="muted"><span class="spin" aria-hidden="true"></span> Looking for a Solana wallet in this browser&hellip;</p>
+        <p class="muted"><span class="spin" aria-hidden="true"></span> Looking for a Solana wallet in this browser...</p>
       </div>
       <noscript><p class="small">Reclaim runs in your browser with your wallet. Turn on JavaScript, or open the <a href="<?= e($blink) ?>">Blink</a>.</p></noscript>
     </section>

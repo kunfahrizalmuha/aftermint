@@ -274,6 +274,25 @@ function fmt_usd($v, $compact = true)
 }
 
 /** Duration in whole units, no decimals: 45 sec, 12 min, 3 h 20 min, 3 days 4 h. */
+/**
+ * Ages of a week or more in the unit people use: "3.9 years", "5 months", "12 days". Null below a week, where hours
+ * still matter. One rule for every duration on the site (fmt_dur, fmt_dur_whole and the same helper in app.js).
+ */
+function am_long_age($s)
+{
+    $d = floor($s / 86400);
+    if ($d >= 365) {
+        return number_format($s / 31557600, 1) . ' years';
+    }
+    if ($d >= 60) {
+        return floor($s / 2629800) . ' months';
+    }
+    if ($d >= 7) {
+        return $d . ' days';
+    }
+    return null;
+}
+
 function fmt_dur_whole($s)
 {
     if ($s === null) {
@@ -291,17 +310,10 @@ function fmt_dur_whole($s)
         $m = floor(($s % 3600) / 60);
         return $h . ' h' . ($m ? ' ' . $m . ' min' : '');
     }
+    if (($long = am_long_age($s)) !== null) {
+        return $long;
+    }
     $d = floor($s / 86400);
-    // Long ages read in the unit people use: "3.9 years", "5 months", "12 days", not "1437 days 13 h".
-    if ($d >= 365) {
-        return number_format($s / 31557600, 1) . ' years';
-    }
-    if ($d >= 60) {
-        return floor($s / 2629800) . ' months';
-    }
-    if ($d >= 7) {
-        return $d . ' days';
-    }
     $h = floor(($s % 86400) / 3600);
     return $d . ($d == 1 ? ' day' : ' days') . ($h ? ' ' . $h . ' h' : '');
 }
@@ -380,6 +392,9 @@ function fmt_dur($s)
     }
     if ($s < 86400 * 2) {
         return $one($s / 3600) . ' h';
+    }
+    if (($long = am_long_age($s)) !== null) {
+        return $long;
     }
     return $one($s / 86400) . ' days';
 }

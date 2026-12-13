@@ -34,6 +34,16 @@
   }
 
   // ---------- formatting (mirrors app/helpers.php) ----------
+  // Ages of a week or more in the unit people use ("3.9 years", "5 months", "12 days"); null below a week. The same
+  // rule as am_long_age() in app/helpers.php, so the server and the browser say the same thing.
+  function longAge(s) {
+    var d = Math.floor(s / 86400);
+    if (d >= 365) return (s / 31557600).toFixed(1) + ' years';
+    if (d >= 60) return Math.floor(s / 2629800) + ' months';
+    if (d >= 7) return d + ' days';
+    return null;
+  }
+
   var F = {
     int: function (n) { return n === null || n === undefined ? 'none' : Math.round(n).toLocaleString('en-US'); },
     hl: function (r) {
@@ -84,7 +94,7 @@
       var one = function (v) { return v < 10 ? v.toFixed(1).replace(/\.0$/, '') : String(Math.round(v)); };
       if (s < 3600) return one(s / 60) + ' min';
       if (s < 172800) return one(s / 3600) + ' h';
-      return one(s / 86400) + ' days';
+      return longAge(s) || one(s / 86400) + ' days';
     },
     durShort: function (s) {
       if (s < 60) return Math.round(s) + 's';
@@ -102,7 +112,7 @@
     },
     date: function (ts) { return new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); },
     dateTime: function (ts) { return new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'; },
-    short: function (a) { return a && a.length > 10 ? a.slice(0, 4) + '…' + a.slice(-4) : a; }
+    short: function (a) { return a && a.length > 10 ? a.slice(0, 4) + '...' + a.slice(-4) : a; }
   };
 
   // Whole numbers only, for the token page: no decimals anywhere.
@@ -131,6 +141,8 @@
       if (sec < 60) return sec + ' sec';
       if (sec < 3600) return Math.floor(sec / 60) + ' min';
       if (sec < 86400) { var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h + ' h' + (m ? ' ' + m + ' min' : ''); }
+      var long = longAge(sec);
+      if (long) return long;
       var d = Math.floor(sec / 86400), hh = Math.floor((sec % 86400) / 3600);
       return d + (d === 1 ? ' day' : ' days') + (hh ? ' ' + hh + ' h' : '');
     },
@@ -296,7 +308,7 @@
     ctx.fillStyle = MUTED; ctx.font = '500 17px ' + BODY; ctx.fillText('Data provided by Coingecko. Base rates, not advice.', 64, H0 - 32);
     ctx.textAlign = 'right'; ctx.fillStyle = INK; ctx.font = '700 17px ' + BODY;
     var link = (spec.url || location.host).replace(/^https?:\/\//, '');
-    while (ctx.measureText(link).width > 560 && link.length > 20) link = link.slice(0, Math.floor(link.length / 2) - 2) + '…' + link.slice(Math.floor(link.length / 2) + 2);
+    while (ctx.measureText(link).width > 560 && link.length > 20) link = link.slice(0, Math.floor(link.length / 2) - 2) + '...' + link.slice(Math.floor(link.length / 2) + 2);
     ctx.fillText(link, W0 - 64, H0 - 32); ctx.textAlign = 'left';
     return cv;
   }
@@ -324,7 +336,7 @@
       var root = el('div', { class: 'sp-backdrop' });
       root.hidden = true;
       root.innerHTML = '<div class="sp-dialog" role="dialog" aria-modal="true" aria-labelledby="sp-title" tabindex="-1">'
-        + '<div class="sp-head"><div><h2 id="sp-title">Image preview</h2><p class="sp-meta" data-sp-meta>Drawing the image&hellip;</p></div>'
+        + '<div class="sp-head"><div><h2 id="sp-title">Image preview</h2><p class="sp-meta" data-sp-meta>Drawing the image...</p></div>'
         + '<button class="icon-btn sp-x" type="button" data-sp-close aria-label="Close the preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
         + '<div class="sp-stage is-loading" data-sp-stage><img alt="" data-sp-img></div>'
         + '<div class="sp-bar"><div class="seg" role="group" aria-label="Image colors"><button type="button" data-sp-theme="light" aria-pressed="true">Light</button><button type="button" data-sp-theme="dark" aria-pressed="false">Dark</button></div>'
@@ -388,7 +400,7 @@
     var seq = ++SP.seq;
     SP.stage.classList.add('is-loading');
     SP.dl.disabled = true; SP.copy.disabled = true; SP.share.disabled = true;
-    SP.meta.textContent = 'Drawing the image\u2026';
+    SP.meta.textContent = 'Drawing the image...';
     var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 46px "Red Hat Display"'), document.fonts.load('600 18px "Red Hat Text"')]) : Promise.resolve();
     ready.catch(function () {}).then(function () {
       var spec = {}; for (var k in SP.spec) spec[k] = SP.spec[k];
@@ -506,6 +518,10 @@
       });
     });
 
+    // Footer: the full page list is folded on phones and open on wider screens, where there is room for it.
+    var footAll = $('[data-foot-all]');
+    if (footAll && window.matchMedia && matchMedia('(min-width: 900px)').matches) footAll.open = true;
+
     var sheet = $('#menu'), opener = $('[data-menu-open]');
     function openMenu() {
       sheet.hidden = false; document.body.classList.add('menu-open');
@@ -523,7 +539,7 @@
         if (sheet.hidden) return;
         if (e.key === 'Escape') closeMenu();
         if (e.key === 'Tab') {
-          var f = $$('a, button, input', sheet).filter(function (x) { return x.offsetParent !== null; });
+          var f = $$('a, button, input, summary', sheet).filter(function (x) { return x.offsetParent !== null; });
           if (!f.length) return;
           if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
           else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -1997,7 +2013,7 @@
     function setStatus(msg) {
       if (msg) { status.textContent = msg; return; }
       var ago = state.last ? Math.round(Date.now() / 1000 - state.last) : null;
-      status.textContent = state.paused ? 'Paused. Cards stay as they are.' : (ago === null ? 'Connecting\u2026' : 'Updated ' + ago + 's ago, refreshes every 15s');
+      status.textContent = state.paused ? 'Paused. Cards stay as they are.' : (ago === null ? 'Connecting...' : 'Updated ' + ago + 's ago, refreshes every 15s');
     }
     function draw() {
       if (!state.data) return;
@@ -2117,7 +2133,7 @@
       more.hidden = true;
       var sk = el('tr', null, [el('td', { colspan: 6 }, [el('div', { class: 'sk sk-line', style: 'width:100%' }), el('div', { class: 'sk sk-line', style: 'width:80%' })])]);
       out.appendChild(sk);
-      info.textContent = 'Loading tokens from the census…';
+      info.textContent = 'Loading tokens from the census...';
       api('/api/cohort?lp=' + encodeURIComponent(slug) + '&date=' + encodeURIComponent(date) + '&status=' + encodeURIComponent(status) + '&page=' + state.page)
         .then(function (j) {
           sk.remove();
@@ -2291,7 +2307,7 @@
     api('/api/creator/' + addr, { timeout: 60000, silent: true }).then(function (c) {
       box.setAttribute('aria-busy', 'false'); box.textContent = '';
       if (!c.developer) { box.appendChild(el('p', { class: 'muted', text: c.verdict })); return; }
-      box.appendChild(el('p', { class: 'addr-row' }, [el('a', { class: 'mono', href: url('/wallet/' + c.developer), text: c.developer.slice(0, 6) + '\u2026' + c.developer.slice(-6) }), el('button', { class: 'copy-btn', type: 'button', 'data-copy': c.developer, 'data-copy-msg': 'Creator address copied', text: 'Copy' })]));
+      box.appendChild(el('p', { class: 'addr-row' }, [el('a', { class: 'mono', href: url('/wallet/' + c.developer), text: c.developer.slice(0, 6) + '...' + c.developer.slice(-6) }), el('button', { class: 'copy-btn', type: 'button', 'data-copy': c.developer, 'data-copy-msg': 'Creator address copied', text: 'Copy' })]));
       box.appendChild(el('p', { text: c.verdict }));
       if (c.created && c.created.length) {
         var ul = el('ul', { class: 'creator-list' });
@@ -2465,7 +2481,7 @@
     return out;
   }
   function fromB64(str) { var bin = atob(str), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
-  function shortAddr(a) { return a ? a.slice(0, 4) + '\u2026' + a.slice(-4) : ''; }
+  function shortAddr(a) { return a ? a.slice(0, 4) + '...' + a.slice(-4) : ''; }
   function fmtSol(x) { var t = x >= 0.01 ? x.toFixed(4) : x.toFixed(6); return t.replace(/0+$/, '').replace(/\.$/, ''); }
   // Wallet errors in plain words, with what to do next. Wallets answer with a code and often a vague text
   // ("Unexpected error" is Phantom's catch-all, code -32603); the wallet's own words stay in brackets for support.
@@ -2682,7 +2698,7 @@
     }
     function loading(res) {
       res.setAttribute('aria-busy', 'true'); res.textContent = '';
-      res.appendChild(el('p', { class: 'muted' }, [el('span', { class: 'spin', 'aria-hidden': 'true' }), ' Reading token accounts from Solana\u2026']));
+      res.appendChild(el('p', { class: 'muted' }, [el('span', { class: 'spin', 'aria-hidden': 'true' }), ' Reading token accounts from Solana...']));
     }
     function scan(addr, res, canSign, fresh) {
       loading(res);
@@ -2727,7 +2743,7 @@
     }
     function go(addr, btn, log, res) {
       btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-      log.textContent = 'Building the transaction and simulating it on Solana\u2026';
+      log.textContent = 'Building the transaction and simulating it on Solana...';
       var info = null;
       fetch(url('/api/actions/reclaim'), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ account: addr }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || 'Could not build the transaction.'); return j; }); })
@@ -2738,7 +2754,7 @@
         })
         .then(function (sig) {
           var link = el('a', { href: 'https://solscan.io/tx/' + sig, target: '_blank', rel: 'noopener', text: 'View the transaction' });
-          log.textContent = ''; log.appendChild(document.createTextNode('Sent. Waiting for Solana to confirm\u2026 ')); log.appendChild(link);
+          log.textContent = ''; log.appendChild(document.createTextNode('Sent. Waiting for Solana to confirm... ')); log.appendChild(link);
           return confirmSig(sig, 0).then(function (status) {
             var done = $('.rc-done', box);
             if (status === 'failed') throw new Error('The transaction failed on Solana. Only the network fee was spent.');
@@ -2777,13 +2793,13 @@
         return;
       }
       btn.disabled = true; btn.setAttribute('aria-busy', 'true'); done.textContent = '';
-      log.textContent = 'Building the transaction for ' + shortAddr(st.address) + ' and simulating it on Solana…';
+      log.textContent = 'Building the transaction for ' + shortAddr(st.address) + ' and simulating it on Solana...';
       var info = null;
       fetch(btn.getAttribute('data-blink-href'), { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ account: st.address }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || 'Could not build the transaction.'); return j; }); })
         .then(function (j) { info = j; log.textContent = j.message + ' Approve it in your wallet.'; return AMW.signAndSend(fromB64(j.transaction)); })
         .then(function (sig) {
-          log.textContent = ''; log.appendChild(document.createTextNode('Sent. Waiting for Solana to confirm… '));
+          log.textContent = ''; log.appendChild(document.createTextNode('Sent. Waiting for Solana to confirm... '));
           log.appendChild(el('a', { href: 'https://solscan.io/tx/' + sig, target: '_blank', rel: 'noopener', text: 'View the transaction' }));
           return status(sig, 0).then(function (s) {
             if (s === 'failed') throw new Error('The transaction failed on Solana. Only the network fee was spent.');
@@ -2893,7 +2909,7 @@
         w.tokens.slice(0, 6).forEach(function (t) { toks.appendChild(el('a', { class: 'chip chip-plain', href: url('/token/' + t.address), text: '$' + t.symbol })); });
         if (w.tokens.length > 6) toks.appendChild(el('span', { class: 'muted small', text: '+' + (w.tokens.length - 6) }));
         tb.appendChild(el('tr', null, [
-          el('td', { class: 'left' }, [el('a', { class: 'mono', href: url('/wallet/' + w.address), text: w.address.slice(0, 5) + '\u2026' + w.address.slice(-5) }), w.label ? el('span', { class: 'chip chip-plain', style: 'margin-left:6px', text: w.label }) : null]),
+          el('td', { class: 'left' }, [el('a', { class: 'mono', href: url('/wallet/' + w.address), text: w.address.slice(0, 5) + '...' + w.address.slice(-5) }), w.label ? el('span', { class: 'chip chip-plain', style: 'margin-left:6px', text: w.label }) : null]),
           el('td', { text: String(w.count) }),
           el('td', { class: 'left' }, [toks]),
           el('td', { text: F.usd(w.value) })
@@ -2944,7 +2960,7 @@
       : 'This wallet has no tradable token history beyond SOL and stablecoins.';
     var sub = [];
     if (known) sub.push(F.int(w.dead) + ' of ' + F.int(known) + ' tokens have not traded in 24 hours.');
-    if (w.baseline_alive_rate !== null && known) sub.push('Across the census, ' + F.pct(w.baseline_alive_rate) + ' of launchpad tokens still trade three days after launch; ' + F.pct(w.alive_rate) + ' of this wallet’s picks still trade today.');
+    if (w.baseline_alive_rate !== null && known) sub.push('Across the census, ' + F.pct(w.baseline_alive_rate) + ' of launchpad tokens still trade three days after launch; ' + F.pct(w.alive_rate) + ' of this wallet\'s picks still trade today.');
     $('#w-sub').textContent = sub.join(' ');
 
     var figs = $('#w-figs'); figs.textContent = '';
@@ -3057,8 +3073,8 @@
     var data = readData(); if (!data) return;
     var rows = data.rows, body = $('#scr-body'), count = $('#scr-count'), state = { key: 'mcap', dir: -1 };
     var f = { q: $('#scr-q'), sector: $('#scr-sector'), mcap: $('#scr-mcap'), beat: $('#scr-beat'), float: $('#scr-float'), near: $('#scr-near'), perps: $('#scr-perps') };
-    function pct(v, d) { if (v === null || v === undefined) return '\u2013'; var x = v * 100; var t = Math.abs(x) < 10 && d ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)); return (x > 0.0001 ? '+' : x < -0.0001 ? '\u2212' : '') + t + '%'; }
-    function plain(v) { return v === null || v === undefined ? '\u2013' : Math.round(v * 100) + '%'; }
+    function pct(v, d) { if (v === null || v === undefined) return '-'; var x = v * 100; var t = Math.abs(x) < 10 && d ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)); return (x > 0.0001 ? '+' : x < -0.0001 ? '\u2212' : '') + t + '%'; }
+    function plain(v) { return v === null || v === undefined ? '-' : Math.round(v * 100) + '%'; }
     function tone(v) { return v === null || v === undefined || Math.abs(v) < 0.0005 ? '' : (v > 0 ? 'is-up' : 'is-down'); }
     function filtered() {
       var q = f.q.value.trim().toLowerCase(), sec = f.sector.value, min = parseFloat(f.mcap.value) || 0;
@@ -3092,11 +3108,11 @@
         ['ch24', 'ch7', 'ch30', 'vs_sol30'].forEach(function (k) { tr.appendChild(el('td', { class: tone(r[k]), text: pct(r[k], k === 'ch24') })); });
         tr.appendChild(el('td', { text: F.usd(r.mcap) }));
         tr.appendChild(el('td', { text: plain(r.float) }));
-        tr.appendChild(el('td', { text: r.turnover === null ? '\u2013' : (r.turnover * 100).toFixed(r.turnover < 0.1 ? 1 : 0) + '%' }));
+        tr.appendChild(el('td', { text: r.turnover === null ? '-' : (r.turnover * 100).toFixed(r.turnover < 0.1 ? 1 : 0) + '%' }));
         tr.appendChild(el('td', { class: tone(r.ath), text: pct(r.ath) }));
-        tr.appendChild(el('td', { text: r.beta === null ? '\u2013' : r.beta.toFixed(2) }));
+        tr.appendChild(el('td', { text: r.beta === null ? '-' : r.beta.toFixed(2) }));
         tr.appendChild(el('td', { text: plain(r.top10) }));
-        tr.appendChild(el('td', { text: r.oi ? F.usd(r.oi) : '\u2013' }));
+        tr.appendChild(el('td', { text: r.oi ? F.usd(r.oi) : '-' }));
         frag.appendChild(tr);
       });
       body.appendChild(frag);

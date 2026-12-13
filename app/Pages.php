@@ -146,7 +146,7 @@ class Pages
         $left = $final - time();
         $when = $left <= 900 ? 'within minutes' : ($left < 86400 ? 'in ' . (int) ceil($left / 3600) . ' h' : 'on ' . gmdate('M j', $final));
         $slices = (int) $slices;
-        $tag = $slices > 0 ? min(99, (int) floor($slices / 96 * 100)) . '% final' : 'early';
+        $tag = $slices > 0 ? min(99, (int) floor($slices / 96 * 100)) . '% counted' : 'early read';
         $title = 'Early read: every launch of ' . gmdate('M j', strtotime($date . ' UTC')) . ' looked at about two hours after it happened. '
             . 'The final census for this day arrives ' . $when . ' (' . gmdate('M j, H:i', $final) . ' UTC), when its last launches are three days old.'
             . ($slices > 0 ? ' ' . $slices . ' of its 96 fifteen-minute windows are final already.' : '');

@@ -21,9 +21,9 @@ $checks = array(array('1 minute', 's1m'), array('5 minutes', 's5m'), array('1 ho
   <header class="page-head">
     <?= View::render('day_chips', array('days' => $days, 'date' => $date)) ?>
     <nav class="meta-line" aria-label="Other launch days">
-      <?php if ($prev): ?><a href="<?= e(am_url('/daily/' . $prev)) ?>" rel="prev">&larr; <?= e(gmdate('M j', strtotime($prev))) ?></a><?php endif; ?>
+      <?php if ($prev): ?><a href="<?= e(am_url('/daily/' . $prev)) ?>" rel="prev">Previous day: <?= e(gmdate('M j', strtotime($prev))) ?></a><?php endif; ?>
       <span>Daily note</span><span class="chip chip-plain">Final census</span>
-      <?php if ($next): ?><a href="<?= e(am_url('/daily/' . $next)) ?>" rel="next"><?= e(gmdate('M j', strtotime($next))) ?> &rarr;</a><?php endif; ?>
+      <?php if ($next): ?><a href="<?= e(am_url('/daily/' . $next)) ?>" rel="next">Next day: <?= e(gmdate('M j', strtotime($next))) ?></a><?php endif; ?>
     </nav>
     <h1>Solana launch day: <?= e($long) ?></h1>
     <div class="prose lede">

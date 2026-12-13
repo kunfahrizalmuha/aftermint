@@ -1,15 +1,15 @@
 <?php
 $cols = array(
     'new' => array('Just launched', 'Newest pools on tracked launchpads. The odds chip shows how many tokens of the same launchpad and age were still trading a day later.', 'New'),
-    'almost' => array('Close to graduating', 'Active tokens at 40% or more of their bonding curve, highest first. The chip shows how many tokens Aftermint saw at that stage went on to graduate.', 'Almost'),
-    'graduated' => array('Just graduated', 'Tokens that completed their bonding curve and moved to an AMM pool in the last 24 hours, with at least $500 of liquidity, newest first.', 'Graduated'),
+    'almost' => array('Close to graduating', 'New coins that are 40% or more of the way to graduating (enough buyers to move to a normal trading pool), closest first. The chip shows how many coins seen at that stage made it.', 'Near the goal'),
+    'graduated' => array('Just graduated', 'Coins that got enough buyers to leave their launch site for a normal trading pool in the last 24 hours, with at least $500 of money in the pool, newest first.', 'Graduated'),
 );
 ?>
 <div class="container live-wrap">
   <header class="page-head page-head-tight">
     <div class="live-title">
       <h1><span class="dot-live dot-pulse" aria-hidden="true"></span>Live launch board</h1>
-      <p class="lede">What is launching, filling its curve and graduating on Solana right now, each with a census reality check next to it.</p>
+      <p class="lede">Brand-new Solana coins as they appear. Next to each one: how often coins like it were still being traded a day later.</p>
     </div>
     <div class="live-tools" role="group" aria-label="Board controls">
       <div class="chip-filter" id="lp-filter" role="group" aria-label="Filter by launchpad">
@@ -21,7 +21,7 @@ $cols = array(
       <label class="sr-only" for="live-search">Filter by name or symbol</label>
       <input class="input input-sm" id="live-search" type="search" placeholder="Filter by name" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="btn btn-ghost btn-sm" type="button" id="live-pause" aria-pressed="false"><?= Display::icon('pause') ?><span>Pause</span></button>
-      <span class="live-status small muted" id="live-status" aria-live="polite">Connecting&hellip;</span>
+      <span class="live-status small muted" id="live-status" aria-live="polite">Connecting...</span>
     </div>
   </header>
 

@@ -66,7 +66,7 @@ await test('Ask bubble answers a typed question', async () => {
 });
 
 await test('data-ask chip opens Ask with its question', async () => {
-  await go('/');
+  await go('/how-it-works');
   await ev(`localStorage.removeItem('am-ask')`);
   const q = await ev(`(() => { const b = document.querySelector('main [data-ask]'); return b ? b.getAttribute('data-ask') : null; })()`);
   await click('main [data-ask]');

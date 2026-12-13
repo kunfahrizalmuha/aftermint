@@ -56,13 +56,14 @@ html, body { background: #0b0d12; color: #eef1f6; margin: 0; height: 100%; overf
 </head>
 <body>
 <main class="tv" data-tv aria-roledescription="carousel" aria-label="Aftermint TV">
+  <h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Aftermint TV: the Solana market on one screen</h1>
   <div class="tv-top">
     <a href="<?= e(am_url('/')) ?>"><?= Display::logo() ?>Aftermint TV</a>
     <span class="tv-clock" data-tv-clock></span>
     <div class="tv-ctrl">
-      <button type="button" data-tv-prev aria-label="Previous slide">&larr;</button>
+      <button type="button" data-tv-prev aria-label="Previous slide">Back</button>
       <button type="button" data-tv-pause aria-label="Pause">Pause</button>
-      <button type="button" data-tv-next aria-label="Next slide">&rarr;</button>
+      <button type="button" data-tv-next aria-label="Next slide">Next</button>
       <button type="button" data-tv-full aria-label="Full screen">Full screen</button>
     </div>
   </div>

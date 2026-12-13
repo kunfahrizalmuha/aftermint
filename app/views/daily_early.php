@@ -16,9 +16,9 @@ $left = max(0, $e['final_on'] - time());
   <header class="page-head">
     <?= View::render('day_chips', array('days' => $days, 'date' => $date)) ?>
     <nav class="meta-line" aria-label="Other launch days">
-      <?php if ($prev): ?><a href="<?= e(am_url('/daily/' . $prev)) ?>" rel="prev">&larr; <?= e(Pages::dayLabel($prev)) ?></a><?php endif; ?>
+      <?php if ($prev): ?><a href="<?= e(am_url('/daily/' . $prev)) ?>" rel="prev">Previous day: <?= e(Pages::dayLabel($prev)) ?></a><?php endif; ?>
       <span>Daily note</span><span class="chip chip-warn">Early read</span>
-      <?php if ($next): ?><a href="<?= e(am_url('/daily/' . $next)) ?>" rel="next"><?= e(Pages::dayLabel($next)) ?> &rarr;</a><?php endif; ?>
+      <?php if ($next): ?><a href="<?= e(am_url('/daily/' . $next)) ?>" rel="next">Next day: <?= e(Pages::dayLabel($next)) ?></a><?php endif; ?>
     </nav>
     <h1><?= $isToday ? 'Today on Solana launchpads, so far' : (Pages::dayLabel($date) === 'Yesterday' ? 'Yesterday on Solana launchpads' : 'Solana launch day, early read: ' . e($long)) ?></h1>
     <p class="meta-line"><span><?= e(gmdate('l, F j, Y', $ts)) ?> (UTC)</span></p>

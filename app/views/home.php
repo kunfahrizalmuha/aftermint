@@ -47,7 +47,7 @@ try {
       </p>
       <div class="hero-figure">
         <span class="value"><?= e($hlParts[0]) ?><small><?= e(isset($hlParts[1]) ? $hlParts[1] : '') ?></small></span>
-        <span class="label"><button type="button" class="term" data-term="half-life">Half-life</button>: the median time from launch to a token's last trade, <?= e($finding['label']) ?> launches</span>
+        <span class="label"><button type="button" class="term" data-term="half-life">Half-life</button>: half of the coins launched <?= e((strpos($finding['label'], ' to ') !== false ? 'from ' : 'on ') . $finding['label']) ?> stopped trading within this time</span>
       </div>
       <div class="figures" aria-label="Key numbers for <?= e($finding['label']) ?>">
         <div><b class="num"><?= fmt_pct(1 - $a['s1m']) ?></b><span>never traded again after minute one</span></div>
@@ -64,7 +64,7 @@ try {
     <figure class="figure" aria-labelledby="curve-title">
       <div class="figure-head">
         <div class="figure-title" id="curve-title">How many tokens are still trading, by time since launch</div>
-        <div class="figure-sub">Share of launches with at least one trade after each point in time. Time axis is logarithmic.</div>
+        <div class="figure-sub">Share of coins still being traded at each moment after launch. The time axis stretches the first minutes, where most coins stop.</div>
       </div>
       <?= View::render('range_picker', array('options' => $payload['picker'], 'selected' => 'day')) ?>
       <div class="chart" id="survival-chart" role="img" aria-label="Survival curves of Solana launchpad tokens. The same numbers are in the table below the chart.">
@@ -186,7 +186,7 @@ $sample = Stats::fateSample($day['from'], $day['to'], $counts);
       <ol class="live-list live-list-compact" id="live-feed" aria-live="polite" aria-busy="true">
         <?php for ($i = 0; $i < 5; $i++): ?><li class="live-card is-skeleton" aria-hidden="true"><span class="sk" style="width:40px;height:40px;border-radius:50%"></span><span class="grow"><span class="sk sk-line" style="width:60%"></span><span class="sk sk-line" style="width:35%"></span></span></li><?php endfor; ?>
       </ol>
-      <p class="tiny muted" style="margin-top:8px" id="live-meta">Loading the newest launches from Coingecko&hellip;</p>
+      <p class="tiny muted" style="margin-top:8px" id="live-meta">Loading the newest launches from Coingecko...</p>
     </div>
     <div>
       <div class="section-head"><div><h2 class="h-row"><?= Display::hi('calendar', 'blue') ?>Today so far</h2><p>The early read of today's launches. The full note updates through the day.</p></div></div>
