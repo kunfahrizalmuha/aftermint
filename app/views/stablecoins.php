@@ -21,7 +21,7 @@ foreach ($hist as $d => $h) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('coin') ?>Onchain</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('coin', 'green') ?>Stablecoins on Solana</h1>
-    <p class="lede">The dollars parked on Solana, ready to buy. For every stablecoin with a Solana mint, the supply that actually lives on Solana, read from the mint itself, and how much of each coin's total supply that is.</p>
+    <p class="lede">Digital dollars sitting on Solana, ready to buy with. For every stablecoin issued on Solana: how much of it lives on Solana, read from Solana itself, and what share of that coin's total supply that is.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= e(fmt_usd($data['total'])) ?></b><span>in stablecoins on Solana, across <?= count($R) ?> coins</span></div>

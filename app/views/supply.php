@@ -25,7 +25,7 @@ $tokenList = function ($list) use ($cg) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('layers') ?>Markets</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><a href="#method-h">How it is worked out</a></p>
     <h1 class="h-row"><?= Display::hi('coin', 'orange') ?>Supply overhang: what is still to come</h1>
-    <p class="lede">Market cap counts only the tokens in circulation. Fully diluted value counts every token that can ever exist. The gap is supply that will reach the market through unlocks and emissions. Here it is for every Solana token tracked.</p>
+    <p class="lede">Market cap counts only the coins already in circulation. Fully diluted value counts every coin that will ever exist. The gap is supply still to be released, which can push a price down when it arrives. Here it is for every Solana coin tracked.</p>
   </header>
   <div class="figures four" aria-label="Supply overhang in numbers">
     <div><b class="num"><?= e(fmt_usd($data['mcap'])) ?></b><span>market cap of the <?= fmt_int($data['tokens']) ?> Solana tokens</span></div>

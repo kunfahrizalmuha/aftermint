@@ -41,7 +41,7 @@ foreach ($data['sol_rows'] as $r) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('pulse') ?>Trading</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('pulse', 'orange') ?>Perps and funding</h1>
-    <p class="lede">The leverage on SOL and Solana tokens. Open interest, volume and funding on perpetual futures at <?= e(implode(', ', $data['venues'])) ?>, and open interest against market cap: how much borrowed money sits on a token relative to its size.</p>
+    <p class="lede">How much traders bet on SOL and Solana coins with borrowed money, on <?= e(implode(', ', $data['venues'])) ?>. Bets that are large next to a coin's size can move its price hard.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= e(fmt_usd($data['total_oi'])) ?></b><span>open interest on SOL and <?= count($tokens) ?> Solana tokens</span></div>
@@ -91,7 +91,7 @@ foreach ($data['sol_rows'] as $r) {
             <td><?= e(fmt_usd($c['oi'])) ?></td>
             <td><?= $c['oi_mcap'] !== null ? e(fmt_pct($c['oi_mcap'])) : 'not listed' ?></td>
             <td><?= e(fmt_usd($c['vol'])) ?></td>
-            <td class="<?= tone($c['funding'] === null ? null : $c['funding'] / 100) ?>"><?= e($fr($c['funding'])) ?><small class="muted" style="display:block;font-size:11px"><?= e($who($c['funding'])) ?></small></td>
+            <td class="<?= tone($c['funding'] === null ? null : $c['funding'] / 100) ?>"><?= e($fr($c['funding'])) ?><small class="muted" style="display:block;font-size:13px"><?= e($who($c['funding'])) ?></small></td>
             <td class="left small"><?= e(implode(', ', $c['venues'])) ?></td>
           </tr>
         <?php endforeach; ?>

@@ -8,9 +8,9 @@ $pts = function ($x) use ($minus) {
     }
     $v = round($x * 100, 1);
     if ($v == 0) {
-        return '0 pts';
+        return '0 points';
     }
-    return ($v > 0 ? '+' : $minus) . abs($v) . ' pts';
+    return ($v > 0 ? '+' : $minus) . abs($v) . ' points';
 };
 $sgn = function ($x) use ($minus) {
     if ($x === null) {
@@ -60,7 +60,7 @@ try {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('layers') ?>Markets</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><a href="#method-h">How sectors are built</a></p>
     <h1 class="h-row"><?= Display::hi('layers', 'blue') ?>Solana sector rotation</h1>
-    <p class="lede">Which kinds of Solana tokens are taking share of market cap, and which are losing it: AI, DePIN, payments, RWA, memes, DeFi and more. <?= fmt_int($data['coins']) ?> tokens whose home chain is Solana, rebuilt every six hours from Coingecko market data, with a weekly note written from the numbers.</p>
+    <p class="lede">Which kinds of Solana coins are growing their share of the value of all Solana coins, and which are shrinking: AI, DePIN (networks of real-world devices), payments, real-world assets, memes, DeFi (finance apps) and more. <?= fmt_int($data['coins']) ?> coins created on Solana, updated every six hours from Coingecko data, with a weekly note written from the numbers.</p>
   </header>
 
   <div class="figures four" aria-label="This week in Solana sectors">

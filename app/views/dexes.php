@@ -44,7 +44,7 @@ $split = function ($field) use ($D, $color) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('layers') ?>Markets</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is worked out</a></p>
     <h1 class="h-row"><?= Display::hi('bars', 'blue') ?>Solana DEX share</h1>
-    <p class="lede">Which exchanges carry Solana's trading right now. The <?= (int) $data['pools'] ?> busiest Solana pools of the last 24 hours, grouped by DEX: volume, liquidity, trade size, and whether the flow is SOL and stablecoins or new tokens.</p>
+    <p class="lede">The <?= (int) $data['pools'] ?> busiest Solana trading pools of the last 24 hours, grouped by trading site: how much was traded, how much money sits in each pool, and whether people traded SOL and digital dollars or new coins.</p>
   </header>
   <div class="figures four" aria-label="Solana DEX share in numbers">
     <div><b class="num"><?= e(fmt_usd($T['vol'])) ?></b><span>traded in 24 h through the <?= (int) $data['pools'] ?> busiest pools</span></div>

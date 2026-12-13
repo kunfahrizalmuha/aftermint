@@ -3,7 +3,7 @@
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('search') ?>Research</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><span><?= fmt_int(count($d['rows'])) ?> tokens</span></p>
     <h1 class="h-row"><?= Display::hi('search', 'blue') ?>Solana token screener</h1>
-    <p class="lede">Every Solana token Aftermint tracks, with every metric the site has for it in one table: price moves, performance against SOL, float, turnover, distance from the high, beta, holder concentration and perps. Filter, sort, export.</p>
+    <p class="lede">Every Solana coin Aftermint tracks in one table: price moves, how it did against SOL, how much of it is in circulation, how actively it trades, how far it is from its best price, how hard it swings, how much the biggest wallets hold, and how much is bet on it with borrowed money. Sort, filter, download.</p>
   </header>
 </div>
 <section class="section" style="border-top:0;padding-top:0" aria-label="Screener">

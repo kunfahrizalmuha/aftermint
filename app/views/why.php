@@ -11,7 +11,7 @@ $icon = array('market' => 'line', 'own' => 'pulse', 'sector' => 'layers', 'volum
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('pulse') ?>Analytics</span><span><?= $d ? 'Updated ' . e(fmt_ago($d['updated'])) . ', every 10 minutes' : 'Being built' ?></span></p>
     <h1>Why it moved</h1>
-    <p class="lede">The biggest Solana moves of the last 24 hours, tokens worth $5M or more, with the reasons the data can show. Coingecko's AI Coin Insights is not part of this API key, so no model writes these: every reason is a number you can check on the token's page.</p>
+    <p class="lede">The biggest Solana price moves of the last 24 hours, for coins worth $5M or more. Every reason is a number you can check on the coin's page; no AI writes them.</p>
   </header>
 </div>
 

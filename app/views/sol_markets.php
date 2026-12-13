@@ -19,7 +19,7 @@ foreach (array_slice($byDepth, 0, 6) as $v) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('pulse') ?>Trading</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('bars', 'green') ?>Where SOL trades</h1>
-    <p class="lede">Every SOL market Coingecko tracks on centralized exchanges, next to SOL's onchain trading on Solana DEXes. Volume says where trades are reported; order book depth says where you can actually buy or sell size.</p>
+    <p class="lede">Every place where Coingecko sees SOL traded: exchange companies such as Binance, and trading sites that run on Solana itself. Volume shows where trades are reported; depth, the orders waiting close to the price, shows where you can actually buy or sell a large amount.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= e(fmt_usd($cex)) ?></b><span>SOL traded in 24 h on <?= count($V) ?> exchanges, <?= (int) $data['markets'] ?> markets</span></div>

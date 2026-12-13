@@ -32,7 +32,7 @@ foreach ($stocks as $r) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('coin') ?>Onchain</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('coin', 'orange') ?>Real-world assets on Solana</h1>
-    <p class="lede">Stocks, treasury bills, gold and credit, issued as tokens. For every real-world asset token Coingecko tracks with a Solana mint, how much of it actually lives on Solana, what kind of asset it is, and how Solana's slice compares with the whole market.</p>
+    <p class="lede">Stocks, US Treasury bills, gold and loans, issued as coins. For every real-world asset Coingecko tracks on Solana: how much of it actually lives on Solana, what kind of asset it is, and how Solana's share compares with all of them.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= e(fmt_usd($d['total'])) ?></b><span>of real-world assets live on Solana, across <?= count($R) ?> tokens</span></div>

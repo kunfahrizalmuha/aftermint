@@ -47,7 +47,7 @@ foreach ($C as $c) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('bars') ?>Markets</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('bars', 'purple') ?>Solana against other chains</h1>
-    <p class="lede">Where onchain trading happens today, and how SOL has done against the coins of other base chains. Same measure for every chain: the 100 busiest DEX pools on each, from Coingecko onchain data.</p>
+    <p class="lede">How busy trading on Solana is compared with other blockchains such as Ethereum and Base, and how SOL's price did against their coins. Every chain is measured the same way: its 100 busiest trading pools, from Coingecko data.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= $sol ? e(fmt_pct($sol['share'])) : 'pending' ?></b><span>of DEX volume in the busiest pools across <?= count($C) ?> chains is on Solana (rank <?= (int) $rank ?> of <?= count($C) ?>)</span></div>

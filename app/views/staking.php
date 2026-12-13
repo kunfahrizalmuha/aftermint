@@ -17,7 +17,7 @@ foreach (array_slice($R, 0, 6) as $i => $r) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('coin') ?>Onchain</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('layers', 'purple') ?>Liquid staking on Solana</h1>
-    <p class="lede">Staked SOL you can still trade: jitoSOL, bnSOL, JupSOL, mSOL and the rest. How much SOL each holds, its market share, its exchange rate to SOL, and the staking yield its price implies.</p>
+    <p class="lede">jitoSOL, bnSOL, JupSOL, mSOL and the rest: how much SOL each holds, its share, how many SOL one receipt coin is worth, and the yearly yield its price implies.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= e($solM($data['total_sol'])) ?></b><span>held in <?= count($R) ?> liquid staking tokens, <?= e(fmt_usd($data['total_sol'] * $data['sol_price'])) ?></span></div>

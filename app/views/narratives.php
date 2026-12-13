@@ -64,7 +64,7 @@ foreach (array_slice($best, 0, 6) as $r) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('grid') ?>Markets</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('grid', 'purple') ?>Narratives map</h1>
-    <p class="lede">Every crypto narrative Coingecko tracks, from AI agents to tokenized gold: where the money is, where it moved today, and where trading is hottest for its size. Narratives with Solana in them carry a purple outline.</p>
+    <p class="lede">Every crypto trend Coingecko tracks, from AI agents to gold issued as coins: where the money is, how each did today, and where trading is busiest for its size. Trends that include Solana coins have a purple outline.</p>
   </header>
   <div class="figures four">
     <div><b class="num"><?= (int) $d['count'] ?></b><span>narratives with $50M+ market cap (chains, architecture groups and indexes left out)</span></div>

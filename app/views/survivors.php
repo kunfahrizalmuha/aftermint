@@ -5,7 +5,7 @@
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('users') ?>Analytics</span><span><?= $day ? 'Launch day ' . e(gmdate('F j', strtotime($day . ' UTC'))) . ', the latest final census day' : 'Waiting for the first final census day' ?></span></p>
     <h1>Survivor holders</h1>
-    <p class="lede">Most launchpad tokens stop trading within minutes. These are the wallets that turn up again and again among the top 25 holders of the ones still trading three days after launch. Pools, bonding curves and other program accounts are removed with a cryptographic check, so what is left are wallets someone controls.</p>
+    <p class="lede">Most launchpad coins stop trading within minutes. These are the wallets that show up again and again among the 25 biggest holders of the few coins still trading three days after launch. Trading pools and other accounts run by programs are left out, so what remains are wallets a person controls.</p>
   </header>
 
   <div id="sv-stage" aria-busy="true">

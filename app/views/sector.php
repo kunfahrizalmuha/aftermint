@@ -33,7 +33,7 @@ foreach (array_slice($R, 0, 6) as $r) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('layers') ?>Sector deep dive</span><span>Updated <?= e(gmdate('F j, H:i', $d['updated'])) ?> UTC</span><a href="<?= e(am_url('/sectors')) ?>">All sectors</a></p>
     <h1 class="h-row"><span class="key key-sq" style="background:<?= $m['color'] ?>;width:18px;height:18px"></span><?= e($m['name']) ?> on Solana</h1>
-    <p class="lede">Every Solana-native token in the <?= e($m['name']) ?> sector: size, returns against SOL, risk, distance from the high, float and holders, with what the numbers say about the sector as a whole.</p>
+    <p class="lede">Every coin created on Solana in the <?= e($m['name']) ?> group: its size, how it did against SOL, how hard it swings, how far it is from its best price, how much of it is in circulation and who holds it, with what the numbers say about the group as a whole.</p>
     <nav class="sector-tabs" aria-label="Other sectors">
       <?php foreach ($d['all'] as $x): ?><a href="<?= e(am_url('/sector/' . $x['key'])) ?>"<?= $x['key'] === $d['key'] ? ' aria-current="page"' : '' ?>><span class="key key-sq" style="background:<?= $x['color'] ?>"></span><?= e($x['name']) ?></a><?php endforeach; ?>
     </nav>

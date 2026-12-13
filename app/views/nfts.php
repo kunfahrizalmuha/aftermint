@@ -31,7 +31,7 @@ $cell = function ($r) use ($cgn) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('grid') ?>Markets</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">How it is worked out</a></p>
     <h1 class="h-row"><?= Display::hi('grid', 'purple') ?>Solana NFT pulse</h1>
-    <p class="lede">The top Solana NFT collections on Coingecko: what they are worth, what traded today, and how floors moved. Floors are shown in SOL and in dollars side by side, so a move in SOL is not mistaken for a move in demand.</p>
+    <p class="lede">What the top Solana collections on Coingecko are worth, what sold today, and how their floors moved. Prices are shown in SOL and in dollars side by side, so a change in SOL's own price is not mistaken for a change in demand.</p>
   </header>
   <div class="figures four" aria-label="Solana NFTs in numbers">
     <div><b class="num"><?= e(fmt_usd($S['mcap'])) ?></b><span>market cap of the top <?= (int) $data['top_n'] ?> collections, <?= e($sol($S['mcap_sol'])) ?></span></div>
@@ -71,7 +71,7 @@ $cell = function ($r) use ($cgn) {
       <div class="section-head"><div><h2 id="mv-h" class="h-row"><?= Display::hi('fire', 'orange') ?>Busiest today</h2><p>Most traded collections in the last 24 hours.</p></div></div>
       <ol class="mover-list">
         <?php foreach (array_slice($visible($data['busiest']), 0, 8) as $r): ?>
-          <li><?= $cell($r) ?><span class="mv"><?= e(fmt_usd($r['vol'])) ?><small class="muted" style="display:block;font-size:12px;font-weight:500"><?= fmt_int($r['sales']) ?> sales</small></span></li>
+          <li><?= $cell($r) ?><span class="mv"><?= e(fmt_usd($r['vol'])) ?><small class="muted" style="display:block;font-size:13px;font-weight:500"><?= fmt_int($r['sales']) ?> sales</small></span></li>
         <?php endforeach; ?>
       </ol>
     </div>

@@ -37,7 +37,7 @@ $thead = '<thead><tr><th class="left" scope="col">Pool</th><th scope="col">24 h 
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('shield') ?>Markets</span><span>Updated <?= $age < 120 ? 'just now' : round($age / 60) . ' min ago' ?></span><a href="#method-h">The signals</a></p>
     <h1 class="h-row"><?= Display::hi('shield', 'orange') ?>Is the volume real?</h1>
-    <p class="lede">A volume check of Solana's <?= (int) $data['pools'] ?> busiest pools. For each one: how many wallets actually traded it, how many trades each made, how much each moved, and how often the pool's liquidity turned over. Signals, not proof.</p>
+    <p class="lede">Is the trading real? For Solana's <?= (int) $data['pools'] ?> busiest trading pools: how many different wallets traded, how many trades each made, how much each moved, and how often the money in the pool changed hands. Heavy trading by a handful of wallets is a warning sign, not proof.</p>
   </header>
   <div class="figures four" aria-label="Volume check in numbers">
     <div><b class="num"><?= e(fmt_usd($tokVol)) ?></b><span>traded in 24 h through the <?= (int) $data['token_pools'] ?> token pools in the top <?= (int) $data['pools'] ?></span></div>

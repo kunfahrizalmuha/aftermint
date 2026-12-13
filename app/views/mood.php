@@ -32,7 +32,7 @@ foreach ($d['parts'] as $p) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('pulse') ?>Markets</span><span>Updated <?= e(gmdate('H:i', $d['updated'])) ?> UTC</span><a href="#method-h">How it is measured</a></p>
     <h1 class="h-row"><?= Display::hi('pulse', 'orange') ?>Solana market mood</h1>
-    <p class="lede">One number from 0 (fear) to 100 (greed) for the Solana market, made of <?= count($d['parts']) ?> readings you can check one by one: trend, breadth, leverage and launch activity. No black box.</p>
+    <p class="lede">One number from 0 (fear) to 100 (greed) for the Solana market, made of <?= count($d['parts']) ?> readings you can check one by one: is the price trend up, how many coins are rising, how much traders borrow to bet, and how busy new launches are.</p>
   </header>
 </div>
 

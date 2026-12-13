@@ -5,7 +5,7 @@ $cov = $board['coverage'];
 <div class="container">
   <header class="page-head">
     <h1>Solana launchpads, compared by how long their tokens last</h1>
-    <p class="lede">Every token launched on <?= count(Launchpads::all()) ?> tracked launchpads, measured at least three days after launch. Half-life is the median time from launch to a token's last trade.</p>
+    <p class="lede">Every coin launched on <?= count(Launchpads::all()) ?> launchpads, each checked again three days after launch. Half-life is how long it took for half of a launchpad's coins to stop trading.</p>
     <p class="meta-line"><span><span class="dot-live" aria-hidden="true"></span><?= fmt_int($cov['tokens']) ?> tokens in the census</span><a href="<?= e(am_url('/methodology')) ?>">How it is measured</a></p>
   </header>
 
