@@ -277,11 +277,34 @@ class Api
                         am_json(array('message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
                     }
                     if (!$tx) {
-                        am_json(array('message' => 'This wallet has no empty token accounts to close. Nothing to reclaim right now.'), 422);
+                        // Nothing to build for this wallet. Say where a real Reclaim transaction can still be inspected,
+                        // so a tester with an empty wallet is not left without one.
+                        $see = am_abs('/api/reclaim/preview/' . $acct);
+                        am_json(array('message' => 'This wallet has no empty token accounts to close, so there is nothing to reclaim right now. To see exactly what a Reclaim transaction contains, open ' . $see . ' (it decodes one built for a public wallet that has empty accounts).',
+                            'empty_accounts' => 0, 'inspect' => $see, 'mainnet_proof' => 'https://explorer.solana.com/tx/' . Solana::MAINNET_PROOF), 422);
                     }
                     am_json(array('type' => 'transaction', 'transaction' => $tx['transaction'], 'message' => $tx['message'], 'closes' => $tx['closes'], 'sol' => $tx['sol'], 'fee_sol' => $tx['fee_sol'], 'left_after' => $tx['left_after'], 'simulated' => $tx['simulated'], 'bytes' => $tx['bytes']));
                     break;
                 case 'reclaim':
+                    if ($arg === 'preview') {
+                        // The Reclaim transaction for a wallet, decoded and checked; an example wallet's when it has none.
+                        $who = isset($seg[2]) && $seg[2] !== '' ? $seg[2] : Solana::EXAMPLE_WALLETS[0];
+                        if (!am_is_solana_address($who)) {
+                            throw new ToolError('Pass a Solana wallet address: /api/reclaim/preview/{address}.');
+                        }
+                        if (!am_rate('rpc', 60, 600)) {
+                            am_json(array('error' => 'busy', 'message' => 'That is a lot of requests in a short time. Try again in a few minutes.'), 429);
+                        }
+                        try {
+                            am_json(Solana::preview($who));
+                        } catch (ToolError $ex) {
+                            throw $ex;
+                        } catch (Throwable $ex) {
+                            am_rethrow_busy($ex);
+                            am_log('reclaim preview: ' . $ex->getMessage());
+                            am_json(array('error' => 'rpc', 'message' => 'Solana RPC did not answer in time. Try again in a moment.'), 503);
+                        }
+                    }
                     if (!am_is_solana_address($arg)) {
                         throw new ToolError('Pass a Solana wallet address: /api/reclaim/{address}.');
                     }
@@ -377,6 +400,23 @@ class Api
                         Alerts::handle($u);
                     }
                     am_json(array('ok' => true));
+                    break;
+                case 'verify':
+                    // Evidence for the headline claims, readable without a key or a wallet.
+                    if ($arg === '') {
+                        am_json(Proof::index(), 200, 300);
+                    }
+                    if ($arg !== 'survival') {
+                        am_json(array('error' => 'not_found', 'message' => 'Use ' . am_abs('/api/verify') . ' or ' . am_abs('/api/verify/survival') . '.'), 404);
+                    }
+                    if (!am_rate('verify', 30, 600)) {
+                        am_json(array('error' => 'busy', 'message' => 'Too many recounts in a short time. Try again in a few minutes.'), 429);
+                    }
+                    $which = isset($_GET['date']) ? (string) $_GET['date'] : (isset($_GET['range']) ? (string) $_GET['range'] : 'week');
+                    am_json(Proof::survival($which), 200, 300);
+                    break;
+                case 'health':
+                    am_json(Proof::health(), 200, 30);
                     break;
                 case 'census.csv':
                     self::csv();
@@ -504,7 +544,7 @@ class Api
         header('Content-Disposition: attachment; filename="aftermint-census-' . $date . '.csv"');
         header('Cache-Control: public, max-age=600');
         $out = fopen('php://output', 'w');
-        fputcsv($out, array('token_address', 'launchpad', 'launch_pool', 'name', 'symbol', 'launched_at_utc', 'last_trade_at_utc', 'lifespan_seconds', 'status_when_measured', 'measured_at_utc', 'graduated', 'graduated_at_utc', 'volume_24h_usd_when_measured', 'fdv_usd_when_measured', 'theme_tag', 'last_trade_in_batch', 'source'));
+        fputcsv($out, array('token_address', 'launchpad', 'launch_pool', 'name', 'symbol', 'launched_at_utc', 'last_trade_at_utc', 'lifespan_seconds', 'status_when_measured', 'measured_at_utc', 'graduated', 'graduated_at_utc', 'volume_24h_usd_when_measured', 'fdv_usd_when_measured', 'theme_tag', 'last_trade_in_batch', 'source', 'liquidity_usd_at_day3'));
         $st = Db::pdo()->prepare('SELECT * FROM tokens WHERE created_ts >= ? AND created_ts < ? ORDER BY created_ts');
         $st->execute(array($from, $from + 86400));
         while ($r = $st->fetch()) {
@@ -517,6 +557,9 @@ class Api
                 gmdate('Y-m-d H:i:s', (int) $r['observed_ts']), (int) $r['graduated'],
                 $r['grad_ts'] ? gmdate('Y-m-d H:i:s', (int) $r['grad_ts']) : '',
                 $r['vol24'], $r['fdv'], Themes::name((int) $r['theme']), (int) $r['swept'], 'Data provided by Coingecko',
+                // Money in its pools at the day 3 measurement, 0 for a token that had stopped trading by then: the "real liquidity"
+                // count. A later re-check may mark the token stopped; this column keeps the day 3 value.
+                $r['reserve3'] === null ? '' : round((float) $r['reserve3'], 2),
             ));
         }
         fclose($out);

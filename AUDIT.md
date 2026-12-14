@@ -1,6 +1,6 @@
 # Aftermint audit
 
-**Version 2.5.1 · December 7, 2026, tested again December 9 and 10 · live site https://aftermint-production.up.railway.app**
+**Version 2.5.5. First audit December 7, 2026; tested again December 9, 10, 13 and 15. Live site https://aftermint-production.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/) and run against the live site. Nothing here asks you to take our word for it.
 
@@ -12,7 +12,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 | The numbers are real | Every number comes from the Coingecko Pro API. An independent script that shares no code with the app reads Coingecko directly and gets the same numbers. |
 | The Solana transaction is safe | The Reclaim transaction is decoded byte by byte: it only closes the signer's own empty token accounts and returns the rent to the signer. Seven such transactions were sent and confirmed on Solana devnet, the last with the December 13 format that leaves room for the wallet's own checks. |
 | Secrets stay secret | No key or token is in the code or in any commit; private files are refused by the live server. |
-| It is safe to use | Three rounds of review (December 7, 9 and 13): our own checks, an independent AI code reviewer, a black-box test of the live site and a report from mainnet use. Together they found 39 issues: 4 high, 13 medium, 20 low and 2 informational. All are fixed, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
+| It is safe to use | Four rounds of review (December 7, 9, 13 and 15): our own checks, an independent AI code reviewer, a black-box test of the live site, a report from mainnet use and an automated outside checker. Together they found 45 issues: 4 high, 15 medium, 24 low and 2 informational. All are fixed, most with a test that proves it. The rest is listed under [Known limits](#known-limits). Details in [Security review](#security-review). |
 
 ## Run again on December 9, 2026
 
@@ -42,10 +42,13 @@ chrome --headless=new --remote-debugging-port=9222
 node tests/browser_check.mjs out.json 1280 && node tests/browser_check.mjs out.json 390
 node tests/browser_flows.mjs
 
-# 4. Reclaim on Solana devnet, end to end (a throwaway wallet; see the script header)
+# 4. The census half-life (and with --range all the real liquidity share) recounted from the public CSVs
+python tests/check_census.py
+
+# 5. Reclaim on Solana devnet, end to end (a throwaway wallet; see the script header)
 php tests/devnet_reclaim.php fund
 
-# 5. Security: the app code, the Ask link filter, and HTTP checks against a local copy (php -S 127.0.0.1:8231 index.php)
+# 6. Security: the app code, the Ask link filter, and HTTP checks against a local copy (php -S 127.0.0.1:8231 index.php)
 php tests/security_unit.php && node tests/link_filter_check.mjs && python tests/security_http.py
 ```
 
@@ -59,10 +62,10 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 | The features work, not just the pages | 20 of 20 user flows passed, each checked by its result: search, Ask, token check, live holders and trades, wallet check, thread studio, statements, glossary, dark mode, docs tabs, date range, treasury break-even, TV, the recap video on its canvas, screener, compare, the Telegram bot emulator, the phone menu, copy. | `tests/browser_flows.mjs` |
 | The numbers come from Coingecko | Read independently from Coingecko at the same moment: SOL price 0.00% apart (the site caches for minutes, so this can drift a little); SOL held by public companies identical (18,822,495 SOL); BONK price 0.00% apart. The app's own audit (`php bin/audit.php`, fresh Coingecko reads, no cache): 15 of 15 checks pass, among them 40 random census tokens re-read onchain, one census minute re-counted, USDC supply on Solana, SOL open interest, BONK top 10 share, the Mad Lads floor. | `tests/verify_live.py`, `bin/audit.php` |
 | The census is real | December 2, 2026: 43,507 tokens in the CSV and in the API. Tokens picked at random from that day (8 per run, 20 in one run) each exist on Coingecko with the same name or symbol and the same launch time. The site masks a short list of slurs in token names; such a token is matched by address and launch time, and the CSV keeps the raw name. | `tests/verify_live.py`, `/datasets` |
-| Reclaim moves real SOL, correctly | Seven Reclaim transactions confirmed on Solana devnet with a throwaway wallet: three through the Blink as a wallet calls it, three through the web page with a Wallet Standard wallet, and one on December 13 in the current format (network fee set, under 800 bytes). Each closed 4 empty token accounts (3 Token, 1 Token-2022), returned 0.003018 SOL of rent to the signer, paid a 5,000 lamport fee, carried the memo "Aftermint Reclaim", left an account that still held tokens untouched, and nothing else. Links below. | `tests/devnet_reclaim.php`, the explorer links |
+| Reclaim moves real SOL, correctly | On mainnet: the live Blink built a Reclaim for a test wallet, which signed it ([49HT3y6C...](https://explorer.solana.com/tx/49HT3y6Cn4BdTTwnKtE35ziCSjMK7JPqSuQfRQQ135dn2AaxvGdhNizzTxVpxAb6afx5cXmvSxCAURXEL5rUDioe), December 15: three accounts closed, rent back, finalized). Seven Reclaim transactions confirmed on Solana devnet with a throwaway wallet: three through the Blink as a wallet calls it, three through the web page with a Wallet Standard wallet, and one on December 13 in the current format (network fee set, under 800 bytes). Each closed 4 empty token accounts (3 Token, 1 Token-2022), returned 0.003018 SOL of rent to the signer, paid a 5,000 lamport fee, carried the memo "Aftermint Reclaim", left an account that still held tokens untouched, and nothing else. Links below. | `tests/devnet_reclaim.php`, the explorer links |
 | The Blink can only close your own empty accounts | The transaction the live Blink returns for a real mainnet wallet, decoded: up to 12 CloseAccount instructions, each sending the rent to the wallet that signs and owned by it, one memo, and the network fee setting (compute unit limit and price). No transfer, no other program, one signer, at most 800 bytes so the wallet has room for its own safety checks. The server never holds a key; the wallet signs. | `tests/verify_live.py` |
 | The Blink follows the Solana Actions spec | `GET /api/actions/reclaim` answers type, icon, title, description, label and actions, with `Access-Control-Allow-Origin: *`, `X-Action-Version` and `X-Blockchain-Ids`; `/actions.json` maps `/reclaim` and `/token/*`. Dialect's dial.to viewer was paused in late 2026, so the site opens its Blinks on its own page, `/blink`. | `tests/verify_live.py` |
-| The API and the MCP server are real | 79 endpoints answered with parsed, non-empty JSON and no broken values; bad input gets a clear 4xx. The MCP server lists 52 tools and every one answered with arguments built from its own schema. OpenAPI spec: 69 paths. | `tests/api_check.py` |
+| The API and the MCP server are real | 79 endpoints answered with parsed, non-empty JSON and no broken values; bad input gets a clear 4xx. The MCP server lists 52 tools and every one answered with arguments built from its own schema. OpenAPI spec: 73 paths (69 before the fourth round added the proof routes). | `tests/api_check.py` |
 | The Telegram bot works | On the live server the bot's log shows each real update handled; Telegram's `getMe` reports inline mode on. Without Telegram, 45 flows (private chat and group, buttons that edit in place, commands, pasted token and wallet, alerts, digest) and every page as a bot screen pass Telegram's limits. | `tests/bot_check.php`, `tests/bot_pages.php` |
 | Ask never invents a number | The default engine fills fixed templates with numbers from the same data; no model writes the answer. Twelve questions answered, including "Is this financial advice?" (answer: no). | `tests/api_check.py` |
 | No broken links | 192 of 937 internal links checked (every link, plus samples of the token, wallet and coin families): 0 broken. | `tests/api_check.py` |
@@ -173,7 +176,29 @@ What was checked on mainnet (read-only, nothing signed): 15 real wallets with be
 
 On chain, with the new format, on devnet: [WYQpxt95...](https://explorer.solana.com/tx/WYQpxt95RjbJotkgNKMfTkcva23KxiHJmbbADs44wY1rFj3pbF2Bx7mLuAWjLuhYBydVRjuS8x7aNphVNrSzBhu?cluster=devnet). It closed 4 empty accounts (3 Token, 1 Token-2022) and left the account holding 5 tokens alone. The rent came back exactly. The fee was 5,760 lamports: 5,000 base and 760 priority. The memo is there and the transaction is finalized.
 
-Not tested: a real Phantom signature on mainnet. The test wallet above reproduces the reported failure and its fix, but it imitates Phantom's behaviour rather than running Phantom.
+Not tested: a real Phantom signature on mainnet. The test wallet above reproduces the reported failure and its fix, but it imitates Phantom's behaviour rather than running Phantom. Since the fourth round a Reclaim is confirmed on mainnet, signed by a script holding a test wallet's key; still not by Phantom itself.
+
+### Fourth round, December 15, 2026: claims an outside checker could not verify
+
+An automated checker that works only with public URLs and a burner wallet reported two claims as unverified. Both were real gaps in the evidence, not in the product, and both are closed. Looking for more of the same found four other issues:
+
+| # | Severity | What went wrong | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| 40 | Medium | "Reclaim transaction unverified": the checker's burner wallet held no empty token accounts, so the Blink answered "nothing to reclaim" and the checker never saw a transaction to inspect. | `/api/reclaim/preview/{address}` returns the exact unsigned transaction, every account with its role, every instruction in words, six safety checks (unsigned, the wallet is the only signer, known programs only, no System program so no SOL transfer, every CloseAccount sends the rent to the wallet and is authorized by it, under 800 bytes) and a Solana Explorer inspector link for the same bytes. For a wallet with nothing to close it builds the transaction for a public example wallet instead. The Blink's answer for an empty wallet and the Reclaim page's empty state link there. | `tests/verify_live.py` "Reclaim preview" decodes the bytes again, independently |
+| 41 | Medium | "Census survival figure unverified": the 2.1 minute half-life could not be recounted from the public endpoints (the checker opened `/api/survivor-holders`, a different dataset). | [`/api/verify/survival`](https://aftermint-production.up.railway.app/api/verify/survival) recounts the half-life from the census rows with plain SQL, separately from the Kaplan-Meier curve the site draws, and gives the raw CSV of every day in the range and random tokens to open on GeckoTerminal. [`/api/verify`](https://aftermint-production.up.railway.app/api/verify) lists every headline claim with its value and evidence; `llms.txt` lists these routes first and `robots.txt` allows them. `tests/check_census.py` recounts from the CSVs alone. | Week of December 4 to 10: 294,338 tokens in the CSVs, recounted half-life 125.0 s, site 124.7 s (0.2% apart) |
+| 42 | Low | The real liquidity share (about 2% at day 3) could not be recounted: the CSV had no liquidity column. | The census CSV gains `liquidity_usd_at_day3` as its last column (the others are unchanged); `/api/liquidity` gives the counts. The column keeps the day 3 value on purpose: a later re-check can mark a token stopped, so filtering on today's status would undercount (a first recount that did so got 1.27%). | `tests/check_census.py --range all` on the live site: 10,909 of 464,020 tokens (2.35%), the same as `/api/liquidity`; half-life over the whole census 127.0 s recounted, 126.6 s on the site |
+| 43 | Low | Found while testing on mainnet: the pages said every token account locks "about 0.002 SOL". Solana lowered rent, so a new token account holds 754,475 lamports (about 0.00075 SOL); only accounts made before hold about 0.002. The amounts Reclaim shows were always right, because they are read from each account. | The text reads "0.0008 to 0.002 SOL" in all 13 places. | `getMinimumBalanceForRentExemption(165)` on mainnet: 754,475 |
+| 45 | Low | Found by opening the URL the checker had tried: `/api/survivor-holders?date=2026-12-10` said 40,752 launches while the census has 43,774 for that day. The list treated a day as final at 90 of its 96 launch windows and then kept it for a week, so it froze while the day was still filling; any `?date=` for an unfinished day did the same. | The cache now follows how many windows of the day are measured (a filling day is rebuilt at most every two hours), the latest day is the newest one with all 96 windows, and an unfinished day says so (`complete`, `windows_measured`, a note). | December 10 now answers 43,774 launches, complete; December 11 answers "82 of 96 launch windows" |
+| 44 | Low | Nothing public showed that the collector and the bot keep running. | [`/api/health`](https://aftermint-production.up.railway.app/api/health): when the collector last ran, how far the census reaches, today's early read, when the bot last polled. | `tests/verify_live.py` "collector running" |
+
+Reclaim on mainnet, end to end, with the checker's own burner wallet (its owner provided the key for this test; it was read from a file by the test script and never printed or stored):
+
+1. Three empty token accounts created for the wallet (CreateAccountWithSeed and InitializeAccount3 on the USDC mint): [61KH7MYy...](https://explorer.solana.com/tx/61KH7MYyYhzRnrz24iEM6FYpF3nXGwbeF8f14eEfeFWkNYcYwbeCbEQAurKSQhRauCyemZUiZncA33JLSP7snPmG).
+2. The live Blink asked for the Reclaim. Before signing, every instruction was decoded: a compute unit limit (35,000) and price (20,000 micro-lamports), three CloseAccount sending the rent to the wallet, one memo. Nothing else.
+3. Signed by the wallet and sent: [49HT3y6C...](https://explorer.solana.com/tx/49HT3y6Cn4BdTTwnKtE35ziCSjMK7JPqSuQfRQQ135dn2AaxvGdhNizzTxVpxAb6afx5cXmvSxCAURXEL5rUDioe), finalized, 429 bytes, 23,238 compute units, 0.002263 SOL of rent back. `/api/solana/status` reported it finalized. The whole test cost the wallet 0.000013 SOL in fees.
+4. Three new empty token accounts were then left in the same wallet ([5Na5LgER...](https://explorer.solana.com/tx/5Na5LgERaqgE9dnXx5NWaVHQe8Mdo8ffq7EzLRRRizXoyGGf4xx4h3rVdNKWn42hTooH8s7WJcwoeGtjBUcGCPRr)), so the checker's next run gets its own Reclaim transaction from the Blink (429 bytes, 3 CloseAccount) instead of "nothing to reclaim".
+
+A coincidence a checker may notice: December 1 and December 10 both have exactly 43,774 tokens. Checked: the two CSVs share no token, their launch times fall on their own days, and their launchpad mix differs (Pump.fun 40,284 against 40,929).
 
 ### Security tests
 

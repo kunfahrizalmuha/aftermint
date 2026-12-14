@@ -30,7 +30,7 @@ $tg = Alerts::link();
       <a class="how-card" href="<?= e(am_url('/token')) ?>"><b>1. Check a coin</b><span>Paste its address (the long code you copy from Pump.fun, a wallet or an explorer). You get a plain verdict, the odds from coins like it, and a 0 to 100 risk score with every point explained.</span></a>
       <a class="how-card" href="<?= e(am_url('/changes')) ?>"><b>2. Understand today's market</b><span>"What changed today" and "Why it moved" answer in a few sentences, each with its numbers. No charts to decode.</span></a>
       <a class="how-card" href="<?= e(am_url('/alerts')) ?>"><b>3. Get it on your phone</b><span>A free Telegram bot does all of this in a chat, and messages you when a coin you watch dies or jumps.</span></a>
-      <a class="how-card" href="<?= e(am_url('/wallet')) ?>"><b>4. Look at your own wallet</b><span>See which of your coins died, and get back the small deposit (about 0.002 SOL each) that dead coins keep locked in your wallet.</span></a>
+      <a class="how-card" href="<?= e(am_url('/wallet')) ?>"><b>4. Look at your own wallet</b><span>See which of your coins died, and get back the small deposit (0.0008 to 0.002 SOL each) that dead coins keep locked in your wallet.</span></a>
     </div>
     <p class="small muted">Everything else on the site (58 pages) goes deeper on one question each. Every page starts with an "In plain words" box that says what it answers.</p>
   </section>

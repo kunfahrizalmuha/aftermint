@@ -79,7 +79,7 @@ $groups = array(
         array('/themes', 'tag', 'blue', 'Launch themes', 'Do dog, cat or AI coins last longer? Every name theme, measured.', 'Every theme, every launchpad'),
         array('/token', 'search', 'blue', 'Token check', 'Is it still trading, how old is it, what are its odds of lasting a day?', 'Live holders and trades'),
         array('/wallet', 'users', 'green', 'Wallet check', 'How many of your picks are dead, and what they cost you.', 'Connect a wallet or paste one'),
-        array('/reclaim', 'wallet', 'orange', 'Reclaim SOL', 'Get back the SOL locked in your empty token accounts. Your wallet signs, we never hold a key.', 'About 0.002 SOL per account'),
+        array('/reclaim', 'wallet', 'orange', 'Reclaim SOL', 'Get back the SOL locked in your empty token accounts. Your wallet signs, we never hold a key.', '0.0008 to 0.002 SOL per account'),
         array('/survivors', 'users', 'purple', 'Survivor holders', 'Wallets that keep turning up among the holders of the coins that lasted.', 'Exchange and program wallets left out'),
     )),
     array('Today', 'What moved and what changed, with the reasons', array(

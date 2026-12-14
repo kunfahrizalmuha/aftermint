@@ -149,7 +149,7 @@ class Bot
             return 'live data';
         }
         if ($act === 'sv') {
-            return Cache::read('survholders_v1_' . Survivors::latestDay()) ? null : 'the survivors';
+            return Survivors::built() ? null : 'the survivors';
         }
         if ($act === 'th') {
             return Cache::get('stmt_bank_v1', 120) === null && $arg !== '' ? 'today\'s data' : null;

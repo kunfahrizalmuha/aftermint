@@ -339,6 +339,9 @@ class Tools
         return array(
             'definition' => 'Still trading, with at least $1,000 in its pools, the given number of days after launch. Share of all launches.',
             'day3' => self::r($l['day3']),
+            'tokens' => $l['n'],
+            'liquid_day3' => $l['liquid3'],
+            'check' => am_abs('/api/verify/survival?range=all'),
             'day7' => $l['day7'] === null ? 'pending, first result ' . gmdate('Y-m-d', $l['first7']) : self::r($l['day7']),
             'day30' => $l['day30'] === null ? 'pending, first result ' . gmdate('Y-m-d', $l['first30']) : self::r($l['day30']),
         );

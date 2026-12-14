@@ -41,7 +41,7 @@ $buttons = isset($m['links']['actions']) ? $m['links']['actions'] : array();
       </div>
       <ul class="small" style="margin-top:14px">
         <li><b>Closes empty token accounts, nothing else.</b> Accounts that still hold tokens are never touched.</li>
-        <li><b>Simulated on Solana first</b>, then shown in your wallet. You pay only the network fee, about 0.000005 SOL.</li>
+        <li><b>Simulated on Solana first</b>, then shown in your wallet. You pay only the network fee, about 0.000006 SOL.</li>
         <li><b>Your keys stay in your wallet.</b> Aftermint only builds the transaction.</li>
       </ul>
       <?php if (!empty($a['mint'])): ?><p class="small"><a href="<?= e(am_url('/token/' . $a['mint'])) ?>">The full check of this token</a></p><?php endif; ?>

@@ -2726,6 +2726,10 @@
         if (!d.accounts) {
           res.appendChild(el('p', { class: 'rc-big' }, [el('b', { text: 'Nothing to reclaim.' })]));
           res.appendChild(el('p', { class: 'muted', text: 'This wallet has no empty token accounts. Every account it owns still holds tokens.' }));
+          // Testers with a fresh wallet still get to see what Reclaim would ask them to sign.
+          res.appendChild(el('p', { class: 'small muted' }, [document.createTextNode('Want to see what a Reclaim transaction contains? '),
+            el('a', { href: url('/api/reclaim/preview/' + addr), target: '_blank', rel: 'noopener', text: 'Open an example, decoded and checked' }),
+            document.createTextNode(', or '), el('a', { href: 'https://explorer.solana.com/tx/49HT3y6Cn4BdTTwnKtE35ziCSjMK7JPqSuQfRQQ135dn2AaxvGdhNizzTxVpxAb6afx5cXmvSxCAURXEL5rUDioe', target: '_blank', rel: 'noopener', text: 'one confirmed on Solana' }), document.createTextNode('.')]));
           return;
         }
         res.appendChild(el('p', { class: 'rc-big' }, [el('b', { text: fmtSol(d.sol) + ' SOL' }), document.createTextNode(' locked in ' + F.int(d.accounts) + ' empty token account' + (d.accounts === 1 ? '' : 's') + '.')]));

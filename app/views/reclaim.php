@@ -4,7 +4,7 @@ $wk = $board && empty($board['empty']) ? $board['ranges']['week']['all'] : null;
 $action = am_abs('/api/actions/reclaim');
 $page = am_abs('/reclaim');
 $blink = Solana::blinkUrl('/api/actions/reclaim');
-$post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your wallet. Reclaim it in one transaction, as a Solana Blink built on Coingecko and Solana data:';
+$post = 'Every dead Solana token leaves up to 0.002 SOL of rent locked in your wallet. Reclaim it in one transaction, as a Solana Blink built on Coingecko and Solana data:';
 ?>
 <div class="container">
   <header class="page-head">
@@ -24,11 +24,12 @@ $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your w
     <aside class="note-card prose" style="align-self:start">
       <h2 class="h-row" style="font-size:1.2rem;margin-top:0"><?= Display::hi('shield', 'blue') ?>What the transaction does</h2>
       <ul class="small">
-        <li><b>Closes empty token accounts, nothing else.</b> Up to 20 per transaction, with the SPL Token program's CloseAccount instruction. The rent goes back to your wallet.</li>
+        <li><b>Closes empty token accounts, nothing else.</b> Up to 12 per transaction, with the SPL Token program's CloseAccount instruction, so your wallet keeps room for its own safety checks. The rent goes back to your wallet.</li>
         <li><b>Cannot touch tokens.</b> Only accounts with a zero balance are included, and the token program itself refuses to close an account that still holds anything.</li>
-        <li><b>Says what it did.</b> A memo on the transaction reads "Aftermint Reclaim: closed N empty token accounts".</li>
-        <li><b>Checked twice before you sign.</b> Aftermint simulates it on Solana first, then your wallet shows it to you. You pay only the network fee, about 0.000005 SOL. Aftermint takes nothing.</li>
+        <li><b>Says what it did.</b> A memo on the transaction reads, for example, "Aftermint Reclaim: 3 empty accounts, 0.002263 SOL rent back".</li>
+        <li><b>Checked twice before you sign.</b> Aftermint simulates it on Solana first, then your wallet shows it to you. You pay only the network fee, about 0.000006 SOL. Aftermint takes nothing.</li>
         <li><b>Your keys stay in your wallet.</b> Aftermint only builds the transaction; your wallet signs and sends it.</li>
+        <li><b>See for yourself.</b> <a href="<?= e(am_url('/api/reclaim/preview')) ?>" target="_blank" rel="noopener">An example transaction, decoded and checked</a>, and <a href="https://explorer.solana.com/tx/<?= e(Solana::MAINNET_PROOF) ?>" target="_blank" rel="noopener">one confirmed on Solana</a>.</li>
       </ul>
     </aside>
   </div>
@@ -58,6 +59,7 @@ $post = 'Every dead Solana token leaves about 0.002 SOL of rent locked in your w
         <li><code>POST /api/actions/reclaim</code> with <code>{"account": "&lt;address&gt;"}</code> returns the base64 transaction to sign.</li>
         <li><code>/actions.json</code> maps this page to the Action, so a shared <code>/reclaim</code> link can unfold into a Blink.</li>
         <li><code>/api/reclaim/{address}</code> is the read-only scan, also the MCP tool <code>reclaimable_rent</code>.</li>
+        <li><code>/api/reclaim/preview/{address}</code> returns the transaction decoded, with six safety checks and a Solana Explorer inspector link. A wallet with nothing to close gets an example wallet's transaction.</li>
       </ul>
     </aside>
   </div>

@@ -7,7 +7,7 @@ It shares no code with the app, so a pass means the site's numbers and transacti
 
 Standard library only. Exit code 1 if any check fails.
 """
-import argparse, base64, calendar, json, os, random, sys, time, urllib.error, urllib.request
+import argparse, base64, calendar, csv, json, os, random, sys, time, urllib.error, urllib.request
 import ssl
 
 # Certificates: the system's, plus certifi's when it is installed. Some older Pythons (3.9 with OpenSSL 1.1.1 on
@@ -30,6 +30,7 @@ BASE = args.base.rstrip('/')
 KEY = os.environ.get('COINGECKO_API_KEY', '')
 CG = 'https://pro-api.coingecko.com/api/v3'
 DEVNET = 'https://api.devnet.solana.com'
+MAINNET = 'https://api.mainnet-beta.solana.com'
 TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 TOKEN22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 MEMO = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'
@@ -48,6 +49,11 @@ DEVNET_TXS = [
     ('web page', 'x7V47zY1vbZ4NVe9PNuv6QvYDz3Pkd7YSoVPc8KWu5QV4YtRs6urKJqKqa6c24Fi3v6BpTmiy7XbvczPq4hjydN'),
     # December 13, 2026: the format that sets its own network fee and stays under 800 bytes.
     ('blink, network fee set', 'WYQpxt95RjbJotkgNKMfTkcva23KxiHJmbbADs44wY1rFj3pbF2Bx7mLuAWjLuhYBydVRjuS8x7aNphVNrSzBhu'),
+]
+# December 15, 2026: a Reclaim built by the live Blink for a test wallet, checked instruction by instruction, signed by
+# that wallet and confirmed on mainnet (three empty token accounts closed, rent back to the signer).
+MAINNET_TXS = [
+    ('live Blink, test wallet', '49HT3y6Cn4BdTTwnKtE35ziCSjMK7JPqSuQfRQQ135dn2AaxvGdhNizzTxVpxAb6afx5cXmvSxCAURXEL5rUDioe'),
 ]
 results = []
 
@@ -257,13 +263,12 @@ def mcp():
 check('MCP', mcp)
 
 
-# 6. Reclaim on devnet: every transaction confirmed, with the Aftermint memo.
-def devnet():
-    good = 0
-    for kind, sig in DEVNET_TXS:
-        tx = rpc(DEVNET, 'getTransaction', [sig, {'encoding': 'json', 'maxSupportedTransactionVersion': 0, 'commitment': 'confirmed'}])
+# 6. Reclaim on chain: every transaction confirmed, with the Aftermint memo, on mainnet and on devnet.
+def onchain(net, url, txs):
+    for kind, sig in txs:
+        tx = rpc(url, 'getTransaction', [sig, {'encoding': 'json', 'maxSupportedTransactionVersion': 0, 'commitment': 'confirmed'}])
         if not tx:
-            report('FAIL', 'devnet ' + sig[:8], 'not found on devnet')
+            report('FAIL', net + ' ' + sig[:8], 'not found on ' + net)
             continue
         logs = ' '.join(tx['meta']['logMessages'] or [])
         keys = tx['transaction']['message']['accountKeys']
@@ -272,11 +277,60 @@ def devnet():
         closes = sum(1 for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] in (TOKEN, TOKEN22) and ix['data'] == 'A')
         others = [keys[ix['programIdIndex']] for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] not in (TOKEN, TOKEN22, MEMO, COMPUTE)]
         back = (tx['meta']['postBalances'][0] - tx['meta']['preBalances'][0] + tx['meta']['fee']) / 1e9
-        ok = tx['meta']['err'] is None and 'Aftermint Reclaim' in logs and closes > 0 and not others
-        good += ok
-        report('PASS' if ok else 'FAIL', 'devnet Reclaim (%s)' % kind, '%s... confirmed, %d CloseAccount, %.6f SOL rent back to the signer, fee %d lamports, memo present, no other program: https://explorer.solana.com/tx/%s?cluster=devnet' % (sig[:10], closes, back, tx['meta']['fee'], sig))
+        # Every CloseAccount sends the rent to the signer (account index 0) and is authorized by it.
+        to_signer = all(ix['accounts'][1] == 0 and ix['accounts'][2] == 0 for ix in tx['transaction']['message']['instructions'] if keys[ix['programIdIndex']] in (TOKEN, TOKEN22) and ix['data'] == 'A')
+        ok = tx['meta']['err'] is None and 'Aftermint Reclaim' in logs and closes > 0 and not others and to_signer
+        report('PASS' if ok else 'FAIL', '%s Reclaim (%s)' % (net, kind), '%s... confirmed, %d CloseAccount, %.6f SOL rent back to the signer, fee %d lamports, memo present, no other program: https://explorer.solana.com/tx/%s%s' % (sig[:10], closes, back, tx['meta']['fee'], sig, '?cluster=devnet' if net == 'devnet' else ''))
         time.sleep(0.4)
-check('devnet', devnet)
+check('mainnet', lambda: onchain('mainnet', MAINNET, MAINNET_TXS))
+check('devnet', lambda: onchain('devnet', DEVNET, DEVNET_TXS))
+
+
+# 6b. Anyone can inspect a real Reclaim transaction without a wallet: the preview decodes one for a public example
+# wallet. Its bytes are decoded again here, independently, and must say the same.
+def preview():
+    st, hd, d = site('/api/reclaim/preview')
+    p = d.get('decoded') or (d.get('example') or {}).get('decoded')
+    tx = d.get('transaction') or (d.get('example') or {}).get('transaction')
+    owner = d['wallet'] if d.get('decoded') else d['example']['wallet']
+    nsig, header, keys, ixs = parse_tx(tx)
+    closes = [a for prog, a, data in ixs if prog in (TOKEN, TOKEN22) and data == b'\x09']
+    ok = (st == 200 and p['all_checks_pass'] and header[0] == 1 and keys[0] == owner and closes and len(closes) == p['closes']
+          and all(a[1] == owner and a[2] == owner for a in closes) and all(prog in (TOKEN, TOKEN22, MEMO, COMPUTE) for prog, a, data in ixs))
+    report('PASS' if ok else 'FAIL', 'Reclaim preview', '/api/reclaim/preview decodes a real unsigned transaction (%d CloseAccount, %d bytes) and its six checks pass; decoded again here, it agrees' % (len(closes), p['bytes']) if ok else json.dumps(p.get('checks')))
+check('Reclaim preview', preview)
+
+
+# 6c. The census half-life recounted from the raw CSV rows, with no code from the app, against what the site shows.
+def survival():
+    st, hd, v = site('/api/verify/survival?range=day')
+    frm = calendar.timegm(time.strptime(v['range']['from'], '%Y-%m-%d %H:%M UTC'))
+    to = calendar.timegm(time.strptime(v['range']['to'], '%Y-%m-%d %H:%M UTC'))
+    life = []
+    for url in v['raw_data']['csv']:
+        st, hd, raw = http(url, timeout=180)
+        lines = raw.decode('utf-8').splitlines()
+        cols = lines[0].split(',')
+        i_l, i_s = cols.index('lifespan_seconds'), cols.index('status_when_measured')
+        for r in csv.reader(lines[1:]):
+            t = calendar.timegm(time.strptime(r[cols.index('launched_at_utc')], '%Y-%m-%d %H:%M:%S'))
+            if frm <= t < to:
+                life.append(int(r[i_l]) if r[i_s] == 'dead' else float('inf'))
+    life.sort()
+    n = len(life)
+    med = life[(n - 1) // 2] if n % 2 else (life[n // 2 - 1] + life[n // 2]) / 2
+    site_hl = v['half_life_seconds']['site']
+    ok = n == v['tokens'] and site_hl and abs(med - site_hl) / site_hl <= 0.05
+    report('PASS' if ok else 'FAIL', 'census half-life', '%s to %s: %s tokens in the CSV, recounted half-life %.1f s, site %.1f s (%.1f%% apart; within 5%% passes)' % (v['range']['from'], v['range']['to'], f'{n:,}', med, site_hl or 0, 100 * abs(med - (site_hl or med)) / (site_hl or 1)))
+check('census half-life', survival)
+
+
+# 6d. The collector keeps the census moving.
+def health():
+    st, hd, h = site('/api/health')
+    ok = st == 200 and h['collector']['ok']
+    report('PASS' if ok else 'FAIL', 'collector running', 'last run %s minutes ago (every 15 minutes), census %s tokens to %s' % (h['collector']['minutes_ago'], f"{h['census']['tokens']:,}", h['census']['newest_window_end']))
+check('health', health)
 
 
 # 7. Against Coingecko directly (needs a Pro API key).

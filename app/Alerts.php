@@ -685,7 +685,7 @@ class Alerts
     {
         $group = self::isGroup($chat);
         $t = $what === 'reclaim'
-            ? "\u{267B}\u{FE0F} <b>Reclaim SOL</b>\n\nEvery token account holds about 0.002 SOL of rent. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes them in one signed transaction."
+            ? "\u{267B}\u{FE0F} <b>Reclaim SOL</b>\n\nEvery token account holds a small rent deposit, 0.0008 to 0.002 SOL. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes them in one signed transaction."
             : "\u{1F50E} <b>Check a token</b>\n\nPaste a Solana <b>token address</b> here. A pump.fun, Coingecko or explorer link with the address works too.\n\u{1F45B} A <b>wallet address</b> works as well: its launch record and the SOL it can reclaim.";
         if ($group) {
             $t .= "\n\n\u{1F4AC} If I am not an admin here, reply to this message with the address, or send /" . ($what === 'reclaim' ? 'reclaim' : 'check') . '@' . self::h(self::botName()) . ' &lt;address&gt;.';

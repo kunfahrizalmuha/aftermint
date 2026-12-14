@@ -225,7 +225,7 @@ class Router
                 return null;
             case 'robots.txt':
                 header('Content-Type: text/plain; charset=utf-8');
-                echo "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /wallet/\nSitemap: " . am_abs('/sitemap.xml') . "\n";
+                echo "User-agent: *\nAllow: /\nAllow: /api/verify\nAllow: /api/health\nAllow: /api/reclaim/preview\nAllow: /api/census.csv\nDisallow: /api/\nDisallow: /wallet/\nSitemap: " . am_abs('/sitemap.xml') . "\n";
                 return null;
             default:
                 return View::notFound();

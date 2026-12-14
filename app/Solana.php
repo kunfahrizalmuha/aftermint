@@ -3,7 +3,8 @@
 /**
  * Solana writes: the one transaction Aftermint offers, "Reclaim", and the Solana Action (Blink) that serves it.
  *
- * Every token a wallet ever held leaves a token account that locks about 0.002 SOL of rent. Most launchpad tokens
+ * Every token a wallet ever held leaves a token account that locks 0.0008 to 0.002 SOL of rent (accounts made
+ * before Solana lowered rent hold about 0.002, new ones about 0.00075). Most launchpad tokens
  * die within minutes (see the census), so wallets fill up with empty accounts. Reclaim builds one transaction that
  * closes up to 12 empty accounts with the SPL Token program's CloseAccount instruction and sends the rent back to
  * the owner, plus a memo saying what it did and the network fee it pays. The wallet shows the transaction before signing; the token program
@@ -23,6 +24,11 @@ class Solana
     const PRICE_MIN = 20000;
     const PRICE_MAX = 300000;
     const ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    // Public wallets that hold empty token accounts, so anyone can inspect a real Reclaim transaction without a
+    // wallet of their own (/api/reclaim/preview). The first one that still has empty accounts is used.
+    const EXAMPLE_WALLETS = array('DZfQgRFqU6msk7TJxFgwSAbeWfa62Qk4EniW9FRvYh3x', 'HDUApJgLvgydExUht2MpEwfGmB1z8ifBHm2HjRF2d7Ce', '9TbykPjvpmKKPGfWQccHnaKz5r3vUE7ntXr5xmomRLxD');
+    // A Reclaim built by the live Blink, signed by a test wallet and confirmed on mainnet (December 15, 2026).
+    const MAINNET_PROOF = '49HT3y6Cn4BdTTwnKtE35ziCSjMK7JPqSuQfRQQ135dn2AaxvGdhNizzTxVpxAb6afx5cXmvSxCAURXEL5rUDioe';
 
     // ------------------------------------------------------------------ encoding
 
@@ -277,6 +283,155 @@ class Solana
             'memo' => self::memoText(count($pick), $lamports),
             'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Network fee about ' . self::solText($fee) . ' SOL. Accounts that still hold tokens are not touched.',
         );
+    }
+
+    /**
+     * The Reclaim transaction for a wallet, decoded and checked, without signing anything. When the wallet has no empty
+     * token accounts there is nothing to build for it, so the answer carries the same transaction built for a public
+     * example wallet instead: whoever checks the product can always see a real one.
+     */
+    public static function preview($owner)
+    {
+        self::key($owner);
+        $tx = self::buildReclaim($owner);
+        if ($tx) {
+            return array('wallet' => $owner, 'empty_accounts' => count(self::closable($owner)), 'summary' => $tx['message'],
+                'transaction' => $tx['transaction'], 'decoded' => self::decode($tx['transaction'], $owner), 'mainnet_proof' => 'https://explorer.solana.com/tx/' . self::MAINNET_PROOF);
+        }
+        $out = array('wallet' => $owner, 'empty_accounts' => 0,
+            'message' => 'This wallet has no empty token accounts, so Reclaim has nothing to close here and builds no transaction for it. The example below is the same transaction built for a public wallet that has some, so its contents can still be checked.');
+        $ex = self::example($owner);
+        if ($ex) {
+            $out['example'] = $ex;
+        }
+        $out['mainnet_proof'] = 'https://explorer.solana.com/tx/' . self::MAINNET_PROOF;
+        return $out;
+    }
+
+    /** A decoded Reclaim transaction for the first example wallet that still has empty accounts (cached a minute). */
+    public static function example($skip = '')
+    {
+        return Cache::remember('reclaim_example_v1_' . $skip, 60, function () use ($skip) {
+            foreach (Solana::EXAMPLE_WALLETS as $w) {
+                if ($w === $skip) {
+                    continue;
+                }
+                try {
+                    $tx = Solana::buildReclaim($w);
+                } catch (Throwable $ex) {
+                    am_log('reclaim example ' . $w . ': ' . $ex->getMessage());
+                    $tx = null;
+                }
+                if ($tx) {
+                    return array('wallet' => $w, 'summary' => $tx['message'], 'transaction' => $tx['transaction'], 'decoded' => Solana::decode($tx['transaction'], $w));
+                }
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Reads a serialized legacy transaction back into plain JSON: every account with its role, every instruction in
+     * words, and the checks that make Reclaim safe to sign. Works from the bytes alone, so it shows exactly what a
+     * wallet is asked to sign.
+     */
+    public static function decode($b64, $owner)
+    {
+        $raw = base64_decode((string) $b64, true);
+        if ($raw === false || strlen($raw) < 100) {
+            throw new ToolError('Not a serialized transaction.');
+        }
+        $p = 0;
+        $nsig = self::readCu16($raw, $p);
+        $unsigned = trim(substr($raw, $p, 64 * $nsig), "\0") === '';
+        $p += 64 * $nsig;
+        $message = substr($raw, $p);
+        $need = ord($raw[$p]);
+        $roSigned = ord($raw[$p + 1]);
+        $roUnsigned = ord($raw[$p + 2]);
+        $p += 3;
+        $nk = self::readCu16($raw, $p);
+        $keys = array();
+        for ($i = 0; $i < $nk; $i++) {
+            $keys[] = self::b58encode(substr($raw, $p, 32));
+            $p += 32;
+        }
+        $blockhash = self::b58encode(substr($raw, $p, 32));
+        $p += 32;
+        $names = array(self::TOKEN => 'Token program', self::TOKEN_2022 => 'Token-2022 program', self::MEMO => 'Memo program', self::COMPUTE_BUDGET => 'Compute Budget program');
+        $accounts = array();
+        foreach ($keys as $i => $k) {
+            $signer = $i < $need;
+            $writable = $signer ? $i < $need - $roSigned : $i < $nk - $roUnsigned;
+            $role = isset($names[$k]) ? $names[$k] : ($k === $owner ? 'your wallet (fee payer and signer)' : 'empty token account to close');
+            $accounts[] = array('address' => $k, 'signer' => $signer, 'writable' => $writable, 'role' => $role);
+        }
+        $ni = self::readCu16($raw, $p);
+        $ixs = array();
+        $closes = 0;
+        $closeOk = true;
+        $known = true;
+        for ($i = 0; $i < $ni; $i++) {
+            $prog = $keys[ord($raw[$p++])];
+            $na = self::readCu16($raw, $p);
+            $acc = array();
+            for ($j = 0; $j < $na; $j++) {
+                $acc[] = $keys[ord($raw[$p++])];
+            }
+            $dl = self::readCu16($raw, $p);
+            $d = substr($raw, $p, $dl);
+            $p += $dl;
+            if ($prog === self::COMPUTE_BUDGET && $dl === 5 && ord($d[0]) === 2) {
+                $u = unpack('V', substr($d, 1, 4));
+                $ixs[] = array('program' => $names[$prog], 'instruction' => 'SetComputeUnitLimit', 'units' => $u[1], 'meaning' => 'The most compute this transaction may use.');
+            } elseif ($prog === self::COMPUTE_BUDGET && $dl === 9 && ord($d[0]) === 3) {
+                $u = unpack('P', substr($d, 1, 8));
+                $ixs[] = array('program' => $names[$prog], 'instruction' => 'SetComputeUnitPrice', 'micro_lamports_per_unit' => $u[1], 'meaning' => 'The network fee on top of the base 0.000005 SOL.');
+            } elseif (($prog === self::TOKEN || $prog === self::TOKEN_2022) && $d === chr(9) && count($acc) === 3) {
+                $closes++;
+                $ok = $acc[1] === $owner && $acc[2] === $owner;
+                $closeOk = $closeOk && $ok;
+                $ixs[] = array('program' => $names[$prog], 'instruction' => 'CloseAccount', 'account' => $acc[0], 'rent_goes_to' => $acc[1], 'authority' => $acc[2],
+                    'meaning' => 'Closes this empty token account and sends the SOL it holds to ' . ($acc[1] === $owner ? 'your wallet.' : 'a wallet that is not yours.'));
+            } elseif ($prog === self::MEMO) {
+                $ixs[] = array('program' => $names[$prog], 'instruction' => 'Memo', 'text' => $d, 'meaning' => 'A note saved with the transaction. It moves nothing.');
+            } else {
+                $known = false;
+                $ixs[] = array('program' => $prog, 'instruction' => 'unknown', 'data_hex' => bin2hex($d));
+            }
+        }
+        $checks = array(
+            'unsigned: the server signs nothing' => $unsigned,
+            'one signer, and it is the wallet (fee payer)' => $need === 1 && $keys[0] === $owner,
+            'only the Compute Budget, Token, Token-2022 and Memo programs' => $known,
+            'no System program, so no SOL transfer' => !in_array('11111111111111111111111111111111', $keys, true),
+            'every CloseAccount sends the rent to the wallet and is authorized by it' => $closes > 0 && $closeOk,
+            'under ' . self::MAX_TX_BYTES . ' bytes, so a wallet has room for its own checks' => strlen($raw) <= self::MAX_TX_BYTES,
+        );
+        return array(
+            'bytes' => strlen($raw),
+            'fee_payer' => $keys[0],
+            'recent_blockhash' => $blockhash,
+            'closes' => $closes,
+            'accounts' => $accounts,
+            'instructions' => $ixs,
+            'checks' => $checks,
+            'all_checks_pass' => !in_array(false, $checks, true),
+            'inspect_on_solana_explorer' => 'https://explorer.solana.com/tx/inspector?message=' . rawurlencode(base64_encode($message)),
+        );
+    }
+
+    /** Reads a compact-u16 at $p and moves $p past it. */
+    private static function readCu16($raw, &$p)
+    {
+        $n = 0;
+        $shift = 0;
+        do {
+            $b = ord($raw[$p++]);
+            $n |= ($b & 0x7f) << $shift;
+            $shift += 7;
+        } while ($b & 0x80);
+        return $n;
     }
 
     /**
@@ -551,7 +706,7 @@ class Solana
             'type' => 'action',
             'icon' => am_abs('/assets/img/blink-reclaim.png'),
             'title' => 'Reclaim the SOL your dead tokens left behind',
-            'description' => 'Every token you ever held keeps a token account that locks about 0.002 SOL.' . $line . ' This closes up to ' . self::MAX_CLOSE . ' empty accounts in one transaction and sends the rent back to you. Accounts that still hold tokens are never touched. By Aftermint, built on Coingecko and Solana data.',
+            'description' => 'Every token you ever held keeps a token account that locks 0.0008 to 0.002 SOL.' . $line . ' This closes up to ' . self::MAX_CLOSE . ' empty accounts in one transaction and sends the rent back to you. Accounts that still hold tokens are never touched. By Aftermint, built on Coingecko and Solana data.',
             'label' => 'Reclaim my SOL',
             'links' => array('actions' => array(
                 array('type' => 'transaction', 'label' => 'Reclaim my SOL', 'href' => am_abs('/api/actions/reclaim')),

@@ -139,7 +139,7 @@ sequenceDiagram
 
 ## 5. Reclaim, step by step
 
-Every token a wallet ever held leaves an account that locks about 0.002 SOL. Reclaim closes the empty ones and sends
+Every token a wallet ever held leaves an account that locks 0.0008 to 0.002 SOL. Reclaim closes the empty ones and sends
 the SOL back. The server never holds a key and never signs: the wallet shows the transaction first.
 
 ```mermaid
@@ -206,6 +206,7 @@ Code map, for reading the source next to the diagrams:
 | Coin and wallet checks | `app/TokenCheck.php`, `app/Odds.php`, `app/WalletCheck.php`, `app/Risk.php`, `app/Creator.php` |
 | Telegram bot | `app/Alerts.php`, `app/Bot.php`, `bin/telegram.php` |
 | Coingecko client, cache, database | `app/CoinGecko.php`, `app/Cache.php`, `app/Db.php` |
+| Public evidence for the claims | `app/Proof.php` (`/api/verify`, `/api/verify/survival`, `/api/health`), `Solana::preview` and `Solana::decode` (`/api/reclaim/preview`) |
 | Limits and security helpers | `app/helpers.php` (`am_rate`, `am_client_ip`) |
 | Container and deploy | `Dockerfile`, `deploy/railway/start.sh`, `.railway/railway.ts` |
 | Tests | `tests/` (see [tests/README.md](tests/README.md)) and [AUDIT.md](AUDIT.md) |

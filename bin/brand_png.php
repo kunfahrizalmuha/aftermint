@@ -160,14 +160,14 @@ $cells = '';
 for ($i = 0; $i < 24; $i++) {
     $alive = $i === 21;
     $cells .= '<div style="aspect-ratio:1;border-radius:12px;border:3px ' . ($alive ? 'solid ' . $INK : 'dashed #b9c0c9') . ';display:grid;place-items:center;background:' . ($alive ? '#fff' : 'transparent') . '">'
-        . ($alive ? '<span style="width:26px;height:26px;border-radius:50%;background:' . $ALIVE . '"></span>' : '<span style="font:600 17px RHT;color:#8a929c">0.002</span>') . '</div>';
+        . ($alive ? '<span style="width:26px;height:26px;border-radius:50%;background:' . $ALIVE . '"></span>' : '<span style="font:600 17px RHT;color:#8a929c">SOL</span>') . '</div>';
 }
 $blink = $head(1080, 1080, $PAPER)
     . '<div style="position:absolute;inset:0;padding:76px 80px;box-sizing:border-box;display:grid;grid-template-rows:auto auto 1fr auto;gap:34px">'
     . '<div style="height:52px">' . str_replace('height="48"', 'height="52"', preg_replace('/width="[0-9.]+"/', 'width="232"', $lockup, 1)) . '</div>'
     . '<div style="font-family:RHD;font-weight:780;font-size:78px;line-height:1.02;letter-spacing:-0.03em;text-wrap:balance;color:' . $INK . '">Reclaim the SOL your dead tokens left behind</div>'
     . '<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:14px;align-content:center">' . $cells . '</div>'
-    . '<div style="font-size:30px;line-height:1.35;color:' . $MUTED . ';text-wrap:balance">Every empty token account locks about <b style="color:' . $INK . '">0.002 SOL</b>. Half of new launchpad tokens stop trading within ' . e($fmtHl) . '. Close the empty accounts, keep the SOL.</div>'
+    . '<div style="font-size:30px;line-height:1.35;color:' . $MUTED . ';text-wrap:balance">Every empty token account locks up to <b style="color:' . $INK . '">0.002 SOL</b>. Half of new launchpad tokens stop trading within ' . e($fmtHl) . '. Close the empty accounts, keep the SOL.</div>'
     . '</div></body></html>';
 $files['blink-reclaim'] = array($blink, 1080, 1080, false);
 

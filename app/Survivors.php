@@ -31,7 +31,7 @@ class Survivors
         }
     }
 
-    /** The latest final census day. */
+    /** The latest census day with all 96 launch windows measured (or, before there is one, the fullest). */
     public static function latestDay()
     {
         $b = Stats::board();
@@ -39,12 +39,35 @@ class Survivors
             return null;
         }
         $last = null;
+        $near = null;
         foreach ($b['daily'] as $d => $v) {
-            if ($v['all']['slices'] >= 90) {
+            if ($v['all']['slices'] >= 96) {
                 $last = $d;
+            } elseif ($v['all']['slices'] >= 90) {
+                $near = $d;
             }
         }
-        return $last;
+        return $last ?: $near;
+    }
+
+    /** How many of a day's 96 launch windows the census has measured. */
+    private static function windows($date)
+    {
+        $b = Stats::board();
+        return $b && isset($b['daily'][$date]) ? (int) $b['daily'][$date]['all']['slices'] : 0;
+    }
+
+    private static function key($date)
+    {
+        $w = self::windows($date);
+        return 'survholders_v2_' . $date . '_' . ($w >= 96 ? 96 : (int) floor($w / 8) * 8);
+    }
+
+    /** Whether the list for the latest day is already built (the bot says "still building" otherwise). */
+    public static function built()
+    {
+        $d = self::latestDay();
+        return $d && Cache::read(self::key($d)) !== null;
     }
 
     public static function data($date = null)
@@ -53,13 +76,25 @@ class Survivors
         if (!$date || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             return null;
         }
-        $hit = Cache::get('survholders_v1_' . $date, 7 * 86400);
+        // The cache follows how much of the day is measured: a list built while the day was still filling would
+        // otherwise be served for a week with too few launches in it. A day still filling is rebuilt at most every
+        // eight windows (two hours).
+        $w = self::windows($date);
+        $key = self::key($date);
+        $hit = Cache::get($key, 7 * 86400);
         if (is_array($hit) && !empty($hit['wallets'])) {
             return $hit;
         }
         $v = self::build($date);
+        if ($v) {
+            $v['windows_measured'] = $w;
+            $v['complete'] = $w >= 96;
+            if ($w < 96) {
+                $v['note'] = 'This day is not fully measured yet (' . $w . ' of 96 launch windows), so the counts are still growing.';
+            }
+        }
         if ($v && !empty($v['wallets'])) {
-            Cache::put('survholders_v1_' . $date, $v);
+            Cache::put($key, $v);
         }
         return $v;
     }

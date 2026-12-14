@@ -88,7 +88,7 @@ $base = rtrim(am_abs('/'), '/');
     </div>
     <aside class="note-card prose" style="align-self:start">
       <h2 class="h-row" style="font-size:1.2rem;margin-top:0"><?= Display::hi('book', 'purple') ?>Columns</h2>
-      <p class="small"><code>token_address</code>, <code>launchpad</code>, <code>launch_pool</code>, <code>name</code>, <code>symbol</code>, <code>launched_at_utc</code>, <code>last_trade_at_utc</code>, <code>lifespan_seconds</code>, <code>status_when_measured</code>, <code>measured_at_utc</code>, <code>graduated</code>, <code>graduated_at_utc</code>, <code>volume_24h_usd_when_measured</code>, <code>fdv_usd_when_measured</code>, <code>theme_tag</code>, <code>last_trade_in_batch</code>, <code>source</code>.</p>
+      <p class="small"><code>token_address</code>, <code>launchpad</code>, <code>launch_pool</code>, <code>name</code>, <code>symbol</code>, <code>launched_at_utc</code>, <code>last_trade_at_utc</code>, <code>lifespan_seconds</code>, <code>status_when_measured</code>, <code>measured_at_utc</code>, <code>graduated</code>, <code>graduated_at_utc</code>, <code>volume_24h_usd_when_measured</code>, <code>fdv_usd_when_measured</code>, <code>theme_tag</code>, <code>last_trade_in_batch</code>, <code>source</code>, <code>liquidity_usd_at_day3</code>.</p>
       <p class="small"><a href="<?= e(am_url('/methodology')) ?>">How each column is measured</a>.</p>
     </aside>
   </div>

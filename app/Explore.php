@@ -872,7 +872,7 @@ class Explore
                 array('Decentralized finance', 'DeFi', 'Lending, trading and yield run by smart contracts.', '/sectors'),
                 array('Base chain', 'L1', 'A layer 1 blockchain with its own coin, such as Solana, Ethereum or Sui.', '/chains'),
                 array('Mint authority', '', 'A key that can create more of a token. Freeze authority can freeze wallets. Both off is safer.', '/holders'),
-                array('Token account', '', 'The small account Solana keeps for every token a wallet holds or ever held. It locks about 0.002 SOL of rent until it is closed.', '/reclaim'),
+                array('Token account', '', 'The small account Solana keeps for every token a wallet holds or ever held. It locks 0.0008 to 0.002 SOL of rent (older accounts hold more) until it is closed.', '/reclaim'),
                 array('Rent', '', 'SOL locked in a Solana account so the network stores it. Closing an empty token account returns it to the owner.', '/reclaim'),
                 array('Solana Action', '', 'A link that returns a ready-to-sign Solana transaction, so a button anywhere can trigger it. Aftermint\'s Reclaim is one.', '/reclaim'),
                 array('Blink', '', 'Short for blockchain link: a Solana Action shown as a card with a button inside a post, a chat or a wallet.', '/reclaim'),
