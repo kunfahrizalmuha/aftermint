@@ -187,12 +187,13 @@ if ($wk) {
 <section class="hub-hero" aria-labelledby="hub-h">
   <div class="container hub-hero-grid">
     <div class="hub-hero-copy">
-      <p class="hub-eyebrow"><span class="dot-live dot-pulse" aria-hidden="true"></span>Free. No crypto knowledge needed. Data from Coingecko.</p>
-      <h1 id="hub-h">Will this Solana coin last? Check before you buy.</h1>
-      <?php $hb = Stats::board(); $hw = $hb && empty($hb['empty']) ? $hb['ranges']['week']['all'] : null; $hhl = $hw ? $hw['half_life'] : null; ?>
-      <p class="lede">Thousands of new coins appear on Solana every day<?= $hhl !== null ? ', and half of them stop being traded within ' . e($hhl < 3600 ? rtrim(rtrim(number_format($hhl / 60, 1), '0'), '.') . ' minutes' : rtrim(rtrim(number_format($hhl / 3600, 1), '0'), '.') . ' hours') : '' ?>. Aftermint follows every one of them and tells you in plain words how coins like yours usually end up, and what the market is doing today.</p>
+      <p class="hub-eyebrow"><span class="dot-live dot-pulse" aria-hidden="true"></span>A live census of every Solana launch. Free. Data from Coingecko.</p>
+      <?php $hb = Stats::board(); $hw = $hb && empty($hb['empty']) ? $hb['ranges']['week']['all'] : null; $hhl = $hw ? $hw['half_life'] : null;
+      $hhlText = $hhl === null ? null : ($hhl < 3600 ? rtrim(rtrim(number_format($hhl / 60, 1), '0'), '.') . ' minutes' : rtrim(rtrim(number_format($hhl / 3600, 1), '0'), '.') . ' hours'); ?>
+      <h1 id="hub-h"><?= $hhlText !== null ? 'Half of new Solana coins stop trading within ' . e($hhlText) . '.' : 'What happens to new Solana coins after launch?' ?></h1>
+      <p class="lede">Aftermint measures every coin from 16 Solana launchpads<?= $hw ? ', ' . e(fmt_int($hw['n'])) . ' in the last 7 days alone,' : '' ?> and turns the census into charts, daily notes, X threads and a 60 second video you can share. Every number can be checked.</p>
       <form class="search-form search-stack hub-search" action="<?= e(am_url('/check')) ?>" method="get" role="search">
-        <label class="label" for="hub-q">Check a coin: type its name or paste its address</label>
+        <label class="label" for="hub-q">See how coins like yours ended up: type a name or paste an address</label>
         <div class="search-row">
           <input class="input" id="hub-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Coin name or address" required maxlength="60" data-qs>
           <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check it</button>
