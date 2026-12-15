@@ -318,6 +318,8 @@ class WalletCheck
                 'accounts' => count($accs),
                 'empty' => $empty,
                 'empty_sol' => $emptyLamports / 1e9,
+                'batches' => Solana::batches($empty),
+                'per_tx' => Solana::MAX_CLOSE,
                 'dead' => $deadAcc,
                 'dead_sol' => $deadLamports / 1e9,
             );

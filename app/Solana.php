@@ -176,6 +176,15 @@ class Solana
         return $out;
     }
 
+    /**
+     * How many signed transactions it takes to close $n empty accounts, MAX_CLOSE at a time. Every page, the bot
+     * and the API count with this, so they all give the same number.
+     */
+    public static function batches($n)
+    {
+        return (int) ceil(max(0, (int) $n) / self::MAX_CLOSE);
+    }
+
     /** What Reclaim would do for this wallet, without building a transaction. */
     public static function scan($owner, $fresh = false)
     {
@@ -206,7 +215,7 @@ class Solana
             'sol' => $lam / 1e9,
             'next_batch' => count($first),
             'next_batch_sol' => $firstLam / 1e9,
-            'batches' => (int) ceil(count($all) / self::MAX_CLOSE),
+            'batches' => self::batches(count($all)),
             'per_tx' => self::MAX_CLOSE,
             'in_census' => count($names),
             'list' => array_map(function ($a) use ($names) {
@@ -269,19 +278,22 @@ class Solana
         $fee = 5000 + (int) ceil($price * $limit / 1000000);
         $sol = self::solText($lamports);
         $all = self::closable($owner);
+        $left = max(0, count($all) - count($pick));
+        $more = self::batches($left);
         return array(
             'transaction' => base64_encode($tx),
             'closes' => count($pick),
             'sol' => $lamports / 1e9,
             'fee_sol' => $fee / 1e9,
-            'left_after' => max(0, count($all) - count($pick)),
+            'left_after' => $left,
             'simulated' => $sim !== null,
             'units' => $units,
             'compute_limit' => $limit,
             'priority_microlamports' => $price,
             'bytes' => strlen($tx),
             'memo' => self::memoText(count($pick), $lamports),
-            'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Network fee about ' . self::solText($fee) . ' SOL. Accounts that still hold tokens are not touched.',
+            'message' => 'Closes ' . count($pick) . ' empty token account' . (count($pick) === 1 ? '' : 's') . ' and returns ' . $sol . ' SOL of rent to your wallet. Network fee about ' . self::solText($fee) . ' SOL. Accounts that still hold tokens are not touched.'
+                . ($left ? ' ' . fmt_int($left) . ' more empty account' . ($left === 1 ? '' : 's') . ' will be left: run Reclaim ' . ($more === 1 ? 'once more' : fmt_int($more) . ' more times') . ' to close ' . ($left === 1 ? 'it' : 'them') . '.' : ''),
         );
     }
 

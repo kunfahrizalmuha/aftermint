@@ -685,7 +685,7 @@ class Alerts
     {
         $group = self::isGroup($chat);
         $t = $what === 'reclaim'
-            ? "\u{267B}\u{FE0F} <b>Reclaim SOL</b>\n\nEvery token account holds a small rent deposit, 0.0008 to 0.002 SOL. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes them in one signed transaction."
+            ? "\u{267B}\u{FE0F} <b>Reclaim SOL</b>\n\nEvery token account holds a small rent deposit, 0.0008 to 0.002 SOL. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes up to " . Solana::MAX_CLOSE . " of them in each signed transaction."
             : "\u{1F50E} <b>Check a token</b>\n\nPaste a Solana <b>token address</b> here. A pump.fun, Coingecko or explorer link with the address works too.\n\u{1F45B} A <b>wallet address</b> works as well: its launch record and the SOL it can reclaim.";
         if ($group) {
             $t .= "\n\n\u{1F4AC} If I am not an admin here, reply to this message with the address, or send /" . ($what === 'reclaim' ? 'reclaim' : 'check') . '@' . self::h(self::botName()) . ' &lt;address&gt;.';
@@ -863,7 +863,7 @@ class Alerts
         if ($rc && $rc['accounts'] > 0) {
             $sol = rtrim(rtrim(number_format($rc['sol'], 4, '.', ''), '0'), '.');
             $l[] = "\u{267B}\u{FE0F} <b>" . $sol . ' SOL</b> of rent sits in ' . fmt_int($rc['accounts']) . ' empty token account' . ($rc['accounts'] === 1 ? '' : 's') . '.';
-            $l[] = 'Close them in ' . ($rc['batches'] > 1 ? $rc['batches'] . ' signed transactions' : 'one signed transaction') . ' and it goes back to the wallet. Only the owner can sign.';
+            $l[] = 'Close them in ' . ($rc['batches'] > 1 ? fmt_int($rc['batches']) . ' signed transactions (up to ' . Solana::MAX_CLOSE . ' in each)' : 'one signed transaction') . ' and it goes back to the wallet. Only the owner can sign.';
             $kb[] = array(self::u("\u{267B}\u{FE0F} Reclaim " . $sol . ' SOL (Blink)', self::blink('/api/actions/reclaim')));
         } elseif ($rc) {
             $l[] = "\u{2728} No empty token accounts: no rent to reclaim.";

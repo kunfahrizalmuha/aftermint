@@ -1,7 +1,7 @@
 <?php
 $err = isset($error) ? $error : null;
 ?>
-<div class="container" id="wallet-root" data-address="<?= e($addr ? $addr : '') ?>">
+<div class="container" id="wallet-root" data-address="<?= e($addr ? $addr : '') ?>" data-per-tx="<?= (int) Solana::MAX_CLOSE ?>">
   <header class="page-head">
     <?php if ($addr): ?>
       <p class="meta-line"><a href="<?= e(am_url('/wallet')) ?>">Check another wallet</a></p>
@@ -43,7 +43,7 @@ $err = isset($error) ? $error : null;
         <h2 style="margin-top:0" class="h-row"><?= Display::hi('help', 'purple') ?>Questions</h2>
         <div class="faq">
           <details class="acc"><summary><?= Display::icon('shield') ?>Is my wallet safe?</summary><div class="acc-body"><p>Wallet pages are not indexed by search engines. There are no accounts or profiles: a wallet's result is cached on the server so a repeat view is fast, and it is rebuilt from fresh data after five minutes. Checking a wallet never asks for a signature. The only transaction Aftermint offers is <a href="<?= e(am_url('/reclaim')) ?>">Reclaim</a>, which closes empty token accounts after you approve it in your wallet.</p></div></details>
-          <details class="acc"><summary><?= Display::icon('coin') ?>What is token account rent?</summary><div class="acc-body"><p>Every token a wallet has ever held keeps a small token account that locks 0.0008 to 0.002 SOL. Closing an empty account returns that SOL. <a href="<?= e(am_url('/reclaim')) ?>">Reclaim</a> closes up to 20 in one transaction that you sign in your own wallet; Aftermint never moves funds on its own.</p></div></details>
+          <details class="acc"><summary><?= Display::icon('coin') ?>What is token account rent?</summary><div class="acc-body"><p>Every token a wallet has ever held keeps a small token account that locks 0.0008 to 0.002 SOL. Closing an empty account returns that SOL. <a href="<?= e(am_url('/reclaim')) ?>">Reclaim</a> closes up to <?= (int) Solana::MAX_CLOSE ?> in each transaction that you sign in your own wallet; Aftermint never moves funds on its own.</p></div></details>
           <details class="acc"><summary><?= Display::icon('skull') ?>When is a token dead?</summary><div class="acc-body"><p>When it had no trade on any pool for 24 hours. A dead token can come back, so the census re-checks a sample of them later.</p></div></details>
         </div>
       </div>

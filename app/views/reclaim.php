@@ -1,14 +1,14 @@
 <?php
-// Reclaim: connect a wallet, scan empty token accounts, close them in one signed transaction. Also served as a Blink.
+// Reclaim: connect a wallet, scan empty token accounts, close them in signed transactions (Solana::MAX_CLOSE each). Also served as a Blink.
 $wk = $board && empty($board['empty']) ? $board['ranges']['week']['all'] : null;
 $action = am_abs('/api/actions/reclaim');
 $page = am_abs('/reclaim');
 $blink = Solana::blinkUrl('/api/actions/reclaim');
-$post = 'Every dead Solana token leaves up to 0.002 SOL of rent locked in your wallet. Reclaim it in one transaction, as a Solana Blink built on Coingecko and Solana data:';
+$post = 'Every dead Solana token leaves up to 0.002 SOL of rent locked in your wallet. Reclaim it with a Solana Blink built on Coingecko and Solana data:';
 ?>
 <div class="container">
   <header class="page-head">
-    <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('wallet') ?>Solana</span><span>One transaction, signed in your own wallet</span></p>
+    <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('wallet') ?>Solana</span><span>Signed in your own wallet, up to <?= (int) Solana::MAX_CLOSE ?> accounts at a time</span></p>
     <h1>Reclaim the SOL your dead tokens left behind</h1>
     <p class="lede">Connect your wallet below to see how much SOL is locked in empty token accounts.<?php if ($wk && $wk['half_life'] !== null): ?> Half of new launchpad coins stop trading within <?= e(Statements::words($wk['half_life'])) ?>, but the accounts they left in your wallet stay.<?php endif; ?></p>
   </header>
@@ -24,7 +24,7 @@ $post = 'Every dead Solana token leaves up to 0.002 SOL of rent locked in your w
     <aside class="note-card prose" style="align-self:start">
       <h2 class="h-row" style="font-size:1.2rem;margin-top:0"><?= Display::hi('shield', 'blue') ?>What the transaction does</h2>
       <ul class="small">
-        <li><b>Closes empty token accounts, nothing else.</b> Up to 12 per transaction, with the SPL Token program's CloseAccount instruction, so your wallet keeps room for its own safety checks. The rent goes back to your wallet.</li>
+        <li><b>Closes empty token accounts, nothing else.</b> Up to <?= (int) Solana::MAX_CLOSE ?> per transaction, with the SPL Token program's CloseAccount instruction, so your wallet keeps room for its own safety checks. The rent goes back to your wallet.</li>
         <li><b>Cannot touch tokens.</b> Only accounts with a zero balance are included, and the token program itself refuses to close an account that still holds anything.</li>
         <li><b>Says what it did.</b> A memo on the transaction reads, for example, "Aftermint Reclaim: 3 empty accounts, 0.002263 SOL rent back".</li>
         <li><b>Checked twice before you sign.</b> Aftermint simulates it on Solana first, then your wallet shows it to you. You pay only the network fee, about 0.000006 SOL. Aftermint takes nothing.</li>

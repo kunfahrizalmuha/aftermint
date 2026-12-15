@@ -12,7 +12,7 @@ $tg = Alerts::link();
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('chat') ?>Start here</span><span>No crypto knowledge needed. About five minutes to read.</span></p>
     <h1>How Aftermint works, in plain words</h1>
-    <p class="lede">Aftermint answers one question for people who are about to buy a new Solana coin: <b>will it last?</b> It also explains, in short sentences with real numbers, what is happening in the Solana market today.</p>
+    <p class="lede">Aftermint counts every new coin from 16 Solana launch sites and checks which ones are still traded days later. That census answers one question with real numbers: <b>how long do coins like this one last?</b> It also explains, in short sentences, what is happening in the Solana market today.</p>
   </header>
 
   <section aria-labelledby="short-h">
@@ -20,7 +20,7 @@ $tg = Alerts::link();
     <div class="how-facts">
       <div class="how-fact"><b class="num"><?= $perDay ? fmt_int(round($perDay)) : 'Thousands' ?></b><p>new coins are created on Solana <b>every day</b>. Anyone can make one in about a minute, for a few dollars.</p></div>
       <div class="how-fact"><b class="num"><?= e($hlText) ?></b><p>is all it took for <b>half of them</b> to stop being traded<?= $n ? ' (' . fmt_int($n) . ' coins, ' . e($span) . ')' : '' ?>.<?= $day3 !== null ? ' After three days, only <b>' . e(fmt_pct($day3)) . '</b> were still traded.' : '' ?></p></div>
-      <div class="how-fact"><b class="num">Seconds</b><p>to check any coin here <b>before you buy</b>: is anyone still trading it, how coins like it usually end up, and its warning signs.</p></div>
+      <div class="how-fact"><b class="num">Any coin</b><p>you paste here gets <b>the census answer for coins like it</b>: how many coins from the same launch site, at the same age, were still traded a day later, whether anyone still trades this one, and its warning signs.</p></div>
     </div>
   </section>
 

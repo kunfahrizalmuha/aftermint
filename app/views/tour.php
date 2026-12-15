@@ -32,7 +32,7 @@ $scenes = array(
     array('0:56', 'Check any token', 'Paste an address: survival odds for its age, a risk read with every point explained, who created it and what else they launched, live holders and trades.',
         $sample ? 'Most traded launch today: ' . Display::safeName($sample['name']) : null, $sampleUrl, 'Check a token',
         'Open a token. Scroll to the risk read and the creator: "this creator launched N other tokens, M are dead". Show the Blink button.'),
-    array('1:14', 'Your wallet, then Reclaim', 'Connect a wallet to see how many of your tokens are dead, then close their empty accounts and get the SOL rent back in one transaction, signed in your wallet. The same action is a Blink.',
+    array('1:14', 'Your wallet, then Reclaim', 'Connect a wallet to see how many of your tokens are dead, then close their empty accounts and get the SOL rent back, up to ' . Solana::MAX_CLOSE . ' accounts in each transaction you sign in your wallet. The same action is a Blink.',
         '0.0008 to 0.002 SOL per empty account', '/reclaim', 'Open Reclaim',
         'Connect Phantom in the header. Open Reclaim: the scan shows the SOL locked. Press Reclaim, approve in the wallet, wait for "Done". Then open it as a Blink.'),
     array('1:33', 'The market around it', 'Sectors taking share, the season index, what moved SOL, why the biggest movers moved, and what changed since yesterday.',

@@ -1,6 +1,6 @@
 # Aftermint audit
 
-**Version 2.5.5. First audit December 7, 2026; tested again December 9, 10, 13 and 15. Live site https://aftermint-production.up.railway.app**
+**Version 2.5.6. First audit December 7, 2026; tested again December 9, 10, 13 and 15. Live site https://aftermint-production.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/) and run against the live site. Nothing here asks you to take our word for it.
 

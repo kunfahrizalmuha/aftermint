@@ -431,7 +431,7 @@ function am_short_addr($a, $head = 4, $tail = 4)
     if (strlen($a) <= $head + $tail + 1) {
         return $a;
     }
-    return substr($a, 0, $head) . "\u{2026}" . substr($a, -$tail);
+    return substr($a, 0, $head) . '...' . substr($a, -$tail);
 }
 
 function am_log($msg)

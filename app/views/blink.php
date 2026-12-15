@@ -10,7 +10,7 @@ $buttons = isset($m['links']['actions']) ? $m['links']['actions'] : array();
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('share') ?>Blink</span><span>A Solana Action, shown the way a wallet shows it</span></p>
     <h1><?= e($m['title']) ?></h1>
-    <p class="lede">A Blink is a Solana button that can live inside a post, a chat or a wallet. This is the Aftermint Blink: press the button, approve in your own wallet, and the transaction runs. Nothing is signed without your approval.</p>
+    <p class="lede">Press the button below and your wallet shows exactly what the transaction does. It runs only after you approve it there; nothing is signed without you.</p>
   </header>
 
   <div class="grid-7-5 rc-grid">

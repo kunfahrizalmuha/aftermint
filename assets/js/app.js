@@ -827,7 +827,7 @@
     var box = el('div', { class: 'early-panel' });
     box.appendChild(el('span', { class: 'chip chip-warn', text: 'Early read' }));
     if (r.empty) {
-      box.appendChild(el('p', { class: 'early-big', text: r.today ? 'Today\u2019s first launches are read about two hours after they happen.' : 'No launches read for this day yet.' }));
+      box.appendChild(el('p', { class: 'early-big', text: r.today ? 'Today\'s first launches are read about two hours after they happen.' : 'No launches read for this day yet.' }));
     } else {
       var big = el('p', { class: 'early-big' });
       big.appendChild(el('b', { text: F.int(r.lp_n !== undefined ? r.lp_n : r.n) }));
@@ -841,8 +841,8 @@
       });
       box.appendChild(bars);
     }
-    box.appendChild(el('p', { class: 'small muted', text: 'Survival curves need every launch to be three days old. This day\u2019s curve lands on ' + when + '.' }));
-    box.appendChild(el('a', { class: 'btn btn-sm', href: r.url, text: r.today ? 'Read today\u2019s note' : 'Read the note for this day' }));
+    box.appendChild(el('p', { class: 'small muted', text: 'Survival curves need every launch to be three days old. This day\'s curve lands on ' + when + '.' }));
+    box.appendChild(el('a', { class: 'btn btn-sm', href: r.url, text: r.today ? 'Read today\'s note' : 'Read the note for this day' }));
     container.appendChild(box);
   }
 
@@ -2335,7 +2335,7 @@
         });
         box.appendChild(ul);
       }
-      if (c.wallet) box.appendChild(el('p', { class: 'tiny muted', text: 'From the creator wallet\u2019s trading history on Coingecko (' + F.int(c.wallet.analyzed) + ' tokens read). Only tokens whose Coingecko record names this wallet as creator are counted.' }));
+      if (c.wallet) box.appendChild(el('p', { class: 'tiny muted', text: 'From the creator wallet\'s trading history on Coingecko (' + F.int(c.wallet.analyzed) + ' tokens read). Only tokens whose Coingecko record names this wallet as creator are counted.' }));
     }).catch(function (e) {
       box.setAttribute('aria-busy', 'false'); box.textContent = '';
       box.appendChild(el('p', { class: 'muted', text: 'The creator lookup did not finish: ' + (e.message || 'try again in a minute') + '.' }));
@@ -2995,8 +2995,15 @@
     if (w.rpc && w.rpc.error) rpc.appendChild(el('p', { class: 'muted', text: w.rpc.error }));
     else if (w.rpc) {
       rpc.appendChild(el('p', { text: 'This wallet owns ' + F.int(w.rpc.accounts) + ' token accounts on Solana. ' + F.int(w.rpc.empty) + ' are empty and can be closed today for ' + w.rpc.empty_sol.toFixed(4) + ' SOL of rent. Another ' + F.int(w.rpc.dead) + ' hold tokens that have stopped trading; burning those and closing the accounts would free about ' + w.rpc.dead_sol.toFixed(4) + ' SOL more.' }));
-      if (w.rpc.empty) rpc.appendChild(el('p', { style: 'margin-top:12px' }, [el('a', { class: 'btn', href: url('/reclaim'), text: 'Reclaim ' + w.rpc.empty_sol.toFixed(4) + ' SOL ' + (w.rpc.empty > 20 ? 'in ' + Math.ceil(w.rpc.empty / 20) + ' transactions' : 'in one transaction') })]));
-      rpc.appendChild(el('p', { class: 'tiny muted', style: 'margin-top:8px', text: 'Read directly from Solana with getTokenAccountsByOwner (Token and Token-2022 programs). Reclaim closes the empty ones in a transaction you sign in your own wallet; Aftermint never moves funds on its own.' }));
+      if (w.rpc.empty) {
+        // One transaction closes Solana::MAX_CLOSE accounts: the server counts the transactions, and the page carries
+        // the same limit for results cached before it did.
+        var perTx = w.rpc.per_tx || parseInt(($('#wallet-root') || document.body).getAttribute('data-per-tx'), 10) || 12;
+        var txs = w.rpc.batches || Math.ceil(w.rpc.empty / perTx);
+        rpc.appendChild(el('p', { style: 'margin-top:12px' }, [el('a', { class: 'btn', href: url('/reclaim'), text: 'Reclaim ' + w.rpc.empty_sol.toFixed(4) + ' SOL ' + (txs > 1 ? 'in ' + F.int(txs) + ' transactions' : 'in one transaction') })]));
+        if (txs > 1) rpc.appendChild(el('p', { class: 'small muted', style: 'margin-top:8px', text: 'One transaction closes up to ' + perTx + ' accounts, so your wallet keeps room for its own safety checks.' }));
+      }
+      rpc.appendChild(el('p', { class: 'tiny muted', style: 'margin-top:8px', text: 'Read directly from Solana with getTokenAccountsByOwner (Token and Token-2022 programs). Reclaim closes the empty ones in transactions you sign in your own wallet; Aftermint never moves funds on its own.' }));
     }
 
     var lps = $('#w-lps'); lps.textContent = '';

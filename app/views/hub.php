@@ -198,7 +198,27 @@ if ($wk) {
           <input class="input" id="hub-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Coin name or address" required maxlength="60" data-qs>
           <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check it</button>
         </div>
-        <p class="small muted">No coin in mind? <a href="<?= e(am_url('/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263')) ?>">Try it with BONK</a></p>
+        <?php
+        // The example must show the census answer, so it is a census coin that was still trading when measured
+        // (the most traded one of the latest census day, else of the week). Old coins like BONK are outside the census.
+        $ex = null;
+        foreach (array('day', 'week') as $rk) {
+            if (!$hb || !empty($hb['empty']) || empty($hb['ranges'][$rk]['survivors'])) {
+                continue;
+            }
+            foreach ($hb['ranges'][$rk]['survivors'] as $sv) {
+                if (Display::safeName($sv['name']) !== 'Name hidden (offensive)') {
+                    $ex = $sv;
+                    break 2;
+                }
+            }
+        }
+        ?>
+        <?php if ($ex): ?>
+        <p class="small muted">No coin in mind? Try it with <a href="<?= e(am_url('/token/' . $ex['address'])) ?>"><?= e(Display::safeName($ex['name'])) ?></a>, a coin from this week's census.</p>
+        <?php else: ?>
+        <p class="small muted">No coin in mind? <a href="<?= e(am_url('/token/13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump')) ?>">Try it with a coin from the census</a></p>
+        <?php endif; ?>
       </form>
       <div class="hub-quick">
         <a class="chip chip-plain hub-new" href="<?= e(am_url('/how-it-works')) ?>"><?= Display::icon('help') ?>New here? How it works</a>

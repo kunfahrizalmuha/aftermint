@@ -1,8 +1,8 @@
 <?php
 $cols = array(
-    'new' => array('Just launched', 'Newest pools on tracked launchpads. The odds chip shows how many tokens of the same launchpad and age were still trading a day later.', 'New'),
-    'almost' => array('Close to graduating', 'New coins that are 40% or more of the way to graduating (enough buyers to move to a normal trading pool), closest first. The chip shows how many coins seen at that stage made it.', 'Near the goal'),
-    'graduated' => array('Just graduated', 'Coins that got enough buyers to leave their launch site for a normal trading pool in the last 24 hours, with at least $500 of money in the pool, newest first.', 'Graduated'),
+    'new' => array('Just launched', 'The newest coins on the launch sites we track. The chip shows how many coins from the same site and age were still traded a day later.', 'New'),
+    'almost' => array('Close to graduating', 'Coins 40% or more of the way to graduating (moving to a normal trading pool), closest first. The chip shows how many coins at that stage made it.', 'Near the goal'),
+    'graduated' => array('Just graduated', 'Coins that moved to a normal trading pool in the last 24 hours, with at least $500 in the pool, newest first.', 'Graduated'),
 );
 ?>
 <div class="container live-wrap">

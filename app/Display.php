@@ -469,6 +469,24 @@ class Display
         $pad = ($hi - $lo) * 0.08;
         $lo = !empty($opts['zero']) ? $lo : $lo - $pad;
         $hi += $pad;
+        // The margins follow the widest axis label and end label (about 7 units a character at 12 px), so long
+        // prices such as $0.0000035 are never cut off at the edge of the chart.
+        $widest = 0;
+        for ($i = 0; $i <= 4; $i++) {
+            $widest = max($widest, mb_strlen((string) $fmt($lo + ($hi - $lo) * $i / 4)));
+        }
+        $ml = max($ml, (int) ceil($widest * 7.2) + 14);
+        foreach ($series as $s) {
+            $lastV = null;
+            foreach ($s['points'] as $p) {
+                if ($p[1] !== null) {
+                    $lastV = $p[1];
+                }
+            }
+            if ($lastV !== null) {
+                $mr = max($mr, (int) ceil(mb_strlen((string) (isset($s['short']) ? $s['short'] : $fmt($lastV))) * 7.8) + 16);
+            }
+        }
         $X = function ($t) use ($x0, $x1, $ml, $mr, $W) {
             return round($ml + ($t - $x0) / ($x1 - $x0) * ($W - $ml - $mr), 1);
         };

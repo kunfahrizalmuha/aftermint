@@ -15,6 +15,11 @@ $vsSol30 = $c['ch30'] !== null && $solCh30 !== null && $c['id'] !== 'solana' ? (
 $cap = $c['max'] ? $c['max'] : $c['total'];
 $float = $c['circ'] && $cap ? min(1, $c['circ'] / $cap) : null;
 $fmtPrice = function ($v) {
+    // Under a cent, two significant digits, so chart ticks such as $0.0000035 and $0.000004 stay apart.
+    $a = abs($v);
+    if ($a > 0 && $a < 0.01) {
+        return ($v < 0 ? "\u{2212}" : '') . '$' . rtrim(rtrim(number_format($a, (int) min(12, 1 - floor(log10($a)))), '0'), '.');
+    }
     return fmt_usd($v, false);
 };
 $age = time() - $c['updated'];
@@ -27,7 +32,7 @@ $oc = $c['onchain'];
       <?= Display::avatar(array('image' => $c['image'], 'name' => $c['name'], 'symbol' => $c['symbol']), 64) ?>
       <div>
         <h1><?= e($c['name']) ?> <span class="muted coin-sym"><?= e($c['symbol']) ?></span></h1>
-        <p class="coin-price"><b class="num"><?= e(fmt_usd($c['price'], false)) ?></b> <span class="chip <?= $c['ch24'] !== null && $c['ch24'] < 0 ? 'chip-danger' : 'chip-ok' ?>"><?= e(fmt_chg($c['ch24'], 1)) ?> 24 h</span></p>
+        <p class="coin-price"><b class="num"><?= e($fmtPrice($c['price'])) ?></b> <span class="chip <?= $c['ch24'] !== null && $c['ch24'] < 0 ? 'chip-danger' : 'chip-ok' ?>"><?= e(fmt_chg($c['ch24'], 1)) ?> 24 h</span></p>
       </div>
     </div>
   </header>

@@ -55,7 +55,7 @@
       </figure>
       <div>
         <h2 class="h-row"><?= Display::hi('shield', 'purple') ?>Security flags</h2>
-        <p class="small muted">What the token itself allows. A tick is good news: no one can print more tokens or freeze yours. A warning sign is worth a look before you buy.</p>
+        <p class="small muted">What the token itself allows. A tick is good news: no one can print more tokens or freeze yours. A warning sign means someone still can, or that something else needs a closer look.</p>
         <ul class="list-plain" id="token-flags"></ul>
       </div>
     </div>
