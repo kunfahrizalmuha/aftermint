@@ -41,7 +41,7 @@ $oc = $c['onchain'];
     <div><b class="num"><?= e(fmt_usd($c['mcap'])) ?></b><span>market cap<?= $c['fdv'] ? ', ' . e(fmt_usd($c['fdv'])) . ' fully diluted' : '' ?></span></div>
     <div><b class="num"><?= e(fmt_usd($c['vol'])) ?></b><span>traded in 24 hours</span></div>
     <div><b class="num <?= tone($c['ch30']) ?>"><?= e(fmt_chg($c['ch30'])) ?></b><span>over 30 days<?= $vsSol30 !== null ? ', ' . e(fmt_chg($vsSol30)) . ' against SOL' : '' ?></span></div>
-    <div><b class="num <?= tone($c['ath_chg']) ?>"><?= e(fmt_chg($c['ath_chg'])) ?></b><span>from its all-time high of <?= e(fmt_usd($c['ath'], false)) ?><?= $c['ath_date'] ? ' (' . e(gmdate('M Y', $c['ath_date'])) . ')' : '' ?></span></div>
+    <div><b class="num <?= tone($c['ath_chg']) ?>"><?= e(fmt_chg($c['ath_chg'])) ?></b><span>from its all-time high of <?= e($fmtPrice($c['ath'])) ?><?= $c['ath_date'] ? ' (' . e(gmdate('M Y', $c['ath_date'])) . ')' : '' ?></span></div>
   </div>
 </div>
 
@@ -49,7 +49,7 @@ $oc = $c['onchain'];
   <div class="container grid-7-5">
     <div>
       <div class="tabs" data-tabs>
-        <div class="section-head"><div><h2 id="ch-h" class="h-row"><?= Display::hi('line', 'blue') ?>Last 90 days</h2><p>Hover the chart for the value on each day.</p></div></div>
+        <div class="section-head"><div><h2 id="ch-h" class="h-row"><?= Display::hi('line', 'blue') ?>Last 90 days</h2><p>Tap or hover the chart for the value on each day.</p></div></div>
         <div class="seg" role="tablist" aria-label="Chart">
           <button type="button" role="tab" aria-selected="true" data-tab-btn="price">Price</button>
           <button type="button" role="tab" aria-selected="false" data-tab-btn="mcap">Market cap</button>
@@ -70,7 +70,7 @@ $oc = $c['onchain'];
           <?php foreach (array('24 hours' => 'ch24', '7 days' => 'ch7', '30 days' => 'ch30', '200 days' => 'ch200', '1 year' => 'ch1y') as $l => $k): ?>
             <tr><td class="left"><?= e($l) ?></td><td class="<?= tone($c[$k]) ?>"><b><?= e(fmt_chg($c[$k], abs((float) $c[$k]) < 0.1 ? 1 : 0)) ?></b></td></tr>
           <?php endforeach; ?>
-          <tr><td class="left">All-time low</td><td><?= e(fmt_usd($c['atl'], false)) ?></td></tr>
+          <?php if ($c['atl'] !== null && $c['atl'] > 0): ?><tr><td class="left">All-time low</td><td><?= e($fmtPrice($c['atl'])) ?></td></tr><?php endif; ?>
         </tbody>
       </table></div>
       <div class="section-head" style="margin-top:20px"><div><h2 class="h-row"><?= Display::hi('coin', 'orange') ?>Supply</h2></div></div>
@@ -90,18 +90,20 @@ $oc = $c['onchain'];
     <div>
       <div class="section-head"><div><h2 id="oc-h" class="h-row"><?= Display::hi('users', 'purple') ?>On Solana</h2><p>Holders and token settings read from the Solana mint through Coingecko's onchain API.</p></div></div>
       <dl class="kv">
-        <dt>Mint</dt><dd class="mono small"><?= e(substr($c['mint'], 0, 6) . '...' . substr($c['mint'], -6)) ?> <button class="copy-btn" type="button" data-copy="<?= e($c['mint']) ?>" data-copy-msg="Address copied" aria-label="Copy the mint address"><?= Display::icon('copy') ?></button></dd>
+        <dt>Mint</dt><dd class="mono small"><?= e(substr($c['mint'], 0, 6) . '...' . substr($c['mint'], -6)) ?> <button class="copy-btn" type="button" data-copy="<?= e($c['mint']) ?>" data-copy-msg="Address copied" aria-label="Copy the mint address"><?= Display::icon('copy') ?>Copy</button></dd>
         <dt>Holders</dt><dd><?= $oc['holders'] ? fmt_int($oc['holders']) : 'not listed' ?></dd>
         <dt>Mint authority</dt><dd><?= $oc['mint_authority'] === 'no' || $oc['mint_authority'] === null ? 'renounced' : '<span class="is-down">' . e($oc['mint_authority']) . '</span>' ?></dd>
         <dt>Freeze authority</dt><dd><?= $oc['freeze_authority'] === 'no' || $oc['freeze_authority'] === null ? 'renounced' : '<span class="is-down">' . e($oc['freeze_authority']) . '</span>' ?></dd>
       </dl>
       <?php if (!empty($oc['dist'])): $d = $oc['dist']; ?>
         <p class="label" style="margin:16px 0 6px">Who holds the supply</p>
-        <div class="mix-bar mix-single" role="img" aria-label="Holder distribution">
-          <?php foreach (array(array('Top 10 wallets', $d['top10'], 'var(--s8)'), array('Wallets 11 to 20', $d['top11_20'], 'var(--s2)'), array('Wallets 21 to 40', $d['top21_40'], 'var(--s4)'), array('Everyone else', $d['rest'], 'var(--s3)')) as $seg): if ($seg[1] <= 0) continue; ?>
+        <?php $segs = array_filter(array(array('Top 10 wallets', $d['top10'], 'var(--s8)'), array('Wallets 11 to 20', $d['top11_20'], 'var(--s2)'), array('Wallets 21 to 40', $d['top21_40'], 'var(--s4)'), array('Everyone else', $d['rest'], 'var(--s3)')), function ($seg) { return $seg[1] > 0; }); ?>
+        <div class="mix-bar mix-single" role="img" aria-label="<?= e(implode(', ', array_map(function ($seg) { return $seg[0] . ' ' . round($seg[1], 1) . '%'; }, $segs))) ?>">
+          <?php foreach ($segs as $seg): ?>
             <i style="flex-basis:<?= round($seg[1], 2) ?>%;background:<?= $seg[2] ?>" title="<?= e($seg[0] . ': ' . round($seg[1], 1) . '%') ?>" tabindex="0"><?php if ($seg[1] >= 12): ?><span><?= e($seg[0]) ?> <?= round($seg[1]) ?>%</span><?php endif; ?></i>
           <?php endforeach; ?>
         </div>
+        <ul class="legend mix-legend" style="margin-top:8px"><?php foreach ($segs as $seg): ?><li><span class="key key-sq" style="background:<?= $seg[2] ?>"></span><?= e($seg[0]) ?> <?= e(round($seg[1], 1) . '%') ?></li><?php endforeach; ?></ul>
       <?php endif; ?>
       <p class="hub-actions"><a class="btn" href="<?= e(am_url('/token/' . $c['mint'])) ?>"><?= Display::icon('search') ?>Run the token check</a></p>
     </div>

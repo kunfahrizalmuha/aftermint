@@ -49,7 +49,7 @@ $listRow = function ($r, $val) use ($coin) {
 
 <section class="section" aria-labelledby="sc-h">
   <div class="container">
-    <div class="section-head"><div><h2 id="sc-h" class="h-row"><?= Display::hi('grid', 'blue') ?>Beta against this week's return</h2><p>Each dot is a token, sized by market cap and colored by sector. Right of the line moves more than SOL; above SOL's line did better than SOL. Hover for the numbers, click for the token.</p></div></div>
+    <div class="section-head"><div><h2 id="sc-h" class="h-row"><?= Display::hi('grid', 'blue') ?>Beta against this week's return</h2><p>Each dot is a token, sized by market cap and colored by sector. Right of the line moves more than SOL; above SOL's line did better than SOL. Tap a dot to open its token; on a computer, hover it for the numbers.</p></div></div>
     <div class="chart-box"><?= $svg ?></div>
     <p class="figure-foot"><span>4-hour prices over the last 7 days, from Coingecko sparklines.</span><span><?= Display::attribution() ?></span></p>
   </div>

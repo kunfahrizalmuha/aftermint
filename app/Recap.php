@@ -64,7 +64,7 @@ class Recap
                     continue; // staking receipts and stablecoins move with SOL or the dollar
                 }
                 $ch = isset($c['price_change_percentage_24h_in_currency']) ? $c['price_change_percentage_24h_in_currency'] : null;
-                $coins[] = array('id' => $c['id'], 'symbol' => strtoupper((string) $c['symbol']), 'name' => (string) $c['name'], 'image' => (string) $c['image'],
+                $coins[] = array('id' => $c['id'], 'symbol' => strtoupper(Display::safeSymbol((string) $c['symbol'], (string) $c['name'])), 'name' => Display::safeName((string) $c['name']), 'image' => (string) $c['image'],
                     'price' => (float) $c['current_price'], 'mcap' => (float) $c['market_cap'], 'vol' => (float) $c['total_volume'],
                     'ch24' => $ch === null ? null : (float) $ch);
             }

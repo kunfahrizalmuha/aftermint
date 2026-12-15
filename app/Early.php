@@ -179,7 +179,8 @@ class Early
         $tops = array();
         foreach ($top->fetchAll(PDO::FETCH_ASSOC) as $t) {
             $tops[] = array(
-                'address' => $t['address'], 'lp' => (int) $t['lp'], 'name' => $t['name'], 'symbol' => $t['symbol'], 'image' => $t['image'],
+                'address' => $t['address'], 'lp' => (int) $t['lp'], 'name' => Display::safeName($t['name']), 'symbol' => Display::safeSymbol($t['symbol'], $t['name']),
+                'image' => Display::safeName($t['name']) === Display::HIDDEN ? null : $t['image'],
                 'created' => (int) $t['created_ts'], 'age_checked' => (int) $t['measured_ts'] - (int) $t['created_ts'],
                 'vol' => $t['vol_total'] !== null ? (float) $t['vol_total'] : null, 'traders' => $t['traders_total'] !== null ? (int) $t['traders_total'] : null,
                 'fdv' => $t['fdv'] !== null ? (float) $t['fdv'] : null,

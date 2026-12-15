@@ -96,7 +96,8 @@ class Statements
 
     private static function tag($sym, $name)
     {
-        $sym = trim((string) $sym);
+        // Symbols and names are written by token creators: both go through the offensive-name filter first.
+        $sym = trim(Display::safeSymbol((string) $sym, (string) $name));
         return preg_match('/^[A-Za-z][A-Za-z0-9]{0,9}$/', $sym) ? '$' . strtoupper($sym) : Display::safeName($name);
     }
 

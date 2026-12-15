@@ -89,7 +89,7 @@ class Market
                         'address' => preg_replace('/^solana_/', '', $bid),
                         'name' => Display::safeName($name),
                         'symbol' => Display::safeSymbol(isset($t['symbol']) ? $t['symbol'] : '', $name),
-                        'image' => isset($t['image_url']) && $t['image_url'] !== 'missing.png' ? $t['image_url'] : null,
+                        'image' => isset($t['image_url']) && $t['image_url'] !== 'missing.png' && Display::safeName($name) !== Display::HIDDEN ? $t['image_url'] : null,
                         'created' => am_ts($a['pool_created_at']),
                         'vol24' => am_num($a['volume_usd']['h24']),
                         'change24h' => am_num($a['price_change_percentage']['h24']),

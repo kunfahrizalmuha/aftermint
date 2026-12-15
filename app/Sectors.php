@@ -209,7 +209,7 @@ class Sectors
                 $total[$pk] += $then;
             }
             unset($s);
-            $rows[] = array('id' => $id, 'sector' => $key, 'symbol' => strtoupper((string) $c['symbol']), 'name' => (string) $c['name'],
+            $rows[] = array('id' => $id, 'sector' => $key, 'symbol' => strtoupper(Display::safeSymbol((string) $c['symbol'], (string) $c['name'])), 'name' => Display::safeName((string) $c['name']),
                 'image' => (string) $c['image'], 'mcap' => $mc, 'vol' => $vol, 'price' => (float) $c['current_price'],
                 'ch24' => isset($c['price_change_percentage_24h_in_currency']) ? (float) $c['price_change_percentage_24h_in_currency'] : null,
                 'ch7' => isset($c['price_change_percentage_7d_in_currency']) ? (float) $c['price_change_percentage_7d_in_currency'] : null,
@@ -371,24 +371,59 @@ class Sectors
         return $out;
     }
 
+    /** Change in share over 7 days, in share units (0.015 is 1.5 points); 0 when there is no week-old share. */
+    public static function delta7($s)
+    {
+        return $s['share']['d7'] === null ? 0 : $s['share']['now'] - $s['share']['d7'];
+    }
+
+    /** Share points with one decimal, the same on the cards, in the note and in the thread: "1.5 points". */
+    public static function points($x)
+    {
+        $v = round(abs($x) * 100, 1);
+        return $v . ($v == 1 ? ' point' : ' points');
+    }
+
+    /**
+     * The week's biggest gain and loss of share among the named sectors, from the same build as everything else on the
+     * page. "Other" (coins with no sector) is left out, and 'other' says how it moved when it moved more than both.
+     */
+    public static function weekMovers($d)
+    {
+        $named = array();
+        $other = null;
+        foreach ($d['sectors'] as $s) {
+            if ($s['key'] === 'other') {
+                $other = $s;
+            } else {
+                $named[] = $s;
+            }
+        }
+        usort($named, function ($a, $b) {
+            $x = self::delta7($a);
+            $y = self::delta7($b);
+            return $y < $x ? -1 : ($y > $x ? 1 : 0);
+        });
+        $up = $named[0];
+        $down = $named[count($named) - 1];
+        $od = $other ? self::delta7($other) : null;
+        return array('up' => $up, 'down' => $down, 'named' => $named,
+            'other' => $other && ($od > self::delta7($up) || $od < self::delta7($down)) ? array('sector' => $other, 'delta' => $od) : null);
+    }
+
     /** The weekly note and its X thread, written from the numbers. */
     public static function note($d)
     {
         $secs = array_values($d['sectors']);
-        $named = array_values(array_filter($secs, function ($s) {
-            return $s['key'] !== 'other';
-        }));
+        $mv = self::weekMovers($d);
+        $named = $mv['named'];
         $delta = function ($s) {
-            return $s['share']['d7'] === null ? 0 : $s['share']['now'] - $s['share']['d7'];
+            return Sectors::delta7($s);
         };
-        usort($named, function ($a, $b) use ($delta) {
-            return $delta($b) < $delta($a) ? -1 : 1;
-        });
-        $up = $named[0];
-        $down = $named[count($named) - 1];
+        $up = $mv['up'];
+        $down = $mv['down'];
         $pts = function ($x) {
-            $v = abs($x) * 100;
-            return ($v >= 0.95 ? round($v) : round($v, 1)) . ($v >= 0.95 && round($v) == 1 ? ' point' : ' points');
+            return Sectors::points($x);
         };
         $pct = function ($x) {
             return fmt_pct($x);
@@ -404,7 +439,8 @@ class Sectors
         $p = array();
         $p[] = 'Week to ' . $date . '. ' . $up['name'] . ' took the most share of Solana token market cap: ' . $pct($up['share']['now'])
             . ', ' . ($delta($up) >= 0 ? 'up ' : 'down ') . $pts($delta($up)) . ' from ' . $pct($up['share']['d7']) . ' seven days ago. '
-            . $down['name'] . ' gave up the most, ' . $pts($delta($down)) . ' to ' . $pct($down['share']['now']) . '.';
+            . $down['name'] . ' gave up the most, ' . $pts($delta($down)) . ' to ' . $pct($down['share']['now']) . '.'
+            . ($mv['other'] ? ' Coins with no sector, counted as Other, moved ' . ($mv['other']['delta'] >= 0 ? 'up ' : 'down ') . $pts($mv['other']['delta']) . ' and are left out of these two.' : '');
         $best = null;
         $worst = null;
         foreach ($named as $s) {

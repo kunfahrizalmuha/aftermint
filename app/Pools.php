@@ -69,10 +69,13 @@ class Pools
             $traders = isset($tx['unique_traders']) ? (int) $tx['unique_traders'] : max((int) $tx['buyers'], (int) $tx['sellers']);
             $reserve = am_num($a['reserve_in_usd']);
             $major = self::isMajor($bs) && self::isMajor($qs);
+            $bn = isset($bt['name']) ? $bt['name'] : $bs;
+            $bsSafe = Display::safeSymbol($bs, $bn);
+            $qsSafe = Display::safeSymbol($qs);
             $row = array(
-                'pool' => $a['address'], 'name' => $bs . ' / ' . $qs, 'dex' => $dex, 'dex_name' => isset($dexNames[$dex]) ? $dexNames[$dex] : $dex,
+                'pool' => $a['address'], 'name' => ($bsSafe !== '' ? $bsSafe : 'Hidden') . ' / ' . ($qsSafe !== '' ? $qsSafe : 'Hidden'), 'dex' => $dex, 'dex_name' => isset($dexNames[$dex]) ? $dexNames[$dex] : $dex,
                 'base' => array('address' => preg_replace('/^solana_/', '', $bid), 'symbol' => Display::safeSymbol(isset($bt['symbol']) ? $bt['symbol'] : $bs, isset($bt['name']) ? $bt['name'] : $bs),
-                    'name' => Display::safeName(isset($bt['name']) ? $bt['name'] : $bs), 'image' => isset($bt['image_url']) && $bt['image_url'] !== 'missing.png' ? $bt['image_url'] : null),
+                    'name' => Display::safeName(isset($bt['name']) ? $bt['name'] : $bs), 'image' => isset($bt['image_url']) && $bt['image_url'] !== 'missing.png' && $bsSafe !== '' ? $bt['image_url'] : null),
                 'quote' => $qs,
                 'major' => $major,
                 'vol' => $vol, 'reserve' => $reserve, 'txs' => $txs, 'buys' => (int) $tx['buys'], 'traders' => $traders,

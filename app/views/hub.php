@@ -368,15 +368,17 @@ if ($wk) {
     <div class="grid-2 hub-data-row">
       <div>
         <h3 class="h-row"><?= Display::hi('terminal', 'purple') ?>Query it yourself</h3>
-        <div class="codeblock"><pre class="code">curl <?= e(rtrim(am_abs('/'), '/')) ?>/api/season
-curl "<?= e(rtrim(am_abs('/'), '/')) ?>/api/thread?topic=launches"
-claude mcp add --transport http aftermint <?= e(am_abs('/mcp')) ?></pre></div>
+        <?php // Line breaks may fall after a slash, a dot or a question mark, never in the middle of a word.
+        $wb = function ($s) { return preg_replace('#([/.?])(?=[^/.?])#', '$1<wbr>', e($s)); };
+        $site = rtrim(am_abs('/'), '/'); ?>
+        <div class="codeblock"><pre class="code code-wrap">curl <?= $wb($site . '/api/season') . "\n" ?>curl "<?= $wb($site . '/api/thread?topic=launches') ?>"
+claude mcp add --transport http aftermint <?= $wb(am_abs('/mcp')) ?></pre></div>
       </div>
       <div>
         <h3 class="h-row"><?= Display::hi('coin', 'green') ?>Built on Coingecko</h3>
         <ul class="endpoint-cloud">
           <?php foreach (array('/onchain/pools/megafilter', '/onchain/networks/solana/tokens/multi', '/onchain/networks/solana/pools', '/onchain/.../trades', '/onchain/.../top_holders', '/onchain/.../ohlcv', '/onchain/.../holders_chart', '/coins/markets', '/coins/categories', '/coins/{id}', '/global', '/derivatives/exchanges', '/nfts/markets', '/companies/public_treasury/solana', '/public_treasury/.../transaction_history', '/search/trending') as $ep): ?>
-            <li><code><?= e($ep) ?></code></li>
+            <li><code><?= $wb($ep) ?></code></li>
           <?php endforeach; ?>
         </ul>
       </div>

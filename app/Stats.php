@@ -530,8 +530,8 @@ class Stats
                 continue; // imitations of known tokens with wash volume are not survivors worth showing
             }
             $out[] = array(
-                'address' => $r['address'], 'lp' => (int) $r['lp'], 'name' => $r['name'], 'symbol' => $r['symbol'],
-                'image' => $r['image'], 'created' => (int) $r['created_ts'], 'last_trade' => (int) $r['last_trade_ts'],
+                'address' => $r['address'], 'lp' => (int) $r['lp'], 'name' => Display::safeName($r['name']), 'symbol' => Display::safeSymbol($r['symbol'], $r['name']),
+                'image' => Display::safeName($r['name']) === Display::HIDDEN ? null : $r['image'], 'created' => (int) $r['created_ts'], 'last_trade' => (int) $r['last_trade_ts'],
                 'observed' => (int) $r['observed_ts'], 'vol24' => $r['vol24'] !== null ? (float) $r['vol24'] : null,
                 'fdv' => $r['fdv'] !== null ? (float) $r['fdv'] : null, 'graduated' => (int) $r['graduated'],
             );
@@ -545,7 +545,8 @@ class Stats
      */
     public static function fateSample($from, $to, $counts)
     {
-        $key = 'fate_' . (int) $from . '_' . substr(md5(json_encode($counts)), 0, 8);
+        // v2: names passed through the 2.5.7 offensive-name filter, so samples cached before it are not reused.
+        $key = 'fate2_' . (int) $from . '_' . substr(md5(json_encode($counts)), 0, 8);
         $hit = Cache::get($key, 21600);
         if (is_array($hit)) {
             return $hit;

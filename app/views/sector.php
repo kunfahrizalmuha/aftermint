@@ -48,7 +48,7 @@ foreach (array_slice($R, 0, 6) as $r) {
 
 <section class="section" aria-labelledby="tb-h">
   <div class="container">
-    <div class="section-head"><div><h2 id="tb-h" class="h-row"><?= Display::hi('bars', 'blue') ?>Every token in the sector</h2><p>By market cap. Click a token for its page, or the note icon for its research note.</p></div></div>
+    <div class="section-head"><div><h2 id="tb-h" class="h-row"><?= Display::hi('bars', 'blue') ?>Every token in the sector</h2><p>By market cap. Tap a token for its page, or the note icon for its research note.</p></div></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th class="left" scope="col">Token</th><th scope="col">Market cap</th><th scope="col">24 h</th><th scope="col">7 d</th><th scope="col">30 d</th><th scope="col">From ATH</th><th scope="col">Beta</th><th scope="col">Float</th><th scope="col">Top 10 hold</th><th scope="col"><span class="sr-only">Note</span></th></tr></thead>
       <tbody>

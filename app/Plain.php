@@ -11,7 +11,7 @@ class Plain
     public static function pages()
     {
         return array(
-            '/live' => array('What is being launched right now?', 'A live list of brand-new Solana coins, minutes old. Next to each one: how often coins like it were still being traded an hour, a day and three days later. "Graduating" means a coin got enough buyers to move from its launch site to a normal trading pool; most never do.'),
+            '/live' => array('What is being launched right now?', 'Brand-new Solana coins, minutes old, and how often coins like each one were still traded a day later. "Graduating" means moving to a normal trading pool; most coins never do.'),
             '/survival' => array('How long do new Solana coins last?', 'We follow every new coin from its first minute. The chart shows the share still being bought and sold after a minute, an hour, a day. "Half-life" simply means the time it takes for half of them to stop trading.'),
             '/launchpads' => array('Which coin-making sites have the coins that last longest?', 'A launchpad is a website, like Pump.fun, where anyone can create a coin in a minute. This page ranks them by how long their coins keep being traded.'),
             '/themes' => array('Do coins named after dogs, cats or AI last longer?', 'New coins grouped by the theme in their name, and how many of each were still traded an hour after launch.'),

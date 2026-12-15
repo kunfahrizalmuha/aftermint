@@ -36,7 +36,7 @@ $age = time() - $n['updated'];
   <div class="container grid-7-5">
     <div>
       <div class="tabs" data-tabs>
-        <div class="section-head"><div><h2 id="fl-h" class="h-row"><?= Display::hi('line', 'purple') ?>Last 90 days</h2><p>Floor in SOL and in dollars, daily volume and market cap. Hover for each day.</p></div></div>
+        <div class="section-head"><div><h2 id="fl-h" class="h-row"><?= Display::hi('line', 'purple') ?>Last 90 days</h2><p>Floor in SOL and in dollars, daily volume and market cap. Tap or hover for each day.</p></div></div>
         <div class="seg" role="tablist" aria-label="Chart">
           <button type="button" role="tab" aria-selected="true" data-tab-btn="sol">Floor in SOL</button>
           <button type="button" role="tab" aria-selected="false" data-tab-btn="usd">Floor in $</button>

@@ -3,8 +3,10 @@
 
 class Display
 {
+    const HIDDEN = 'Name hidden (offensive)';
+
     /**
-     * Token names are user generated. A small list of slurs is masked before display so the site can be
+     * Token names are user generated. Slurs and hate terms are masked before display so the site can be
      * shared and demoed; the raw value stays in the database and in the CSV export.
      */
     public static function safeName($name)
@@ -17,14 +19,69 @@ class Display
         if ($name === '') {
             return 'Unnamed token';
         }
-        $norm = strtolower(strtr($name, array('1' => 'i', '!' => 'i', '3' => 'e', '4' => 'a', '@' => 'a', '0' => 'o', '$' => 's', '5' => 's', '*' => '')));
-        $norm = preg_replace('/[^a-z]/', '', $norm);
-        foreach (array('nigg', 'nigga', 'niger', 'faggot', 'fagot', 'retard', 'kike', 'chink', 'spic', 'tranny', 'coon', 'gook', 'wetback', 'beaner', 'raghead', 'hitler', 'nazi', 'rape', 'pedo', 'cunt') as $w) {
-            if (strpos($norm, $w) !== false) {
-                return 'Name hidden (offensive)';
-            }
+        if (self::offensive($name)) {
+            return self::HIDDEN;
         }
         return mb_substr($name, 0, 48);
+    }
+
+    /**
+     * True when a name holds a slur or a hate term. Case, spacing ("j e w"), joined words ("JewCoin"), digits and
+     * symbols for letters ("j3w", "h!tler") and lookalike letters from other alphabets are all read through.
+     * Words that only contain the letters ("grape", "raccoon", "jewel", "Scunthorpe") are left alone: short terms
+     * must be a whole word, or the start or end of one, and only long unmistakable ones match inside a word.
+     */
+    public static function offensive($name)
+    {
+        $s = (string) $name;
+        // A star standing for a vowel ("n*gger", "c*nt"): try each vowel.
+        if (strpos($s, '*') !== false) {
+            foreach (array('', 'a', 'e', 'i', 'o', 'u') as $v) {
+                if (self::offensive(str_replace('*', $v, $s))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (preg_match('/(^|[^0-9])(1488|14\s*88|88\s*14)([^0-9]|$)/', $s)) {
+            return true;
+        }
+        // Lookalike letters from Cyrillic and Greek, and accented Latin letters, become plain Latin letters.
+        $s = strtr($s, array(
+            "\u{0430}" => 'a', "\u{0435}" => 'e', "\u{043E}" => 'o', "\u{0440}" => 'p', "\u{0441}" => 'c', "\u{0443}" => 'y', "\u{0445}" => 'x', "\u{0456}" => 'i', "\u{0458}" => 'j', "\u{0455}" => 's', "\u{043A}" => 'k', "\u{043C}" => 'm', "\u{043D}" => 'h', "\u{0442}" => 't', "\u{0432}" => 'b',
+            "\u{0410}" => 'A', "\u{0415}" => 'E', "\u{041E}" => 'O', "\u{0420}" => 'P', "\u{0421}" => 'C', "\u{0423}" => 'Y', "\u{0425}" => 'X', "\u{0406}" => 'I', "\u{0408}" => 'J', "\u{0405}" => 'S', "\u{041A}" => 'K', "\u{041C}" => 'M', "\u{041D}" => 'H', "\u{0422}" => 'T', "\u{0412}" => 'B',
+            "\u{03BF}" => 'o', "\u{03B1}" => 'a', "\u{03B5}" => 'e', "\u{03B9}" => 'i', "\u{03BA}" => 'k', "\u{03BD}" => 'v', "\u{03C1}" => 'p', "\u{03C4}" => 't', "\u{03C5}" => 'u', "\u{039F}" => 'O', "\u{0391}" => 'A', "\u{0395}" => 'E', "\u{0399}" => 'I', "\u{039A}" => 'K', "\u{039D}" => 'N', "\u{03A1}" => 'P', "\u{03A4}" => 'T',
+            "\u{00E1}" => 'a', "\u{00E0}" => 'a', "\u{00E2}" => 'a', "\u{00E4}" => 'a', "\u{00E3}" => 'a', "\u{00E5}" => 'a', "\u{00E9}" => 'e', "\u{00E8}" => 'e', "\u{00EA}" => 'e', "\u{00EB}" => 'e', "\u{00ED}" => 'i', "\u{00EC}" => 'i', "\u{00EE}" => 'i', "\u{00EF}" => 'i',
+            "\u{00F3}" => 'o', "\u{00F2}" => 'o', "\u{00F4}" => 'o', "\u{00F6}" => 'o', "\u{00F5}" => 'o', "\u{00FA}" => 'u', "\u{00F9}" => 'u', "\u{00FB}" => 'u', "\u{00FC}" => 'u', "\u{00F1}" => 'n', "\u{00E7}" => 'c',
+            "\u{00C1}" => 'A', "\u{00C0}" => 'A', "\u{00C2}" => 'A', "\u{00C4}" => 'A', "\u{00C9}" => 'E', "\u{00C8}" => 'E', "\u{00CA}" => 'E', "\u{00CD}" => 'I', "\u{00D3}" => 'O', "\u{00D6}" => 'O', "\u{00DA}" => 'U', "\u{00DC}" => 'U', "\u{00D1}" => 'N', "\u{00C7}" => 'C',
+        ));
+        // Split joined words at a case change ("JewCoin" is "Jew Coin"), then read digits and symbols as letters.
+        $s = preg_replace('/([a-z])([A-Z])/', '$1 $2', $s);
+        $s = strtolower(strtr($s, array('1' => 'i', '!' => 'i', '|' => 'i', '3' => 'e', '4' => 'a', '@' => 'a', '0' => 'o', '$' => 's', '5' => 's', '7' => 't', '9' => 'g')));
+        $s = trim(preg_replace('/[^a-z]+/', ' ', $s));
+        // Letters typed one by one ("n i g g a", "j.e.w") are one word.
+        $s = preg_replace_callback('/\b[a-z](?: [a-z]\b)+/', function ($m) {
+            return str_replace(' ', '', $m[0]);
+        }, $s);
+        $all = str_replace(' ', '', $s);
+        // Long terms that no normal word contains: they match anywhere, even inside joined words.
+        if (preg_match('/(?<!s)nigg(?!l|ard)|faggot|fagot|kike|kyke|wetback|raghead|towelhead|hitler|genocide|holocaust|zyklon|tranny|trannie|pedophil|paedophil|beaner|porchmonkey|junglebunny|jigaboo|jiggaboo|zipperhead|golliwog|pickaninny|chingchong|nignog|siegheil|whitepower|ethniccleansing|shemale/', $all)) {
+            return true;
+        }
+        foreach (explode(' ', $s) as $w) {
+            if ($w === '') {
+                continue;
+            }
+            // Whole words, with a plural or a common ending.
+            if (preg_match('/^(jews?|kkk|nazis?|nazism|heil|spics?|spick|coons?|gooks?|chinks?|fags?|faggy|dykes?|rapes?|raped|raping|rapist|rapists|rapey|pedos?|paedos?|cunts?|retards?|retarded|yids?|wops?|pakis?|squaws?|redskins?|darkies|darkie|darky|wigger|niggas?)$/', $w)) {
+                return true;
+            }
+            // Joined at the start or the end of a word: "jewcoin", "bigjew", "nazicat", "rapecoin", "cuntcoin".
+            if (preg_match('/^(jew(?!el|ish|ry|ett|ell)|nazi(?!r)|rape(?!seed)|rapist|pedo(?!met|log|gen|lo)|cunt|retard(?!ant))[a-z]+$/', $w) || preg_match('/[a-z]+(jew|jews|(?<!ashke)nazi|nazis|cunt)$/', $w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -47,6 +104,13 @@ class Display
             }
         }
         return false;
+    }
+
+    /** A symbol as a cashtag ("$BONK"), never "$$BONK" when the symbol already starts with a dollar; '' when empty. */
+    public static function cashtag($symbol)
+    {
+        $symbol = ltrim(trim((string) $symbol), '$');
+        return $symbol === '' ? '' : '$' . $symbol;
     }
 
     public static function safeSymbol($symbol, $name = '')
@@ -85,7 +149,7 @@ class Display
         $sym = self::safeSymbol(isset($t['symbol']) ? $t['symbol'] : '', $t['name']);
         $img = self::avatar(array('image' => $name !== 'Name hidden (offensive)' && !empty($t['image']) ? $t['image'] : null, 'symbol' => $sym, 'name' => $name, 'address' => $t['address']), 28);
         $warn = self::lookalike(isset($t['name']) ? $t['name'] : '', isset($t['symbol']) ? $t['symbol'] : '') ? ' <span class="chip chip-warn chip-xs" title="Its name or symbol uses letters from other alphabets that look like Latin ones, a common way to imitate a known token">lookalike</span>' : '';
-        $inner = $img . '<span class="t"><b>' . e($name) . $warn . '</b><span>' . ($sym !== '' ? '<span class="sym">' . e($sym) . '</span> ' : '') . '<span class="mono">' . e(am_short_addr($t['address'])) . '</span></span></span>';
+        $inner = $img . '<span class="t"><b>' . e($name) . $warn . '</b><span' . ($sym !== '' ? ' class="has-sym"><span class="sym">' . e($sym) . '</span> ' : '>') . '<span class="mono">' . e(am_short_addr($t['address'])) . '</span></span></span>';
         if ($link) {
             return '<a class="token-cell row-link" href="' . e(am_url('/token/' . $t['address'])) . '">' . $inner . '</a>';
         }
@@ -431,15 +495,31 @@ class Display
      */
     public static function chart($series, $opts = array())
     {
+        // Two drawings of the same data: a wide one, and a narrow one for phones where the wide one would shrink its
+        // labels to a few pixels. CSS shows the one that fits; both answer a tap or a hover.
+        $wide = self::chartSvg($series, $opts, false);
+        if (strpos($wide, '<svg') !== 0) {
+            return $wide;
+        }
+        return $wide . self::chartSvg($series, $opts, true);
+    }
+
+    private static function chartSvg($series, $opts, $narrow)
+    {
         $fmt = isset($opts['fmt']) ? $opts['fmt'] : function ($v) {
             return fmt_usd($v);
         };
-        $W = 760;
         $H = isset($opts['h']) ? (int) $opts['h'] : 260;
-        $ml = 58;
-        $mr = 92;
-        $mt = 12;
-        $mb = 26;
+        // Narrow: 340 units across, so on a phone about one unit is one pixel and the 14 unit labels read at 13 px.
+        $W = $narrow ? 340 : 760;
+        if ($narrow) {
+            $H = (int) round(max(180, $H * 0.85));
+        }
+        $font = $narrow ? 14 : 12;
+        $ml = $narrow ? 10 : 58;
+        $mr = $narrow ? 12 : 92;
+        $mt = $narrow ? 22 : 12;
+        $mb = $narrow ? 28 : 26;
         $lo = INF;
         $hi = -INF;
         $x0 = INF;
@@ -469,22 +549,25 @@ class Display
         $pad = ($hi - $lo) * 0.08;
         $lo = !empty($opts['zero']) ? $lo : $lo - $pad;
         $hi += $pad;
-        // The margins follow the widest axis label and end label (about 7 units a character at 12 px), so long
+        $steps = $narrow ? 2 : 4;
+        // The margins follow the widest axis label and end label (about 0.6 of the font size a character), so long
         // prices such as $0.0000035 are never cut off at the edge of the chart.
         $widest = 0;
-        for ($i = 0; $i <= 4; $i++) {
-            $widest = max($widest, mb_strlen((string) $fmt($lo + ($hi - $lo) * $i / 4)));
+        for ($i = 0; $i <= $steps; $i++) {
+            $widest = max($widest, mb_strlen((string) $fmt($lo + ($hi - $lo) * $i / $steps)));
         }
-        $ml = max($ml, (int) ceil($widest * 7.2) + 14);
-        foreach ($series as $s) {
-            $lastV = null;
-            foreach ($s['points'] as $p) {
-                if ($p[1] !== null) {
-                    $lastV = $p[1];
+        $ml = max($ml, (int) ceil($widest * $font * 0.6) + 14);
+        if (!$narrow) {
+            foreach ($series as $s) {
+                $lastV = null;
+                foreach ($s['points'] as $p) {
+                    if ($p[1] !== null) {
+                        $lastV = $p[1];
+                    }
                 }
-            }
-            if ($lastV !== null) {
-                $mr = max($mr, (int) ceil(mb_strlen((string) (isset($s['short']) ? $s['short'] : $fmt($lastV))) * 7.8) + 16);
+                if ($lastV !== null) {
+                    $mr = max($mr, (int) ceil(mb_strlen((string) (isset($s['short']) ? $s['short'] : $fmt($lastV))) * 7.8) + 16);
+                }
             }
         }
         $X = function ($t) use ($x0, $x1, $ml, $mr, $W) {
@@ -494,17 +577,20 @@ class Display
             return round($mt + (1 - ($v - $lo) / ($hi - $lo)) * ($H - $mt - $mb), 1);
         };
         $label = isset($opts['label']) ? $opts['label'] : 'Chart';
-        $svg = '<svg class="am-chart" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . e($label) . '">';
-        for ($i = 0; $i <= 4; $i++) {
-            $v = $lo + ($hi - $lo) * $i / 4;
-            $svg .= '<line class="g" x1="' . $ml . '" x2="' . ($W - $mr) . '" y1="' . $Y($v) . '" y2="' . $Y($v) . '"/><text x="' . ($ml - 8) . '" y="' . ($Y($v) + 4) . '" text-anchor="end">' . e($fmt($v)) . '</text>';
+        $svg = '<svg class="am-chart ' . ($narrow ? 'am-chart-narrow' : 'am-chart-wide') . '" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . e($label) . '">';
+        for ($i = 0; $i <= $steps; $i++) {
+            $v = $lo + ($hi - $lo) * $i / $steps;
+            $svg .= '<line class="g" x1="' . $ml . '" x2="' . ($W - $mr) . '" y1="' . $Y($v) . '" y2="' . $Y($v) . '"/><text x="' . ($ml - 8) . '" y="' . ($Y($v) + round($font / 3)) . '" text-anchor="end">' . e($fmt($v)) . '</text>';
         }
         $span = $x1 - $x0;
-        $ticks = 5;
+        $ticks = $narrow ? 2 : 5;
         for ($i = 0; $i <= $ticks; $i++) {
             $t = $x0 + $span * $i / $ticks;
-            $svg .= '<text x="' . $X($t) . '" y="' . ($H - 7) . '" text-anchor="middle">' . e(gmdate($span > 400 * 86400 ? 'M Y' : 'M j', (int) $t)) . '</text>';
+            // On the narrow drawing the first and last dates line up with the plot's edges, so none is cut off.
+            $anchor = $narrow ? ($i === 0 ? 'start' : ($i === $ticks ? 'end' : 'middle')) : 'middle';
+            $svg .= '<text x="' . $X($t) . '" y="' . ($H - 7) . '" text-anchor="' . $anchor . '">' . e(gmdate($span > 400 * 86400 ? 'M Y' : 'M j', (int) $t)) . '</text>';
         }
+        $ends = array();
         foreach ($series as $k => $s) {
             $d = '';
             $first = true;
@@ -531,11 +617,28 @@ class Display
                 $svg .= '<path class="area" d="' . $d . 'L' . $X($last[0]) . ' ' . $Y($lo) . 'L' . $X($fp[0]) . ' ' . $Y($lo) . 'Z" fill="' . $s['color'] . '"/>';
             }
             $svg .= '<path class="ln" d="' . $d . '" stroke="' . $s['color'] . '"/>'
-                . '<circle class="end-dot" cx="' . $X($last[0]) . '" cy="' . $Y($last[1]) . '" r="4" fill="' . $s['color'] . '"/>'
-                . '<text class="end" x="' . ($X($last[0]) + 8) . '" y="' . ($Y($last[1]) + 4) . '" fill="' . $s['color'] . '">' . e(isset($s['short']) ? $s['short'] : $fmt($last[1])) . '</text>';
+                . '<circle class="end-dot" cx="' . $X($last[0]) . '" cy="' . $Y($last[1]) . '" r="4" fill="' . $s['color'] . '"/>';
+            $txt = isset($s['short']) ? $s['short'] : $fmt($last[1]);
+            if ($narrow) {
+                $ends[] = array('y' => $Y($last[1]) - 10, 'x' => $X($last[0]), 'color' => $s['color'], 'text' => $txt);
+            } else {
+                $svg .= '<text class="end" x="' . ($X($last[0]) + 8) . '" y="' . ($Y($last[1]) + 4) . '" fill="' . $s['color'] . '">' . e($txt) . '</text>';
+            }
         }
-        // Hover columns: about 40 across, each listing every series at its nearest point.
-        $cols = 40;
+        if ($ends) {
+            // Narrow: end labels sit above their dot, right-aligned to it, pushed apart so two never overlap.
+            usort($ends, function ($a, $b) {
+                return $a['y'] < $b['y'] ? -1 : 1;
+            });
+            $prev = -INF;
+            foreach ($ends as $en) {
+                $y = max($en['y'], $prev + $font + 2, $font);
+                $prev = $y;
+                $svg .= '<text class="end" x="' . $en['x'] . '" y="' . round($y, 1) . '" text-anchor="end" fill="' . $en['color'] . '">' . e($en['text']) . '</text>';
+            }
+        }
+        // Hover and tap columns: about 40 across (20 on the narrow drawing), each listing every series at its nearest point.
+        $cols = $narrow ? 20 : 40;
         $cw = ($W - $ml - $mr) / $cols;
         for ($i = 0; $i < $cols; $i++) {
             $t = $x0 + $span * ($i + 0.5) / $cols;
@@ -551,7 +654,7 @@ class Display
                     $parts[] = $s['name'] . ' ' . $fmt($best[1]);
                 }
             }
-            $svg .= '<rect class="hit" x="' . round($ml + $i * $cw, 1) . '" y="' . $mt . '" width="' . round($cw, 1) . '" height="' . ($H - $mt - $mb) . '" data-tip="' . e(gmdate($span > 3 * 86400 ? 'M j, Y' : 'M j, H:i', (int) $t) . ': ' . implode(', ', $parts)) . '"/>';
+            $svg .= '<rect class="hit" x="' . round($ml + $i * $cw, 1) . '" y="' . $mt . '" width="' . round($cw, 1) . '" height="' . ($H - $mt - $mb) . '" data-tip="' . e(gmdate($span > 3 * 86400 ? 'M j, Y' : 'M j, H:i \U\T\C', (int) $t) . ': ' . implode(', ', $parts)) . '"/>';
         }
         return $svg . '</svg>';
     }

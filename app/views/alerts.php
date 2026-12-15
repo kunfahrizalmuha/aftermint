@@ -28,7 +28,7 @@ $group = Alerts::groupLink();
       <div class="share-actions"><a class="btn" href="<?= e($open) ?>" target="_blank" rel="noopener"><?= Display::icon('send') ?>Continue in Telegram</a></div>
     </div>
     <div class="tg-emu" data-tgemu>
-      <div class="tg-top"><span class="tg-ava" aria-hidden="true">A</span><div><b>Aftermint</b><small>@<?= e($bot) ?>, live data</small></div></div>
+      <div class="tg-top"><span class="tg-ava has-mark" aria-hidden="true"><?= Display::logo() ?></span><div><b>Aftermint</b><small>@<?= e($bot) ?>, live data</small></div></div>
       <div class="tg-chat" id="tg-chat" aria-live="polite"><div class="tg-msg tg-bot is-loading" aria-busy="true"><div class="tg-text">Loading the menu...</div></div></div>
       <form class="tg-form" id="tg-form" autocomplete="off"><input id="tg-q" name="q" maxlength="300" aria-label="Message the bot" placeholder="Ask, paste an address, or /help" enterkeyhint="send"><button class="btn" type="submit">Send</button></form>
     </div>
@@ -45,7 +45,8 @@ $group = Alerts::groupLink();
           <a class="btn btn-ghost" href="<?= e($group) ?>" target="_blank" rel="noopener">Add to a group</a>
           <a class="btn btn-ghost" href="<?= e($daily) ?>" target="_blank" rel="noopener">Get the daily digest</a>
         </div>
-        <p class="small muted"><?= fmt_int($stats['chats']) ?> chat<?= (int) $stats['chats'] === 1 ? '' : 's' ?><?= !empty($stats['groups']) ? ' (' . (int) $stats['groups'] . ' group' . ((int) $stats['groups'] === 1 ? '' : 's') . ')' : '' ?>, watching <?= fmt_int($stats['tokens']) ?> token<?= (int) $stats['tokens'] === 1 ? '' : 's' ?> right now. Every token page has an "Alert me on Telegram" button.</p>
+        <p class="small muted"><?= fmt_int($stats['chats']) ?> chat<?= (int) $stats['chats'] === 1 ? '' : 's' ?><?= !empty($stats['groups']) ? ' (' . (int) $stats['groups'] . ' group' . ((int) $stats['groups'] === 1 ? '' : 's') . ')' : '' ?> so far.
+          <?php if ((int) $stats['tokens'] > 0): ?>Together they watch <?= fmt_int($stats['tokens']) ?> token<?= (int) $stats['tokens'] === 1 ? '' : 's' ?> right now. Every token page has an "Alert me on Telegram" button.<?php else: ?>No token is on a watchlist at the moment. To start one, open any token page and tap "Alert me on Telegram".<?php endif; ?></p>
       <?php else: ?>
         <div class="notice" role="note"><div><p><b>The bot is not switched on on this server yet.</b> It needs a Telegram bot token, free from @BotFather, set as TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_NAME. Everything else is built and tested: the screens, the token checks and the daily digest below.</p></div></div>
       <?php endif; ?>

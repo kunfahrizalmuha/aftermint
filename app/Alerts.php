@@ -564,7 +564,7 @@ class Alerts
 
     private static function tag($s)
     {
-        return !empty($s['symbol']) ? '$' . $s['symbol'] : (string) $s['name'];
+        return !empty($s['symbol']) ? Display::cashtag($s['symbol']) : (string) $s['name'];
     }
 
     private static function bar($score)
@@ -717,7 +717,7 @@ class Alerts
             return array(self::h($t['message']) . "\n<code>" . self::h($mint) . '</code>',
                 self::kb(array(array(self::b("Read it as a wallet", 'wl:' . $mint)), array(self::b("Menu", 'm')))));
         }
-        $sym = $t['symbol'] ? '$' . $t['symbol'] : $t['name'];
+        $sym = $t['symbol'] ? Display::cashtag($t['symbol']) : $t['name'];
         $tags = array($t['alive'] ? "Trading" : "Stopped trading");
         if ($t['graduated']) {
             $tags[] = "Graduated";
@@ -739,7 +739,7 @@ class Alerts
         $l[] = 'Price ' . self::price($t['price']) . ($t['market_cap'] ? ', worth ' . self::usd($t['market_cap']) : ($t['fdv'] ? ', worth ' . self::usd($t['fdv']) . ' (all coins)' : ''));
         $l[] = "Money to trade against " . self::usd($t['liquidity']) . ($t['vol24'] !== null ? "\n24h volume " . self::usd($t['vol24']) : '');
         if ($t['holders'] !== null || $t['top10'] !== null) {
-            $l[] = ($t['holders'] !== null ? fmt_int($t['holders']) . ' holders' : 'Holders not published yet') . ($t['top10'] !== null ? ', top 10 wallets own ' . fmt_pct_whole($t['top10'] / 100) : '');
+            $l[] = ($t['holders'] !== null ? fmt_int($t['holders']) . ' holders' : 'Holders not published yet') . ($t['top10'] !== null ? ', top 10 wallets own ' . self::h(fmt_pct_whole($t['top10'] / 100)) : ''); // "<1%" must be escaped in Telegram HTML
         }
         $odds = array();
         foreach ((array) $t['odds'] as $o) {
@@ -769,7 +769,7 @@ class Alerts
             return self::card($chat, $mint);
         }
         $r = $t['risk'];
-        $sym = $t['symbol'] ? '$' . $t['symbol'] : $t['name'];
+        $sym = $t['symbol'] ? Display::cashtag($t['symbol']) : $t['name'];
         $l = array("<b>Risk read for " . self::h($sym) . '</b>', self::bar($r['score']) . '  <b>' . $r['score'] . '/100</b>, ' . self::h($r['label']), '');
         foreach ($r['factors'] as $f) {
             $l[] = '<b>' . ($f['points'] ? '+' . $f['points'] : '0') . '</b>  ' . self::h($f['label']);
@@ -786,7 +786,7 @@ class Alerts
     {
         $c = Creator::check($mint);
         $t = self::tokenData($mint);
-        $sym = empty($t['error']) ? ($t['symbol'] ? '$' . $t['symbol'] : $t['name']) : am_short_addr($mint);
+        $sym = empty($t['error']) ? ($t['symbol'] ? Display::cashtag($t['symbol']) : $t['name']) : am_short_addr($mint);
         $l = array("<b>Creator of " . self::h($sym) . '</b>');
         if (!empty($c['developer'])) {
             $l[] = '<code>' . self::h($c['developer']) . '</code>';
@@ -804,14 +804,14 @@ class Alerts
             $l[] = '<b>Other launches Coingecko confirms</b>';
             foreach (array_slice($c['created'], 0, 8) as $x) {
                 $st = $x['status'] === 'dead' ? 'stopped trading' : ($x['status'] === 'alive' ? 'trading' : 'status unknown');
-                $l[] = '<b>' . self::h($x['symbol'] ? '$' . $x['symbol'] : $x['name']) . '</b>: ' . $st . ($x['launchpad'] ? ', ' . self::h($x['launchpad']) : '') . ($x['last_trade'] ? ', last trade ' . fmt_ago($x['last_trade']) : '');
+                $l[] = '<b>' . self::h($x['symbol'] ? Display::cashtag($x['symbol']) : $x['name']) . '</b>: ' . $st . ($x['launchpad'] ? ', ' . self::h($x['launchpad']) : '') . ($x['last_trade'] ? ', last trade ' . fmt_ago($x['last_trade']) : '');
             }
         }
         $kb = array();
         if (!empty($c['created'])) {
             $row = array();
             foreach (array_slice($c['created'], 0, 4) as $x) {
-                $row[] = self::b(self::cut($x['symbol'] ? '$' . $x['symbol'] : $x['name'], 14), 't:' . $x['address']);
+                $row[] = self::b(self::cut($x['symbol'] ? Display::cashtag($x['symbol']) : $x['name'], 14), 't:' . $x['address']);
                 if (count($row) === 2) {
                     $kb[] = $row;
                     $row = array();

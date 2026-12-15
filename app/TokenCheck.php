@@ -148,7 +148,8 @@ class TokenCheck
         $outlived = null;
         if ($curve && $lifespan !== null) {
             $sNow = Stats::at($curve, max(1, $lifespan));
-            if ($sNow !== null) {
+            // "Outlived 0%" says nothing: under 1% (a token seconds old, or one that died at once) the figure is left out.
+            if ($sNow !== null && 1 - $sNow >= 0.01) {
                 $outlived = 1 - $sNow;
             }
             if ($alive && $sNow) {
@@ -223,7 +224,7 @@ class TokenCheck
             'address' => $addr,
             'name' => Display::safeName($name),
             'symbol' => Display::safeSymbol(isset($t['symbol']) ? $t['symbol'] : '', $name),
-            'image' => !empty($t['image_url']) && $t['image_url'] !== 'missing.png' && Display::safeName($name) !== 'Name hidden (offensive)' ? $t['image_url'] : null,
+            'image' => !empty($t['image_url']) && $t['image_url'] !== 'missing.png' && Display::safeName($name) !== Display::HIDDEN ? $t['image_url'] : null,
             'coingecko_id' => isset($t['coingecko_coin_id']) ? $t['coingecko_coin_id'] : null,
             'launchpad' => $lpId ? array('id' => $lpId, 'name' => Launchpads::name($lpId), 'slug' => Launchpads::get($lpId)['slug']) : null,
             'in_census' => (bool) $census,
@@ -251,7 +252,13 @@ class TokenCheck
             'top10' => $top10,
             'gt_score' => isset($info['gt_score']) ? am_num($info['gt_score']) : null,
             'flags' => $flags,
-            'pools' => array_slice($pools, 0, 6),
+            'pools' => array_map(function ($p) use ($name) {
+                // A pool is named after the token ("XXX / SOL"): hidden with the token's name, and filtered on its own.
+                if (Display::safeName($name) === Display::HIDDEN || Display::offensive($p['name'])) {
+                    $p['name'] = 'Pool ' . am_short_addr($p['address'], 4, 4);
+                }
+                return $p;
+            }, array_slice($pools, 0, 6)),
             'chart' => $chart,
             // Tokens in circulation by Coingecko's own numbers (FDV / price), so the chart can show market cap.
             'supply' => $mk['supply'],

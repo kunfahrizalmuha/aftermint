@@ -517,7 +517,7 @@ class Bot
         $kb = array();
         $row = array();
         foreach (array_slice($d['wallets'], 0, 8) as $k => $w) {
-            $syms = array_map(function ($t) { return '$' . $t['symbol']; }, array_slice($w['tokens'], 0, 4));
+            $syms = array_filter(array_map(function ($t) { return Display::cashtag($t['symbol']); }, array_slice($w['tokens'], 0, 4)));
             $l[] = ($k + 1) . '. <code>' . am_short_addr($w['address'], 4, 4) . '</code>' . ($w['label'] ? ' ' . Alerts::h($w['label']) : '') . ': ' . (int) $w['count'] . ' survivors (' . Alerts::h(implode(' ', $syms)) . ')';
             if ($k < 6) {
                 $row[] = Alerts::b(($k + 1) . '. ' . am_short_addr($w['address'], 3, 3), 'wl:' . $w['address']);
@@ -560,7 +560,7 @@ class Bot
             if (in_array($r['id'], array('solana', 'wrapped-solana'), true) || preg_match('/usd|stable/i', $r['symbol'] . ' ' . (isset($r['sector']) ? $r['sector'] : ''))) {
                 continue;
             }
-            $btn[] = Alerts::b('$' . strtoupper($r['symbol']), self::qData('report on ' . $r['name']));
+            $btn[] = Alerts::b(Display::cashtag(strtoupper($r['symbol'])), self::qData('report on ' . $r['name']));
             if (count($btn) >= 9) {
                 break;
             }

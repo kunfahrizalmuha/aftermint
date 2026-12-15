@@ -15,7 +15,7 @@ $sk = function ($n, $cls) {
     <div class="section-head">
       <div>
         <h2 id="flow-h-<?= $fid ?>" class="h-row"><?= Display::hi('users', 'purple') ?><span>Who holds <span data-flow-sym><?= e($symbol) ?></span> and who is trading it</span></h2>
-        <p>The 25 largest wallets and the newest buys and sells across every <span data-flow-sym><?= e($symbol) ?></span> pool on Solana, refreshed live. Click a wallet to check it.</p>
+        <p>The 25 largest wallets and the newest buys and sells across every <span data-flow-sym><?= e($symbol) ?></span> pool on Solana, refreshed live. Tap a wallet to check it.</p>
       </div>
       <span class="live-pill" data-flow-live><i></i>Live</span>
     </div>

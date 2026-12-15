@@ -60,7 +60,7 @@ foreach ($C as $c) {
 <section class="section" aria-labelledby="vo-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="vo-h" class="h-row"><?= Display::hi('bars', 'blue') ?>DEX volume by chain, 24 hours</h2><p>The 100 busiest pools on each chain. Hover a bar for trades and liquidity.</p></div></div>
+      <div class="section-head"><div><h2 id="vo-h" class="h-row"><?= Display::hi('bars', 'blue') ?>DEX volume by chain, 24 hours</h2><p>The 100 busiest pools on each chain. Tap or hover a bar for trades and liquidity.</p></div></div>
       <ol class="vol-vs">
         <?php foreach ($C as $c): ?>
           <li><span class="db-name"><span class="key key-sq" style="background:<?= $colors[$c['net']] ?>"></span><?= e($c['name']) ?></span><span class="vv-bars"><i class="vv-vol" style="width:<?= max(1, round($c['vol'] / $maxVol * 100, 1)) ?>%;background:<?= $colors[$c['net']] ?>" data-tip="<?= e($c['name'] . ': ' . fmt_usd($c['vol']) . ' volume, ' . fmt_int($c['txs']) . ' trades, ' . fmt_usd($c['reserve']) . ' of liquidity in these pools') ?>"></i></span><span class="vv-num"><?= e(fmt_usd($c['vol'])) ?><small><?= e(fmt_pct($c['share'])) ?> of the total</small></span></li>
@@ -85,7 +85,7 @@ foreach ($C as $c) {
 <section class="band" aria-labelledby="l1-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="l1-h" class="h-row"><?= Display::hi('line', 'orange') ?>Base chain coins</h2><p>SOL against the coins of other base chains, by market cap. Click for each coin's page.</p></div></div>
+      <div class="section-head"><div><h2 id="l1-h" class="h-row"><?= Display::hi('line', 'orange') ?>Base chain coins</h2><p>SOL against the coins of other base chains, by market cap. Tap a coin for its page.</p></div></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th class="left" scope="col">Coin</th><th scope="col">Market cap</th><th scope="col">24 h</th><th scope="col">7 d</th><th scope="col">30 d</th><th scope="col">1 y</th><th scope="col">Turnover</th></tr></thead>
         <tbody>

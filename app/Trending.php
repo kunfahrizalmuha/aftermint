@@ -29,11 +29,11 @@ class Trending
             $price = isset($it['data']['price']) ? (float) $it['data']['price'] : null;
             $ch = isset($it['data']['price_change_percentage_24h']['usd']) ? (float) $it['data']['price_change_percentage_24h']['usd'] / 100 : null;
             $sol = CoinIndex::solanaHome($it['id']) || $it['id'] === 'solana' ? 1 : 0;
-            $coins[] = array('rank' => $i + 1, 'id' => $it['id'], 'symbol' => strtoupper((string) $it['symbol']), 'name' => (string) $it['name'], 'image' => isset($it['small']) ? $it['small'] : (isset($it['thumb']) ? $it['thumb'] : null),
+            $coins[] = array('rank' => $i + 1, 'id' => $it['id'], 'symbol' => strtoupper(Display::safeSymbol((string) $it['symbol'], (string) $it['name'])), 'name' => Display::safeName((string) $it['name']), 'image' => isset($it['small']) ? $it['small'] : (isset($it['thumb']) ? $it['thumb'] : null),
                 'mcap_rank' => isset($it['market_cap_rank']) ? $it['market_cap_rank'] : null, 'price' => $price, 'ch24' => $ch, 'solana' => (bool) $sol,
                 'mcap' => isset($it['data']['market_cap']) ? am_num(preg_replace('/[^0-9.]/', '', (string) $it['data']['market_cap'])) : null);
             if ($price) {
-                $ins->execute(array($it['id'], strtoupper((string) $it['symbol']), mb_substr((string) $it['name'], 0, 64), isset($it['small']) ? $it['small'] : null, $now, $now, $i + 1, $price, isset($it['market_cap_rank']) ? (int) $it['market_cap_rank'] : null, $sol));
+                $ins->execute(array($it['id'], strtoupper(Display::safeSymbol((string) $it['symbol'], (string) $it['name'])), mb_substr(Display::safeName((string) $it['name']), 0, 64), isset($it['small']) ? $it['small'] : null, $now, $now, $i + 1, $price, isset($it['market_cap_rank']) ? (int) $it['market_cap_rank'] : null, $sol));
                 $upd->execute(array($now, $i + 1, $it['id'], $now - 600));
             }
         }

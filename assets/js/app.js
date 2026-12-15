@@ -129,6 +129,8 @@
     },
     date: function (ts) { return new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); },
     dateTime: function (ts) { return new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'; },
+    // A time of day as the rest of the site writes it: 24 hour clock, UTC, said so.
+    clock: function (ts) { return new Date(ts * 1000).toISOString().slice(11, 19) + ' UTC'; },
     short: function (a) { return a && a.length > 10 ? a.slice(0, 4) + '...' + a.slice(-4) : a; }
   };
 
@@ -523,6 +525,43 @@
   }
 
   function isAddress(s) { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s); }
+  // ---------- phone sheets and the Back gesture ----------
+  // Opening the menu or the Ask sheet adds one history entry, so the phone's Back gesture closes the sheet instead of
+  // leaving the page. Closing it with its own button removes that entry again, and a link followed from inside the
+  // sheet replaces it, so Back from the next page still returns here in one step.
+  var SHEET = { name: null, el: null, close: null, skipPop: false };
+  function sheetOnTop() { try { return !!(window.history.state && window.history.state.amSheet); } catch (e) { return false; } }
+  function sheetOpened(name, elm, closeFn) {
+    if (SHEET.name && SHEET.name !== name && SHEET.close) SHEET.close(true);
+    SHEET.name = name; SHEET.el = elm; SHEET.close = closeFn;
+    try {
+      if (sheetOnTop()) window.history.replaceState({ amSheet: name }, '');
+      else window.history.pushState({ amSheet: name }, '');
+    } catch (e) { /* history blocked: the sheet still works, Back just leaves */ }
+  }
+  function sheetClosed(name, fromBack) {
+    if (SHEET.name !== name) return;
+    SHEET.name = null; SHEET.el = null; SHEET.close = null;
+    if (!fromBack && sheetOnTop()) { SHEET.skipPop = true; window.history.back(); }
+  }
+  function sheetOwns(node) { return !!(SHEET.name && SHEET.el && SHEET.el.contains(node) && sheetOnTop()); }
+  function navigate(u) { if (SHEET.name && sheetOnTop()) location.replace(u); else location.href = u; }
+  window.addEventListener('popstate', function () {
+    if (SHEET.skipPop) { SHEET.skipPop = false; return; }
+    if (SHEET.name && SHEET.close) SHEET.close(true);
+  });
+  document.addEventListener('click', function (e) {
+    if (!SHEET.name || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || !sheetOwns(a) || a.target === '_blank' || a.hasAttribute('download') || a.origin !== location.origin) return;
+    if (a.pathname === location.pathname && a.search === location.search && a.hash) return;
+    e.preventDefault(); navigate(a.href);
+  });
+  // A page restored from the back-forward cache with a sheet entry on top but no sheet open: drop the stale entry.
+  window.addEventListener('pageshow', function () { if (!SHEET.name && sheetOnTop()) { try { window.history.replaceState(null, ''); } catch (e) { /* ignore */ } } });
+
+  // A symbol as a cashtag: "$BONK", never "$$BONK" when the symbol already starts with a dollar.
+  function cashtag(sym) { sym = String(sym || '').trim().replace(/^\$+/, ''); return sym ? '$' + sym : ''; }
 
   // ---------- shell: theme, menu, search, copy ----------
   function initShell() {
@@ -544,14 +583,17 @@
       sheet.hidden = false; document.body.classList.add('menu-open');
       if (opener) opener.setAttribute('aria-expanded', 'true');
       var f = $('[data-menu-close]', sheet); if (f) f.focus();
+      sheetOpened('menu', sheet, closeMenu);
     }
-    function closeMenu() {
+    function closeMenu(fromBack) {
+      if (sheet.hidden) return;
       sheet.hidden = true; document.body.classList.remove('menu-open');
       if (opener) { opener.setAttribute('aria-expanded', 'false'); opener.focus(); }
+      sheetClosed('menu', fromBack === true);
     }
     if (sheet && opener) {
       opener.addEventListener('click', openMenu);
-      $$('[data-menu-close]', sheet).forEach(function (b) { b.addEventListener('click', closeMenu); });
+      $$('[data-menu-close]', sheet).forEach(function (b) { b.addEventListener('click', function () { closeMenu(); }); });
       document.addEventListener('keydown', function (e) {
         if (sheet.hidden) return;
         if (e.key === 'Escape') closeMenu();
@@ -590,6 +632,11 @@
         var btn = $('button[type="submit"]', form);
         if (btn) { btn.setAttribute('aria-busy', 'true'); btn.disabled = true; }
         progStart();
+        // A form with data-path opens its page directly (/wallet/ADDRESS), without the address repeated as ?q=.
+        var path = form.getAttribute('data-path');
+        if (path) { e.preventDefault(); navigate(url(path + encodeURIComponent(v))); return; }
+        // A search inside an open phone sheet replaces the sheet's history entry, so Back still leaves in one step.
+        if (sheetOwns(form)) { e.preventDefault(); navigate(form.action + (form.action.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams(new FormData(form)).toString()); }
       });
     });
 
@@ -898,6 +945,8 @@
   // ---------- generic line chart (linear time) ----------
   function lineChart(container, pts, opts) {
     opts = opts || {};
+    // No line to draw: the note takes only its own height, not the chart's reserved 200 px.
+    container.classList.toggle('is-empty', !pts || pts.length < 2);
     if (!pts || pts.length < 2) {
       container.textContent = '';
       container.appendChild(el('p', { class: 'muted small', text: opts.empty || 'Not enough data points yet.' }));
@@ -932,12 +981,18 @@
       var t = sv('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = fmt(v, true); svg.appendChild(t);
     }
     var nT = W < 520 ? 3 : 5;
+    // Under two days of data, the axis reads in hours and minutes (UTC) instead of repeating the same date; when the
+    // ticks are under a minute apart it adds seconds, and a label equal to the one before it is not repeated.
+    var spanX = pts.length > 1 ? pts[pts.length - 1][0] - pts[0][0] : 0;
+    var clock = opts.autoTime && spanX < 172800, secs = clock && (x1 - x0) / nT < 60, prevLabel = null;
     for (var j = 0; j <= nT; j++) {
       var tv = x0 + (x1 - x0) * j / nT;
+      var label = clock ? new Date(tv * 1000).toISOString().slice(11, secs ? 19 : 16) : (opts.xfmt ? opts.xfmt(tv) : F.date(tv));
+      if (label === prevLabel) continue;
+      prevLabel = label;
+      if (clock && j === nT) label += ' UTC';
       var tt = sv('text', { x: x(tv), y: H - m.b + 18, 'text-anchor': j === 0 ? 'start' : (j === nT ? 'end' : 'middle') });
-      // Under two days of data, the axis reads in hours and minutes (UTC) instead of repeating the same date.
-      var spanX = pts.length > 1 ? pts[pts.length - 1][0] - pts[0][0] : 0;
-      tt.textContent = opts.autoTime && spanX < 172800 ? new Date(tv * 1000).toISOString().slice(11, 16) : (opts.xfmt ? opts.xfmt(tv) : F.date(tv)); svg.appendChild(tt);
+      tt.textContent = label; svg.appendChild(tt);
     }
     // A point with p[2] set starts a new segment: the line breaks there (data left out) instead of bridging the gap.
     var segs = [[]];
@@ -1052,8 +1107,8 @@
 
   function tokenCellEl(t, link) {
     var img = avatarEl(t, 28);
-    var meta = el('span');
-    if (t.symbol) meta.appendChild(document.createTextNode(t.symbol + ', '));
+    var meta = el('span', t.symbol ? { class: 'has-sym' } : null);
+    if (t.symbol) { meta.appendChild(el('span', { class: 'sym', text: t.symbol })); meta.appendChild(document.createTextNode(' ')); }
     meta.appendChild(el('span', { class: 'mono', text: F.short(t.address) }));
     var inner = [img, el('span', { class: 't' }, [el('b', { text: t.name }), meta])];
     return link === false ? el('span', { class: 'token-cell' }, inner) : el('a', { class: 'token-cell row-link', href: url('/token/' + t.address) }, inner);
@@ -1148,7 +1203,7 @@
           feed.textContent = '';
           list.forEach(function (c) { feed.appendChild(liveCard(c, 'new', true)); });
         }
-        if (meta) meta.textContent = (j.stale ? 'Showing the last good update; Coingecko is slow right now. ' : 'Updated ' + new Date((j.fetched || Date.now() / 1000) * 1000).toLocaleTimeString('en-US', { hour12: false }) + '. ') + 'Refreshes every 30 seconds. Data provided by Coingecko.';
+        if (meta) meta.textContent = (j.stale ? 'Showing the last good update; Coingecko is slow right now. ' : 'Updated ' + F.clock(j.fetched || Date.now() / 1000) + '. ') + 'Refreshes every 30 seconds. Data provided by Coingecko.';
         schedule(30000);
       }).catch(function () {
         fails++;
@@ -1319,10 +1374,10 @@
         $$('.qs-item', box).forEach(function (a, k) { a.classList.toggle('is-active', k === i); a.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
         if (i >= 0) { inp.setAttribute('aria-activedescendant', box.id + '-' + i); var a = $('#' + box.id + '-' + i); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); }
       }
-      function go(r) { close(); progStart(); location.href = url(r.url); }
+      function go(r) { close(); progStart(); navigate(url(r.url)); }
       function render(res, q) {
         box.textContent = ''; items = res; active = -1;
-        if (!res.length) box.appendChild(el('p', { class: 'qs-empty', text: 'No match for \u201c' + q + '\u201d. Try a coin symbol, a page name, or paste an address.' }));
+        if (!res.length) box.appendChild(el('p', { class: 'qs-empty', text: 'No match for "' + q + '". Try a coin symbol, a page name, or paste an address.' }));
         res.forEach(function (r, i) {
           var a = el('a', { class: 'qs-item', role: 'option', id: box.id + '-' + i, href: url(r.url), 'aria-selected': 'false' }, [
             el('span', { class: 'qs-type', text: QS_TYPE[r.type] || r.type }),
@@ -1332,6 +1387,12 @@
           a.addEventListener('click', function (e) { e.preventDefault(); go(r); });
           box.appendChild(a);
         });
+        // Open right under the field, not under the whole form: on a phone the button sits below the field, and the
+        // list would land behind the keyboard.
+        box.style.top = (inp.offsetTop + inp.offsetHeight + 6) + 'px';
+        // With the keyboard up, the list ends above it and scrolls inside.
+        var vv = window.visualViewport;
+        if (vv) { var room = vv.offsetTop + vv.height - inp.getBoundingClientRect().bottom - 12; box.style.maxHeight = room > 140 ? Math.min(460, room) + 'px' : ''; }
         box.hidden = false; inp.setAttribute('aria-expanded', 'true');
       }
       function fetchFor(q) {
@@ -1618,11 +1679,15 @@
         el('span', {}, ['Top 10 hold ', el('b', { text: F.pct(t10) }), ', top 25 hold ', el('b', { text: F.pct(t25) }), ' of the supply.']),
         el('span', { class: 'muted', text: t10 >= 0.5 ? 'Concentrated: a few wallets can move the price.' : (t10 >= 0.3 ? 'Moderately concentrated.' : 'Widely held.') })
       ]));
-      sum.appendChild(el('div', { class: 'split-bar', role: 'img', 'aria-label': 'Top 10, holders 11 to 25, everyone else' }, [
+      sum.appendChild(el('div', { class: 'split-bar', role: 'img', 'aria-label': 'Top 10 wallets ' + F.pct(t10) + ', wallets 11 to 25 ' + F.pct(t25 - t10) + ', everyone else ' + F.pct(1 - t25) }, [
         el('i', { class: 'sb-a', style: 'width:' + (t10 * 100).toFixed(1) + '%', 'data-tip': 'Top 10 wallets: ' + F.pct(t10) }),
         el('i', { class: 'sb-b', style: 'width:' + ((t25 - t10) * 100).toFixed(1) + '%', 'data-tip': 'Wallets 11 to 25: ' + F.pct(t25 - t10) }),
         el('i', { class: 'sb-c', style: 'width:' + ((1 - t25) * 100).toFixed(1) + '%', 'data-tip': 'Everyone else: ' + F.pct(1 - t25) })
       ]));
+      // Every part of the bar named, so small parts are readable without a tap.
+      sum.appendChild(el('ul', { class: 'legend mix-legend', style: 'margin-top:6px' }, [['sb-a', 'Top 10 wallets', t10], ['sb-b', 'Wallets 11 to 25', t25 - t10], ['sb-c', 'Everyone else', 1 - t25]].map(function (x) {
+        return el('li', null, [el('span', { class: 'key key-sq ' + x[0] }), x[1] + ' ' + F.pct(x[2])]);
+      })));
     }
     function load() {
       if (document.hidden) return;
@@ -1672,9 +1737,9 @@
       var mins = Math.max(1, Math.round(w.seconds / 60)), tot = (w.buy_usd + w.sell_usd) || 1;
       sum.appendChild(el('div', { class: 'fs-line' }, [
         el('span', {}, ['Last ' + (mins >= 120 ? Math.round(mins / 60) + ' hours' : mins + (mins === 1 ? ' minute' : ' minutes')) + ': ',
-          el('b', { class: 'is-up', text: F.int(w.buys) + ' buys' }), ' (' + F.usd(w.buy_usd) + ') against ',
-          el('b', { class: 'is-down', text: F.int(w.sells) + ' sells' }), ' (' + F.usd(w.sell_usd) + ').']),
-        el('span', { class: 'muted' }, ['Net ', el('b', { class: w.net_usd >= 0 ? 'is-up' : 'is-down', text: F.signedUsd(w.net_usd) }), ', ' + F.int(w.wallets) + ' wallets' + (w.per_min !== null ? ', ' + w.per_min + ' trades a minute.' : '.')])
+          el('b', { class: 'is-up', text: F.int(w.buys) + (w.buys === 1 ? ' buy' : ' buys') }), ' (' + F.usd(w.buy_usd) + ') against ',
+          el('b', { class: 'is-down', text: F.int(w.sells) + (w.sells === 1 ? ' sell' : ' sells') }), ' (' + F.usd(w.sell_usd) + ').']),
+        el('span', { class: 'muted' }, ['Net ', el('b', { class: w.net_usd >= 0 ? 'is-up' : 'is-down', text: F.signedUsd(w.net_usd) }), ', ' + F.int(w.wallets) + (w.wallets === 1 ? ' wallet' : ' wallets') + (w.per_min !== null ? ', ' + w.per_min + (w.per_min === 1 ? ' trade a minute.' : ' trades a minute.') : '.')])
       ]));
       sum.appendChild(el('div', { class: 'split-bar', role: 'img', 'aria-label': 'Buy volume against sell volume' }, [
         el('i', { class: 'sb-buy', style: 'width:' + (w.buy_usd / tot * 100).toFixed(1) + '%', 'data-tip': 'Bought: ' + F.usd(w.buy_usd) }),
@@ -1806,7 +1871,7 @@
       pop.appendChild(el('span', { class: 'chip ' + (t.alive ? 'chip-alive' : 'chip-dead'), text: data.labels[b.getAttribute('data-g')] }));
       pop.appendChild(el('p', { text: lifeText(t) + '.' }));
       pop.appendChild(el('p', { class: 'tiny muted', text: 'Launched ' + F.dateTime(t.created) + (t.grad ? '. Graduated from its bonding curve.' : '.') }));
-      pop.appendChild(preview ? el('p', { class: 'tiny muted pop-hint', text: 'Click the square to keep this open.' }) : el('a', { class: 'btn btn-sm', href: url('/token/' + t.address), text: 'Open the token check' }));
+      pop.appendChild(preview ? el('p', { class: 'tiny muted pop-hint', text: 'Tap or click the square to keep this open.' }) : el('a', { class: 'btn btn-sm', href: url('/token/' + t.address), text: 'Open the token check' }));
       pop.classList.toggle('is-preview', !!preview);
       pop.hidden = false;
       var left = b.offsetLeft + b.offsetWidth / 2 - pop.offsetWidth / 2;
@@ -1939,13 +2004,19 @@
         history.forEach(bubble);
       }
     }
+    // On a phone (narrow, or short in landscape) the panel is a sheet over the page, so Back closes it.
+    var asSheet = window.matchMedia ? matchMedia('(max-width: 640px), (max-height: 500px)') : null;
     function openPanel() {
+      var was = !panel.hidden;
       panel.hidden = false; fab.setAttribute('aria-expanded', 'true'); document.body.classList.add('ask-open');
       if (!log.children.length) render();
       setTimeout(function () { input.focus(); }, 50);
+      if (!was && asSheet && asSheet.matches) sheetOpened('ask', panel, closePanel);
     }
-    function closePanel() {
+    function closePanel(fromBack) {
+      if (panel.hidden) return;
       panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); document.body.classList.remove('ask-open'); fab.focus();
+      sheetClosed('ask', fromBack === true);
     }
     function ask(text) {
       text = (text || '').trim();
@@ -1975,8 +2046,29 @@
         .finally(function () { clearTimeout(to); busy = false; send.removeAttribute('aria-busy'); send.disabled = false; input.focus(); });
     }
     function grow() { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; }
+    // The round button sits at the bottom right. While a form or a page's key numbers are in that strip of the screen
+    // and under the button, it steps aside, and comes back once they scroll away.
+    var avoid = $$('main form, main .figures, main .odds, main .verdict, [data-ask-avoid]');
+    if (avoid.length && window.IntersectionObserver) {
+      var io = null, BAND = 150;
+      var watch = function () {
+        if (io) io.disconnect();
+        io = new IntersectionObserver(function (entries) {
+          var f = fab.getBoundingClientRect();
+          entries.forEach(function (en) {
+            var r = en.boundingClientRect;
+            en.target.__askHit = en.isIntersecting && r.right > f.left - 8 && r.left < f.right + 8;
+          });
+          root.classList.toggle('ask-away', avoid.some(function (n) { return n.__askHit; }));
+        }, { rootMargin: '-' + Math.max(0, window.innerHeight - BAND) + 'px 0px 0px 0px' });
+        avoid.forEach(function (n) { io.observe(n); });
+      };
+      watch();
+      var wt = null;
+      window.addEventListener('resize', function () { clearTimeout(wt); wt = setTimeout(watch, 200); });
+    }
     fab.addEventListener('click', function () { if (panel.hidden) openPanel(); else closePanel(); });
-    $('[data-ask-close]', panel).addEventListener('click', closePanel);
+    $('[data-ask-close]', panel).addEventListener('click', function () { closePanel(); });
     $('[data-ask-reset]', panel).addEventListener('click', function () { history = []; save(); log.textContent = ''; render(); input.focus(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
     input.addEventListener('input', grow);
@@ -2245,7 +2337,7 @@
           });
           ctx.appendChild(ul);
         }
-        ctx.appendChild(el('p', { class: 'tiny muted', style: 'margin-top:8px', text: 'Live values at ' + new Date(j.fetched * 1000).toLocaleTimeString('en-US', { hour12: false }) + '. Data provided by Coingecko.' }));
+        ctx.appendChild(el('p', { class: 'tiny muted', style: 'margin-top:8px', text: 'Live values at ' + F.clock(j.fetched) + '. Data provided by Coingecko.' }));
       }).catch(function (e) { ctx.setAttribute('aria-busy', 'false'); errorBox(ctx, e, load); });
     }
     load();
@@ -2278,7 +2370,7 @@
     var stage = $('#token-stage'), out = $('#token-out');
     function load() {
       out.hidden = true;
-      stage.hidden = false;
+      stage.hidden = false; stage.setAttribute('aria-busy', 'true');
       var st = steps($('#token-steps'), ['Reading token data from Coingecko', 'Finding the launch pool and launchpad', 'Checking holders and security flags', 'Comparing with the census curve']);
       api('/api/token/' + addr, { timeout: 60000 }).then(function (t) {
         st.done();
@@ -2287,7 +2379,7 @@
         renderToken(t);
         document.title = (t.symbol || t.name) + ' survival check | Aftermint';
       }).catch(function (e) {
-        st.fail();
+        st.fail(); stage.setAttribute('aria-busy', 'false');
         var box = $('#token-error');
         if (e.status === 404) {
           box.textContent = '';
@@ -2331,7 +2423,7 @@
       if (c.created && c.created.length) {
         var ul = el('ul', { class: 'creator-list' });
         c.created.slice(0, 8).forEach(function (x) {
-          ul.appendChild(el('li', null, [el('span', { class: 'chip ' + (x.status === 'alive' ? 'chip-alive' : (x.status === 'dead' ? 'chip-dead' : 'chip-plain')), text: x.status === 'alive' ? 'Trading' : (x.status === 'dead' ? 'Dead' : 'Unknown') }), el('a', { href: url('/token/' + x.address), text: (x.symbol ? '$' + x.symbol : x.name) }), el('span', { class: 'muted', text: x.launchpad || '' })]));
+          ul.appendChild(el('li', null, [el('span', { class: 'chip ' + (x.status === 'alive' ? 'chip-alive' : (x.status === 'dead' ? 'chip-dead' : 'chip-plain')), text: x.status === 'alive' ? 'Trading' : (x.status === 'dead' ? 'Dead' : 'Unknown') }), el('a', { href: url('/token/' + x.address), text: (x.symbol ? cashtag(x.symbol) : x.name) }), el('span', { class: 'muted', text: x.launchpad || '' })]));
         });
         box.appendChild(ul);
       }
@@ -2437,7 +2529,7 @@
         canMc = t.supply && t.supply > 0;
         drawChart(curMode);
         marketRows();
-        var f = $('#token-fetched'); if (f) f.textContent = 'Live, updated ' + new Date(d.fetched * 1000).toLocaleTimeString('en-US', { hour12: false }) + '.';
+        var f = $('#token-fetched'); if (f) f.textContent = 'Live, updated ' + F.clock(d.fetched) + '.';
       }).catch(function () {});
     }, 30000);
     var hc = $('#token-holders');
@@ -2469,10 +2561,10 @@
     }
     var share = $('#token-share');
     if (share) {
-      var text = (t.symbol ? '$' + t.symbol : t.name) + ': ' + t.verdict + ' Survival check by Aftermint:';
+      var text = (t.symbol ? cashtag(t.symbol) : t.name) + ': ' + t.verdict + ' Survival check by Aftermint:';
       share.onclick = function () { window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(location.href), '_blank', 'noopener'); };
     }
-    var fetched = $('#token-fetched'); if (fetched) fetched.textContent = 'Fetched ' + new Date(t.fetched * 1000).toLocaleTimeString('en-US', { hour12: false }) + '.';
+    var fetched = $('#token-fetched'); if (fetched) fetched.textContent = 'Fetched ' + F.clock(t.fetched) + '.';
     var img = $('#token-image');
     if (img) {
       var odd = (t.odds || []).filter(function (o) { return o.p !== null; })[0];
@@ -2647,7 +2739,7 @@
     if (!btn || !pop) return;
     function label() {
       var st = AMW.state();
-      $('[data-wallet-label]', btn).textContent = st ? shortAddr(st.address) : 'Connect';
+      $('[data-wallet-label]', btn).textContent = st ? shortAddr(st.address) : 'Wallet';
       btn.classList.toggle('is-connected', !!st);
       btn.setAttribute('aria-label', st ? 'Wallet ' + shortAddr(st.address) + ': open the wallet menu' : 'Connect a Solana wallet');
     }
@@ -2689,7 +2781,9 @@
         box.appendChild(el('p', { class: 'rc-lead', text: 'Connect the wallet you want to clean up.' }));
         walletChoices(box);
         var f = el('form', { class: 'search-form rc-paste' });
-        var inp = el('input', { class: 'input', id: 'rc-q', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Or paste any address to see what it has locked', minlength: '32', maxlength: '44', required: true });
+        // The hint sits above the field, so a phone never cuts it off the way a long placeholder was.
+        box.appendChild(el('p', { class: 'small muted rc-or', text: 'Or paste any address to see what it has locked. Read-only: nothing is signed.' }));
+        var inp = el('input', { class: 'input', id: 'rc-q', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Solana address', minlength: '32', maxlength: '44', required: true });
         f.appendChild(el('label', { class: 'sr-only', for: 'rc-q', text: 'Solana address to check, read-only' }));
         f.appendChild(inp);
         f.appendChild(el('button', { class: 'btn btn-ghost', type: 'submit', text: 'Check' }));
@@ -2747,7 +2841,7 @@
         d.list.forEach(function (x) {
           ul.appendChild(el('li', null, [
             el('span', { class: 'mono', text: shortAddr(x.account) }),
-            el('span', { class: 'rc-what', text: x.symbol ? '$' + x.symbol + (x.launchpad ? ', ' + x.launchpad : '') : 'mint ' + shortAddr(x.mint) + (x.program === 'token-2022' ? ', Token-2022' : '') }),
+            el('span', { class: 'rc-what', text: x.symbol ? cashtag(x.symbol) + (x.launchpad ? ', ' + x.launchpad : '') : 'mint ' + shortAddr(x.mint) + (x.program === 'token-2022' ? ', Token-2022' : '') }),
             el('b', { text: fmtSol(x.sol) + ' SOL' })
           ]));
         });
@@ -2929,7 +3023,7 @@
       if (!d.wallets.length) { tb.appendChild(el('tr', null, [el('td', { colspan: '4', class: 'left muted', text: 'No wallet appears among the top holders of more than one survivor.' })])); return; }
       d.wallets.forEach(function (w) {
         var toks = el('span', { class: 'sv-toks' });
-        w.tokens.slice(0, 6).forEach(function (t) { toks.appendChild(el('a', { class: 'chip chip-plain', href: url('/token/' + t.address), text: '$' + t.symbol })); });
+        w.tokens.slice(0, 6).forEach(function (t) { toks.appendChild(el('a', { class: 'chip chip-plain', href: url('/token/' + t.address), text: t.symbol ? cashtag(t.symbol) : (t.name || shortAddr(t.address)) })); });
         if (w.tokens.length > 6) toks.appendChild(el('span', { class: 'muted small', text: '+' + (w.tokens.length - 6) }));
         tb.appendChild(el('tr', null, [
           el('td', { class: 'left' }, [el('a', { class: 'mono', href: url('/wallet/' + w.address), text: w.address.slice(0, 5) + '...' + w.address.slice(-5) }), w.label ? el('span', { class: 'chip chip-plain', style: 'margin-left:6px', text: w.label }) : null]),
@@ -3027,9 +3121,10 @@
       tr.appendChild(el('td', { class: 'left sticky-col' }, [tokenCellEl(t)]));
       var st = el('td', { class: 'left' }, [el('span', { class: 'chip ' + (t.status === 'alive' ? 'chip-alive' : (t.status === 'dead' ? 'chip-dead' : 'chip-plain')), text: t.status === 'alive' ? 'Trading' : (t.status === 'dead' ? 'Dead' : 'Unknown') })]);
       tr.appendChild(st);
+      // PnL comes before the last trade, so the money is on screen on a phone without swiping.
+      tr.appendChild(el('td', { text: F.signedUsd((t.realized || 0) + (t.unrealized || 0)) }));
       tr.appendChild(el('td', { text: t.last_trade ? F.ago(t.last_trade) : 'none on record' }));
       tr.appendChild(el('td', { text: F.usd(t.bought) }));
-      tr.appendChild(el('td', { text: F.signedUsd((t.realized || 0) + (t.unrealized || 0)) }));
       tr.appendChild(el('td', { text: t.buys + ' / ' + t.sells }));
       tr.appendChild(el('td', { class: 'left', text: t.launchpad || '' }));
       tb.appendChild(tr);
@@ -3285,6 +3380,45 @@
     set(today, true);
   };
 
+  // ---------- wide tables: a fade at the right edge and a line that says the table scrolls ----------
+  // Tables can be drawn later by a page (wallet, pools, trades), so new ones are picked up as they appear.
+  var CUE_SEL = '.table-wrap, .at-risk, .corr-box, [data-scroll-cue]';
+  var CUE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg>';
+  function cueBox(box) {
+    if (box.__cue) return;
+    box.__cue = true;
+    var hint = null, moved = false;
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    function update() {
+      var can = box.scrollWidth > box.clientWidth + 2;
+      var end = box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+      box.classList.toggle('cue-more', can && !end);
+      if (can && !hint && box.classList.contains('table-wrap')) {
+        hint = el('p', { class: 'cue-hint' }, [touch ? 'Swipe the table for more columns' : 'Scroll the table sideways for more columns']);
+        hint.insertAdjacentHTML('beforeend', CUE_ICON);
+        box.parentNode.insertBefore(hint, box);
+      }
+      if (hint) hint.hidden = !can || moved;
+    }
+    box.addEventListener('scroll', function () { if (box.scrollLeft > 8) moved = true; update(); }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(update).observe(box);
+    else window.addEventListener('resize', update);
+    update();
+  }
+  function initScrollCues() {
+    $$(CUE_SEL).forEach(cueBox);
+    if (!window.MutationObserver) return;
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () {
+        queued = false;
+        $$(CUE_SEL).forEach(function (b) { if (b.__cue) { b.dispatchEvent(new Event('scroll')); } else cueBox(b); });
+      });
+    }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
+  }
+
   function boot() {
     initShell();
     // Scroll each date picker so the selected day is in view (they scroll sideways on phones).
@@ -3310,6 +3444,7 @@
     if (pages[page]) {
       try { pages[page](); } catch (e) { if (window.console) console.error(e); }
     }
+    try { initScrollCues(); } catch (e) { if (window.console) console.error(e); }
     // Keep the census moving on hosts without a scheduler. The server runs at most one small step per 15 minutes.
     // Where a scheduler runs the collector (the page says so), there is nothing to start, so no request is sent.
     var sched = document.querySelector('meta[name="am-scheduler"]');

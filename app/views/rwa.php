@@ -68,7 +68,7 @@ foreach ($stocks as $r) {
 
 <section class="band" aria-labelledby="tk-h">
   <div class="container">
-    <div class="section-head"><div><h2 id="tk-h" class="h-row"><?= Display::hi('bars', 'purple') ?>The largest real-world asset tokens on Solana</h2><p>"On Solana" is the coin's market cap times the share of its supply minted on Solana. Click a token for its page.</p></div></div>
+    <div class="section-head"><div><h2 id="tk-h" class="h-row"><?= Display::hi('bars', 'purple') ?>The largest real-world asset tokens on Solana</h2><p>"On Solana" is the coin's market cap times the share of its supply minted on Solana. Tap a token for its page.</p></div></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th class="left" scope="col">Token</th><th class="left" scope="col">Asset type</th><th scope="col">On Solana</th><th scope="col">Share on Solana</th><th scope="col">Whole market cap</th><th scope="col">7 days</th><th scope="col">30 days</th><th scope="col">DEX volume 24 h</th></tr></thead>
       <tbody>

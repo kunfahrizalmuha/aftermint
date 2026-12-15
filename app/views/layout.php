@@ -84,7 +84,7 @@ $isCurrent = function ($href) use ($cur) {
         <input class="input" id="hq" name="q" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search, or paste an address" required maxlength="60" data-qs aria-keyshortcuts="Control+K Meta+K">
         <button class="btn btn-sm" type="submit"><span class="spin" aria-hidden="true"></span>Check</button>
       </form>
-      <button class="icon-btn wallet-btn" type="button" data-wallet-open aria-haspopup="dialog" aria-expanded="false" aria-controls="wallet-pop" aria-label="Connect a Solana wallet"><?= Display::icon('wallet') ?><span class="wallet-label" data-wallet-label>Connect</span><span class="wallet-short" aria-hidden="true">Wallet</span></button>
+      <button class="icon-btn wallet-btn" type="button" data-wallet-open aria-haspopup="dialog" aria-expanded="false" aria-controls="wallet-pop" aria-label="Connect a Solana wallet"><?= Display::icon('wallet') ?><span class="wallet-label" data-wallet-label>Wallet</span><span class="wallet-short" aria-hidden="true">Wallet</span></button>
       <div class="wallet-pop" id="wallet-pop" role="dialog" aria-label="Solana wallet" hidden></div>
       <button class="icon-btn theme-head" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
         <span class="theme-icon-light"><?= Display::icon('moon') ?></span><span class="theme-icon-dark"><?= Display::icon('sun') ?></span>

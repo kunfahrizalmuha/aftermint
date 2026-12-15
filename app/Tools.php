@@ -14,7 +14,7 @@ class Tools
         return array(
             array('name' => 'survival_summary', 'title' => 'Survival summary', 'description' => 'Half-life and survival of Solana launchpad tokens for a launch range, overall and per launchpad: share still trading after 1 minute, 1 hour, 24 hours, graduation rate, share trading when measured three days later.', 'inputSchema' => array('type' => 'object', 'properties' => array('range' => $range))),
             array('name' => 'launchpad_stats', 'title' => 'Launchpad stats', 'description' => 'Detailed census numbers for one launchpad: survival checkpoints, half-life, graduation, bonding curve positions when measured, best and worst launch hours, half-life by day, batch trade share.', 'inputSchema' => array('type' => 'object', 'properties' => array('launchpad' => $lp, 'range' => $range), 'required' => array('launchpad'))),
-            array('name' => 'survival_odds', 'title' => 'Survival odds', 'description' => 'Base rate from the census: of tokens from this launchpad still trading at a given age, the share still trading after a further horizon. Not a prediction for any single token.', 'inputSchema' => array('type' => 'object', 'properties' => array('launchpad' => $lp, 'age_seconds' => array('type' => 'integer', 'minimum' => 0, 'description' => 'Current age of the token in seconds since launch.'), 'horizon_seconds' => array('type' => 'integer', 'minimum' => 60, 'description' => 'How much longer, in seconds. Default 86400 (one day).')), 'required' => array('age_seconds'))),
+            array('name' => 'survival_odds', 'title' => 'Survival odds', 'description' => 'Base rate from the census: of tokens from this launchpad still trading at a given age, the share still trading after a further horizon. Not a prediction for any single token.', 'inputSchema' => array('type' => 'object', 'properties' => array('launchpad' => $lp, 'age_seconds' => array('type' => 'integer', 'minimum' => 0, 'description' => 'Current age of the token in seconds since launch. Use 0 for a question about tokens from launch, such as "do tokens survive a day" (age 0, horizon 86400).'), 'horizon_seconds' => array('type' => 'integer', 'minimum' => 60, 'description' => 'How much longer, in seconds. Default 86400 (one day).')), 'required' => array('age_seconds'))),
             array('name' => 'check_token', 'title' => 'Check a token', 'description' => 'Survival check for any Solana token: trading or dead, age, last trade, launchpad, bonding curve, odds of lasting another day, market data and security flags.', 'inputSchema' => array('type' => 'object', 'properties' => array('address' => $addr), 'required' => array('address'))),
             array('name' => 'check_wallet', 'title' => 'Check a wallet', 'description' => 'Wallet graveyard: how many tokens a Solana wallet traded are dead, PnL on dead versus living tokens, value stuck in illiquid tokens and SOL rent locked in empty token accounts (read from Solana RPC).', 'inputSchema' => array('type' => 'object', 'properties' => array('address' => $addr), 'required' => array('address'))),
             array('name' => 'daily_note', 'title' => 'Daily note', 'description' => 'Written note for one UTC launch day: final census numbers when the day is three days old, otherwise an early read from the first hours of every launch. Includes a ready-to-post X thread.', 'inputSchema' => array('type' => 'object', 'properties' => array('date' => array('type' => 'string', 'description' => 'YYYY-MM-DD in UTC. Default: today.')))),
@@ -692,8 +692,9 @@ class Tools
         }
         $age = max(0, $age);
         $horizon = max(60, $horizon);
-        $p = Odds::keep($id, $age, $horizon);
+        $p = $age > 0 ? Odds::keep($id, $age, $horizon) : Odds::fromLaunch($id, $horizon);
         $name = Odds::curveName($id);
+        $who = $name === 'launchpad' ? 'launchpad' : $name;
         $out = array(
             'launchpad' => $id ? Launchpads::name($id) : 'all launchpads',
             'curve_used' => $name === 'launchpad' ? 'all launchpads' : $name,
@@ -701,9 +702,15 @@ class Tools
             'horizon_seconds' => $horizon,
             'probability' => $p === null ? null : round($p, 4),
         );
-        $out['text'] = $p === null
-            ? 'The census does not follow enough tokens to ' . fmt_dur($age + $horizon) . ' after launch to say.'
-            : 'Of ' . ($name === 'launchpad' ? 'launchpad' : $name) . ' tokens still trading ' . fmt_dur($age) . ' after launch, ' . fmt_pct($p) . ' were still trading ' . fmt_dur($horizon) . ' later.';
+        // Age 0 reads "of all tokens"; an older age reads "of tokens still trading at that age", with both
+        // durations spelled out so "a day" can never be taken for the age and the horizon at once.
+        if ($p === null) {
+            $out['text'] = 'The census follows each token for its first 3 days, which is not long enough to say how many are still trading ' . fmt_span($age + $horizon) . ' after launch.';
+        } elseif ($age <= 0) {
+            $out['text'] = 'Of all ' . $who . ' tokens in the census, ' . fmt_pct($p) . ' were still trading ' . fmt_span($horizon) . ' after launch, and ' . fmt_pct(1 - $p) . ' had stopped by then.';
+        } else {
+            $out['text'] = 'Of ' . $who . ' tokens still trading ' . fmt_span($age) . ' after launch, ' . fmt_pct($p) . ' were still trading ' . fmt_span($horizon) . ' later (' . fmt_span($age + $horizon) . ' after launch).';
+        }
         if ($id && Odds::upperBound($id)) {
             $out['note'] = 'Upper bound: many of this launchpad\'s lifespans end in batch trades.';
         }

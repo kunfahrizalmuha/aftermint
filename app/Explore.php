@@ -105,7 +105,7 @@ class Explore
             }
             $k = isset($type[$c['id']]) ? $type[$c['id']] : 'other';
             $dexVol = isset($a['volume_usd']['h24']) ? (float) am_num($a['volume_usd']['h24']) : 0.0;
-            $rows[] = array('id' => $c['id'], 'symbol' => strtoupper((string) $c['symbol']), 'name' => (string) $c['name'], 'image' => (string) $c['image'], 'type' => $k,
+            $rows[] = array('id' => $c['id'], 'symbol' => strtoupper(Display::safeSymbol((string) $c['symbol'], (string) $c['name'])), 'name' => Display::safeName((string) $c['name']), 'image' => (string) $c['image'], 'type' => $k,
                 'type_name' => $byType[$k]['name'], 'color' => $byType[$k]['color'], 'usd' => $usd, 'mcap' => $mc, 'share' => $mc > 0 ? min(1, $usd / $mc) : null, 'sol_supply' => $supply,
                 'price' => $price, 'ch7' => isset($c['price_change_percentage_7d_in_currency']) ? (float) $c['price_change_percentage_7d_in_currency'] / 100 : null,
                 'ch30' => isset($c['price_change_percentage_30d_in_currency']) ? (float) $c['price_change_percentage_30d_in_currency'] / 100 : null, 'dex_vol' => $dexVol);

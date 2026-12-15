@@ -95,7 +95,7 @@ foreach ($d['groups'] as $rows) {
   <header class="page-head">
     <p class="meta-line"><span class="chip chip-plain"><?= Display::icon('grid') ?>Research</span><span>Updated <?= $age < 3600 ? max(1, round($age / 60)) . ' min' : round($age / 3600) . ' h' ?> ago</span></p>
     <h1 class="h-row"><?= Display::hi('grid', 'green') ?>Solana market heatmap</h1>
-    <p class="lede">Every Solana token at a glance: each box is a token, sized by market cap and grouped by sector, colored by its price change. Hover or tap a box for the numbers, click it for its page.</p>
+    <p class="lede">Every Solana token at a glance: each box is a token, sized by market cap and grouped by sector, colored by its price change. Tap a box to open its page; on a computer, hover it for the numbers.</p>
   </header>
 </div>
 <section class="section" aria-labelledby="hm-h" style="border-top:0;padding-top:0">

@@ -86,7 +86,7 @@ foreach ($d['sectors'] as $x) {
 <section class="band" aria-labelledby="se-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="se-h" class="h-row"><?= Display::hi('layers', 'blue') ?>Solana sectors, 24 hours</h2><p>Market-cap weighted move of each sector. Click a sector for its deep dive.</p></div></div>
+      <div class="section-head"><div><h2 id="se-h" class="h-row"><?= Display::hi('layers', 'blue') ?>Solana sectors, 24 hours</h2><p>Market-cap weighted move of each sector. Tap a sector for its deep dive.</p></div></div>
       <ol class="vol-vs">
         <?php foreach ($d['sectors'] as $x): ?>
           <li><span class="db-name"><span class="key key-sq" style="background:<?= $x['color'] ?>"></span><?= e($x['name']) ?></span><span class="vv-bars"><i class="vv-vol" style="width:<?= max(1, round(abs($x['ret24']) / $secMax * 100, 1)) ?>%;background:<?= $x['ret24'] >= 0 ? 'var(--alive)' : 'var(--danger)' ?>"></i></span><span class="vv-num <?= tone($x['ret24']) ?>"><?= e(fmt_chg($x['ret24'], 1)) ?></span></li>

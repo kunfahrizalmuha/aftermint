@@ -87,6 +87,11 @@ class Risk
             return $b['points'] - $a['points'];
         });
         $label = $score >= 75 ? 'Very high' : ($score >= 50 ? 'High' : ($score >= 25 ? 'Medium' : 'Lower'));
-        return array('score' => $score, 'label' => $label, 'factors' => $f, 'note' => 'A checklist from public data, not a prediction and not advice. Lower is not safe: most tokens still stop trading.');
+        $note = 'A checklist from public data, not a prediction and not advice. Lower is not safe: most tokens still stop trading.';
+        // A middling score next to "most tokens like it stopped within a day" reads like a contradiction: say why.
+        if ($t['alive'] && $p !== null && 1 - $p >= 0.5 && $score < 50) {
+            $note = 'The score adds up warning signs. Most of it here is the census line: ' . Statements::share(1 - $p) . ' of tokens like this one stopped trading within a day. The other checks found few warning signs, so the total reads ' . strtolower($label) . '. That does not make this token likely to last. A checklist from public data, not a prediction and not advice.';
+        }
+        return array('score' => $score, 'label' => $label, 'factors' => $f, 'note' => $note);
     }
 }

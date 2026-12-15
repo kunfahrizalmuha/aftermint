@@ -32,7 +32,7 @@ $ratioFmt = function ($v) {
 <section class="section" aria-labelledby="dm-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="dm-h" class="h-row"><?= Display::hi('pulse', 'purple') ?>SOL dominance, last 365 days</h2><p>SOL market cap divided by total crypto market cap, daily. Hover for any day.</p></div></div>
+      <div class="section-head"><div><h2 id="dm-h" class="h-row"><?= Display::hi('pulse', 'purple') ?>SOL dominance, last 365 days</h2><p>SOL market cap divided by total crypto market cap, daily. Tap or hover for any day.</p></div></div>
       <div class="chart-box"><?= Display::chart(array(array('name' => 'SOL dominance', 'color' => 'var(--s7)', 'points' => $S['dom'])), array('fmt' => function ($v) { return number_format($v, 2) . '%'; }, 'area' => true, 'label' => 'SOL dominance over a year')) ?></div>
     </div>
     <div>

@@ -20,12 +20,13 @@ $err = isset($error) ? $error : null;
     </div>
     <p class="small muted" id="wallet-note">Connecting shares only your public address.</p>
     <p class="divider-text">or paste an address</p>
-    <form class="search-form" action="<?= e(am_url('/check')) ?>" method="get" role="search" aria-label="Check a wallet" onsubmit="this.action='<?= e(am_url('/wallet/')) ?>'+encodeURIComponent(this.q.value.trim());">
+    <form class="search-form" action="<?= e(am_url('/check')) ?>" method="get" role="search" aria-label="Check a wallet" data-path="/wallet/">
       <label class="sr-only" for="wallet-q">Solana wallet address</label>
       <input class="input" id="wallet-q" name="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a Solana wallet address" required minlength="32" maxlength="44"<?= $err ? ' aria-invalid="true" aria-describedby="wallet-q-err"' : '' ?>>
       <button class="btn" type="submit"><span class="spin" aria-hidden="true"></span>Check wallet</button>
     </form>
     <?php if ($err): ?><p class="field-error" id="wallet-q-err" data-for="wallet-q" role="alert"><?= e($err) ?></p><?php endif; ?>
+    <p class="example-line">No wallet? <a href="<?= e(am_url('/wallet/' . Solana::EXAMPLE_WALLETS[0])) ?>">Try an example wallet</a>, a public one that traded hundreds of launchpad tokens.</p>
   </div>
 
   <section class="section" aria-labelledby="what-h" style="margin-top:48px">
@@ -62,7 +63,7 @@ $err = isset($error) ? $error : null;
 
   <div id="wallet-out" hidden>
     <p class="verdict" id="w-headline"></p>
-    <p class="lede" id="w-sub" style="margin-top:8px"></p>
+    <p class="lede" id="w-sub" style="margin-top:8px" data-ask-avoid></p>
 
     <div class="odds" id="w-figs" style="margin-top:24px"></div>
 
@@ -94,7 +95,7 @@ $err = isset($error) ? $error : null;
         </div>
       </div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th class="left sticky-col" scope="col">Token</th><th class="left" scope="col">Status</th><th scope="col">Last trade</th><th scope="col">Bought</th><th scope="col">PnL</th><th scope="col">Buys / sells</th><th class="left" scope="col">Launchpad</th></tr></thead>
+        <thead><tr><th class="left sticky-col" scope="col">Token</th><th class="left" scope="col">Status</th><th scope="col">PnL</th><th scope="col">Last trade</th><th scope="col">Bought</th><th scope="col">Buys / sells</th><th class="left" scope="col">Launchpad</th></tr></thead>
         <tbody id="w-rows"></tbody>
       </table></div>
       <button class="btn btn-ghost" type="button" id="w-more" hidden style="margin-top:16px">Show 50 more</button>

@@ -126,6 +126,24 @@ class Agent
                 }
             }
             $lp = self::findLp($t);
+            // One word that is a coin's symbol ("bonk", "$wif") means the coin, as in site search, even when the word
+            // is also part of a launchpad name (letsbonk.fun). A launchpad's own name ("pump", "bags") stays the launchpad.
+            $word = ltrim(trim($t), '$');
+            if (preg_match('/^\$?[a-z0-9]{2,15}$/', trim($t)) && !($lp && strpos(strtolower(Launchpads::name($lp)), $word) === 0) && ($cid = self::findCoin(trim($t))) && $cid !== 'solana') {
+                Sectors::cached() ?: Sectors::data();
+                $r = Explore::report($cid);
+                if ($r && empty($r['missing'])) {
+                    $txt = '**' . self::plain($r['coin']['name']) . ' (' . self::plain($r['coin']['symbol']) . ')**. ' . $r['paragraphs'][0]['text'];
+                    if ($lp) {
+                        $txt .= "\nLooking for the " . Launchpads::name($lp) . ' launchpad instead? Ask: how long do ' . Launchpads::name($lp) . ' tokens last?';
+                    }
+                    return self::reply($txt, array(self::link('Token page', '/coin/' . $cid), self::link('Full research note', '/report/' . $cid)), $lp ? array('How long do ' . Launchpads::name($lp) . ' tokens last?', 'Which launchpad lasts longest?') : null);
+                }
+            }
+            // Survival questions with a duration come first, so "survive an hour" is not read as "best hour".
+            if (self::isLastingQuestion($t)) {
+                return self::odds($t);
+            }
             if (preg_match('/what is|what\'s|whats|what does|stand for|meaning|define|explain|apa itu|apa sih|artinya/', $t) && !self::glossaryTerm($t)) {
                 $g = self::glossaryLookup($t);
                 if ($g) {
@@ -314,7 +332,7 @@ class Agent
             if (preg_match('/hour|when (to|should)|what time|best time/', $t)) {
                 return self::hours();
             }
-            if (preg_match('/odds|chance|probab|likely|make it|last (another|a)\b/', $t) || (preg_match('/surviv/', $t) && self::parseAge($t) !== null)) {
+            if (preg_match('/odds|chance|probab|likely|make it|last (another|a)\b/', $t)) {
                 return self::odds($t);
             }
             $term = self::glossaryTerm($t);
@@ -424,11 +442,7 @@ class Agent
             return self::reply($txt, array(self::link('Full wallet report', '/wallet/' . $a)));
         }
         $tk = Tools::checkToken($a);
-        // Token names are written by their creators: square brackets go, so a name can never read as a markdown link.
-        $plain = function ($s) {
-            return str_replace(array('[', ']', '`', '*'), '', (string) $s);
-        };
-        $txt = '**' . $plain($tk['name']) . ($tk['symbol'] ? ' (' . $plain($tk['symbol']) . ')' : '') . '**: ' . $tk['verdict'];
+        $txt = '**' . self::plain($tk['name']) . ($tk['symbol'] ? ' (' . self::plain($tk['symbol']) . ')' : '') . '**: ' . $tk['verdict'];
         foreach ($tk['odds'] as $o) {
             if ($o['p'] !== null) {
                 $txt .= ' ' . $o['label'] . ': **' . fmt_pct($o['p']) . '** of similar tokens.';
@@ -437,6 +451,12 @@ class Agent
         }
         $txt .= ' Liquidity ' . fmt_usd($tk['liquidity']) . ', 24 h volume ' . fmt_usd($tk['vol24']) . '.';
         return self::reply($txt, array(self::link('Full token report', '/token/' . $a)));
+    }
+
+    /** Token names are written by their creators: square brackets go, so a name can never read as a markdown link. */
+    private static function plain($s)
+    {
+        return str_replace(array('[', ']', '`', '*'), '', (string) $s);
     }
 
     private static function symbolOf($id)
@@ -531,35 +551,138 @@ class Agent
         return self::reply($d[$term], $links);
     }
 
-    private static function parseAge($t)
+    /** Words that make a question about lasting: "survive a day", "still trading after a week", "die within an hour". */
+    const LASTING = '/surviv|\blast(s|ed|ing)?\b(?!\s+(week|day|hour|minute|month|year|night|time|trades?|seen|price|\d))|make it|makes it|still (be )?(trading|alive|around|live|going)|stay(s|ing)? alive|\bdie(s|d)?\b|\bdying\b|\bdead\b|stop(s|ped)? trading/';
+
+    /**
+     * Reads the two durations of a survival question. The age is how old the token already is; the horizon is how
+     * much longer the question asks about. "Do coins survive a day?" is age 0 with a horizon of a day, while
+     * "odds for a 10 min old token" is an age of 10 minutes. Returns array('age' => seconds or null,
+     * 'horizon' => seconds or null); null means the question did not say.
+     */
+    public static function parseOdds($t)
     {
-        if (preg_match('/(\d+(?:\.\d+)?)\s*(s|sec|second|m|min|minute|h|hr|hour|d|day)s?\b/', $t, $m)) {
-            $n = (float) $m[1];
-            $u = $m[2][0];
-            return (int) round($n * ($u === 's' ? 1 : ($u === 'm' ? 60 : ($u === 'h' ? 3600 : 86400))));
+        $t = strtolower((string) $t);
+        $unit = array('s' => 1, 'm' => 60, 'h' => 3600, 'd' => 86400, 'w' => 604800, 'mo' => 2592000);
+        $word = array('a' => 1, 'an' => 1, 'one' => 1, 'another' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7, 'eight' => 8, 'nine' => 9, 'ten' => 10, 'twelve' => 12, 'fifteen' => 15, 'twenty' => 20, 'thirty' => 30, 'half a' => 0.5, 'half an' => 0.5);
+        $re = '/(\d+(?:\.\d+)?)\s*(more\s+|extra\s+|further\s+)?(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|months?|mo)\b'
+            . '|\b(half an?|an?|one|another|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty)\s+(more\s+|extra\s+|further\s+|full\s+)?(second|minute|hour|day|week|month)s?\b'
+            . '|\b(?:the|its|their)\s+first\s+(second|minute|hour|day|week|month)\b/';
+        if (!preg_match_all($re, $t, $all, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return array('age' => null, 'horizon' => null);
         }
-        if (preg_match('/an? (hour|minute|day)/', $t, $m)) {
-            return $m[1] === 'hour' ? 3600 : ($m[1] === 'minute' ? 60 : 86400);
+        $ages = array();
+        $hors = array();
+        $plain = array();
+        foreach ($all as $m) {
+            $pos = $m[0][1];
+            $len = strlen($m[0][0]);
+            $more = false;
+            if (isset($m[1]) && $m[1][1] >= 0 && $m[1][0] !== '') {
+                $n = (float) $m[1][0];
+                $more = trim($m[2][0]) !== '';
+                $u = $m[3][0];
+            } elseif (isset($m[4]) && $m[4][1] >= 0 && $m[4][0] !== '') {
+                $n = $word[$m[4][0]];
+                $more = in_array(trim($m[5][0]), array('more', 'extra', 'further'), true);
+                $u = $m[6][0];
+            } else {
+                $n = 1;
+                $u = $m[7][0];
+            }
+            $key = strpos($u, 'mo') === 0 ? 'mo' : $u[0];
+            $secs = (int) round($n * $unit[$key]);
+            if ($secs <= 0) {
+                continue;
+            }
+            $before = substr($t, max(0, $pos - 60), min(60, $pos));
+            $after = substr($t, $pos + $len, 24);
+            // "in the last 24 hours" and "over the past day" are time windows, not lifespans.
+            if (preg_match('/\b(the|this)\s+(last|past|previous)\s*$/', $before)) {
+                continue;
+            }
+            if (preg_match('/^\s*-?\s*old\b/', $after)
+                || preg_match('/\b(aged?|age of|already)\s*$/', $before)
+                || preg_match('/\b(that|which|who|once|if|when|after|those|ones)\s+(\w+\s+){0,2}(have\s+|has\s+|had\s+|already\s+)?(surviv\w*|lasted|last|made it|make it|been (trading|alive|around|live)|traded|stayed alive)\s+((for|past|through|beyond|the|its|their|first)\s+){0,3}$/', $before)) {
+                $ages[] = $secs;
+            } elseif ($more || preg_match('/^\s*(more|longer|later)\b/', $after)
+                || strpos($m[0][0], 'another') === 0
+                || preg_match('/\b(surviv\w*|lasts?|lasting|live|lives|make it|makes it|making it|stay(s|ing)?( alive| around)?|still( be)?( trading| alive| around| live| going)?|trad(e|es|ing)|alive|die|dies|dying|dead|stop(s|ped)?( trading)?|after|within|past|through|beyond|until|next)\s+((at least|more than|longer than|over|past|through|beyond|the|its|their|first|a full|full|for|in|within|after)\s+){0,3}$/', $before)) {
+                $hors[] = $secs;
+            } else {
+                $plain[] = $secs;
+            }
         }
-        return null;
+        $age = $ages ? $ages[0] : null;
+        $horizon = $hors ? $hors[0] : null;
+        // "Of coins still trading after an hour, how many last a day": the first of two horizons is the age.
+        if ($age === null && count($hors) >= 2) {
+            $age = $hors[0];
+            $horizon = $hors[1];
+        }
+        if ($plain) {
+            if ($age === null && $horizon === null) {
+                if (preg_match(self::LASTING, $t)) {
+                    $horizon = $plain[0];
+                } else {
+                    $age = $plain[0];
+                    $horizon = isset($plain[1]) ? $plain[1] : null;
+                }
+            } elseif ($horizon === null) {
+                $horizon = $plain[0];
+            } elseif ($age === null) {
+                $age = $plain[0];
+            }
+        }
+        return array('age' => $age, 'horizon' => $horizon);
+    }
+
+    /** True for a question about how long tokens last that names a duration: "Do Pump.fun coins survive a day?" */
+    private static function isLastingQuestion($t)
+    {
+        if (!preg_match(self::LASTING, $t) && !preg_match('/odds|chance|probab|likely/', $t)) {
+            return false;
+        }
+        if (preg_match('/theme|liquidity|real money|wallet|best (hour|time)|what time|which hour|launch hour|half.?life|which launchpad|best launchpad|rank|\bvs\b|versus|compare/', $t)) {
+            return false;
+        }
+        $p = self::parseOdds($t);
+        return $p['age'] !== null || $p['horizon'] !== null;
     }
 
     private static function odds($t)
     {
         $lp = self::findLp($t);
-        $age = self::parseAge($t);
+        $p = self::parseOdds($t);
+        $age = $p['age'] === null ? 0 : $p['age'];
+        $horizon = $p['horizon'] === null ? 86400 : $p['horizon'];
         $note = '';
-        if ($age === null) {
-            $age = 3600;
-            $note = ' (I assumed a token one hour old; say "odds for a 10 min old Pump.fun token" for another age.)';
+        if ($p['age'] === null && $p['horizon'] === null) {
+            $note = ' For a token that is already some minutes old, ask like this: "odds for a 10 min old Pump.fun token".';
         }
-        $o = Tools::survivalOdds($lp ? Launchpads::get($lp)['slug'] : '', $age, 86400);
-        $txt = $o['text'] . $note;
+        $slug = $lp ? Launchpads::get($lp)['slug'] : '';
+        // The census follows each token for its first 3 days, so a longer question gets the 3 day answer.
+        $max = Census::MIN_AGE;
+        if ($age >= $max) {
+            return self::reply('The census follows each token for its first ' . fmt_span($max) . ' after launch, so it cannot say how tokens older than that do.', array(self::link('How long new coins last', '/survival')));
+        }
+        $cut = '';
+        if ($age + $horizon > $max) {
+            $cut = ' The census follows each token for its first ' . fmt_span($max) . ', so it cannot say how many last ' . fmt_span($age + $horizon) . ($age ? ' after launch' : '') . '.';
+            $horizon = $max - $age;
+        }
+        $o = Tools::survivalOdds($slug, $age, $horizon);
+        $txt = $o['text'];
+        // "Do most new coins survive a day?" gets a plain yes or no first.
+        if ($o['probability'] !== null && preg_match('/\bmost\b/', $t) && preg_match('/^\s*(do|does|will|would|can|are|is)\b/', $t)) {
+            $txt = ($o['probability'] < 0.5 ? 'No, most do not. ' : 'Yes, most do. ') . $txt;
+        }
+        $txt .= $cut . $note;
         if (!empty($o['note'])) {
             $txt .= ' ' . $o['note'];
         }
         $txt .= ' This is a base rate from the census, not a prediction.';
-        return self::reply($txt, array(self::link('Check a specific token', '/token')));
+        return self::reply($txt, array(self::link('Check a specific token', '/token'), self::link('How long new coins last', '/survival')));
     }
 
     private static function daily()
@@ -581,7 +704,7 @@ class Agent
         $head = array('new' => 'Newest launches right now', 'almost' => 'Closest to graduating right now', 'graduated' => 'Just graduated');
         $lines = array();
         foreach ($d['tokens'] as $x) {
-            $l = '- **' . $x['name'] . '**' . ($x['symbol'] ? ' (' . $x['symbol'] . ')' : '') . ($x['lp_name'] ? ' on ' . $x['lp_name'] : '') . ', ' . fmt_dur($x['age_seconds']) . ' old';
+            $l = '- **' . self::plain($x['name']) . '**' . ($x['symbol'] ? ' (' . self::plain($x['symbol']) . ')' : '') . ($x['lp_name'] ? ' on ' . $x['lp_name'] : '') . ', ' . fmt_dur($x['age_seconds']) . ' old';
             if ($col === 'almost') {
                 $l .= ', ' . number_format($x['grad_pct'], 1) . '% of the curve';
             } else {

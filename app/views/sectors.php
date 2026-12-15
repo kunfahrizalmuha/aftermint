@@ -36,9 +36,11 @@ $byDelta = function ($pk) use ($S) {
     });
     return $rows;
 };
-$w = $byDelta('d7');
-$top = $w[0];
-$bottom = $w[count($w) - 1];
+// The cards and the weekly note read the same build and both leave "Other" (coins with no sector) out of the biggest
+// gain and loss, saying so when Other moved more.
+$mv = Sectors::weekMovers($data);
+$top = array($mv['up'], Sectors::delta7($mv['up']));
+$bottom = array($mv['down'], Sectors::delta7($mv['down']));
 $age = time() - $data['updated'];
 $cg = function ($id) {
     return am_url('/coin/' . rawurlencode($id));
@@ -69,6 +71,7 @@ try {
     <div><b class="num"><?= e(fmt_usd($data['mcap'])) ?></b><span>market cap of the <?= fmt_int($data['coins']) ?> tokens, <?= e($sgn($data['ret7'])) ?> in 7 days</span></div>
     <div><b class="num"><?= $data['sol'] ? e(fmt_usd($data['sol']['price'])) : 'pending' ?></b><span>SOL price, <?= $data['sol'] ? e($sgn($data['sol']['ch7'] / 100)) : '' ?> in 7 days. SOL itself is not in the shares.</span></div>
   </div>
+  <?php if ($mv['other']): ?><p class="small muted" style="margin-top:8px">Coins with no sector, counted as Other, moved <?= e($pts($mv['other']['delta'])) ?> this week and are left out of the biggest gain and loss.</p><?php endif; ?>
 </div>
 
 <section class="section" aria-labelledby="mix-h">

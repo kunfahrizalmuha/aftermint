@@ -38,6 +38,17 @@ class Odds
         return 'launchpad';
     }
 
+    /** Share of all tokens still trading a horizon after launch (age 0: every launch counts). */
+    public static function fromLaunch($lpId, $horizon)
+    {
+        $c = self::curve($lpId);
+        if (!$c) {
+            return null;
+        }
+        $s1 = Stats::at($c, $horizon);
+        return $s1 === null ? null : min(1, max(0, $s1));
+    }
+
     /** Share of tokens still trading at age + horizon among those still trading at age. */
     public static function keep($lpId, $age, $horizon)
     {

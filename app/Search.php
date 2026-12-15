@@ -101,7 +101,8 @@ class Search
                     ) ORDER BY vol24 DESC LIMIT 5');
                 $st->execute(array($bare, $like));
                 foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                    $res[] = array('type' => 'token', 'title' => Display::safeName($r['name']) . ' ($' . Display::safeSymbol($r['symbol'], $r['name']) . ')', 'sub' => Launchpads::name((int) $r['lp']) . ' launch, ' . gmdate('M j', (int) $r['created_ts']) . ', ' . am_short_addr($r['address'], 4, 4), 'url' => '/token/' . $r['address']);
+                    $tag = Display::cashtag(Display::safeSymbol($r['symbol'], $r['name']));
+                    $res[] = array('type' => 'token', 'title' => Display::safeName($r['name']) . ($tag !== '' ? ' (' . $tag . ')' : ''), 'sub' => Launchpads::name((int) $r['lp']) . ' launch, ' . gmdate('M j', (int) $r['created_ts']) . ', ' . am_short_addr($r['address'], 4, 4), 'url' => '/token/' . $r['address']);
                 }
             } catch (Throwable $ex) {
                 am_log('search tokens: ' . $ex->getMessage());

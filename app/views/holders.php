@@ -27,7 +27,7 @@ foreach (array_slice($R, 0, 6) as $r) {
 
 <section class="section" aria-labelledby="ds-h">
   <div class="container">
-    <div class="section-head"><div><h2 id="ds-h" class="h-row"><?= Display::hi('bars', 'orange') ?>How concentrated each token is</h2><p>Each bar is 100% of the supply: top 10 wallets, wallets 11 to 20, 21 to 40, and everyone else. Most concentrated first. Hover for the numbers.</p></div></div>
+    <div class="section-head"><div><h2 id="ds-h" class="h-row"><?= Display::hi('bars', 'orange') ?>How concentrated each token is</h2><p>Each bar is 100% of the supply: top 10 wallets, wallets 11 to 20, 21 to 40, and everyone else. Most concentrated first. Tap or hover for the numbers.</p></div></div>
     <ul class="legend mix-legend" style="margin:0 0 12px">
       <li><span class="key key-sq" style="background:var(--s8)"></span>Top 10</li><li><span class="key key-sq" style="background:var(--s2)"></span>11 to 20</li><li><span class="key key-sq" style="background:var(--s4)"></span>21 to 40</li><li><span class="key key-sq" style="background:var(--s3)"></span>Everyone else</li>
     </ul>

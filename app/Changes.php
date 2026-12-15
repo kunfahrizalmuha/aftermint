@@ -378,7 +378,7 @@ class Changes
                     $best = $m;
                 }
             }
-            $add('mover', 'market', min(10, abs($best['ch24']) * 10), '$' . $best['symbol'] . ' ' . self::pct($best['ch24']) . ' in 24 hours',
+            $add('mover', 'market', min(10, abs($best['ch24']) * 10), ($best['symbol'] !== '' ? Display::cashtag($best['symbol']) : $best['name']) . ' ' . self::pct($best['ch24']) . ' in 24 hours',
                 'The biggest Solana move among tokens worth $5M or more. Why, from the data: ' . $best['summary_lc'] . '.', '/why', $best['ch24'] > 0 ? 'up' : 'down', $w['updated']);
         });
 

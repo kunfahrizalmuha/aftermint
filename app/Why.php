@@ -199,7 +199,7 @@ class Why
             });
             $short = array_map(function ($x) { return $x['short']; }, array_slice($reasons, 0, 3));
             $out[] = array(
-                'id' => $id, 'symbol' => $c['symbol'], 'name' => $c['name'], 'image' => $c['image'], 'side' => $m['side'],
+                'id' => $id, 'symbol' => Display::safeSymbol($c['symbol'], $c['name']), 'name' => Display::safeName($c['name']), 'image' => $c['image'], 'side' => $m['side'],
                 'price' => $c['price'], 'mcap' => $c['mcap'], 'vol' => $c['vol'], 'ch24' => $ch,
                 'sector' => $row && isset($sec['sectors'][$row['sector']]) ? $sec['sectors'][$row['sector']]['name'] : null,
                 'mint' => $mint,

@@ -102,7 +102,7 @@ foreach (array_slice($rank, 0, 6) as $r) {
 <section class="section" aria-labelledby="bk-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="bk-h" class="h-row"><?= Display::hi('line', 'blue') ?>Top 50 tokens against SOL, last 7 days</h2><p>An equal-weight basket of the <?= (int) $data['basket_n'] ?> largest Solana tokens with a 7 day price history, and SOL, both starting at 100. Hover for values.</p></div></div>
+      <div class="section-head"><div><h2 id="bk-h" class="h-row"><?= Display::hi('line', 'blue') ?>Top 50 tokens against SOL, last 7 days</h2><p>An equal-weight basket of the <?= (int) $data['basket_n'] ?> largest Solana tokens with a 7 day price history, and SOL, both starting at 100. Tap or hover for values.</p></div></div>
       <div class="chart-box"><?= $chart ?: '<p class="muted">The 7 day history is still loading.</p>' ?></div>
       <p class="figure-foot"><span>Prices every four hours, from Coingecko 7 day sparklines.</span><span><?= Display::attribution() ?></span></p>
     </div>

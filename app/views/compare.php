@@ -109,7 +109,7 @@ $ids = implode(',', array_map(function ($c) { return $c['id']; }, $C));
 <section class="section" aria-labelledby="cmp-h">
   <div class="container grid-7-5">
     <div>
-      <div class="section-head"><div><h2 id="cmp-h" class="h-row"><?= Display::hi('line', 'blue') ?>90 days from the same start</h2><p>Each line starts at 100. Hover for any day.</p></div></div>
+      <div class="section-head"><div><h2 id="cmp-h" class="h-row"><?= Display::hi('line', 'blue') ?>90 days from the same start</h2><p>Each line starts at 100. Tap or hover for any day.</p></div></div>
       <div class="chart-box"><?= Display::chart($series, array('fmt' => function ($v) { return (string) round($v); }, 'label' => 'Price, indexed to 100 ninety days ago')) ?></div>
       <p class="figure-foot"><span>From Coingecko <code>/coins/{id}/market_chart</code>.</span><span><?= Display::attribution() ?></span></p>
     </div>

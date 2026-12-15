@@ -9,7 +9,6 @@ $cols = array(
   <header class="page-head page-head-tight">
     <div class="live-title">
       <h1><span class="dot-live dot-pulse" aria-hidden="true"></span>Live launch board</h1>
-      <p class="lede">Brand-new Solana coins as they appear. Next to each one: how often coins like it were still being traded a day later.</p>
     </div>
     <div class="live-tools" role="group" aria-label="Board controls">
       <div class="chip-filter" id="lp-filter" role="group" aria-label="Filter by launchpad">

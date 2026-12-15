@@ -86,7 +86,7 @@ class Listings
                 $x = isset($mk[$id]) ? $mk[$id] : null;
                 $first = Cache::get('listing_px_' . $id, 7 * 86400);
                 $price = $x ? (float) $x['current_price'] : null;
-                $rows[] = array('id' => $id, 'symbol' => strtoupper((string) $c['symbol']), 'name' => (string) $c['name'], 'listed' => (int) $c['activated_at'],
+                $rows[] = array('id' => $id, 'symbol' => strtoupper(Display::safeSymbol((string) $c['symbol'], (string) $c['name'])), 'name' => Display::safeName((string) $c['name']), 'listed' => (int) $c['activated_at'],
                     'image' => $x ? (string) $x['image'] : null, 'price' => $price, 'mcap' => $x ? (float) $x['market_cap'] : null, 'vol' => $x ? (float) $x['total_volume'] : null,
                     'ch24' => $x && isset($x['price_change_percentage_24h_in_currency']) ? (float) $x['price_change_percentage_24h_in_currency'] / 100 : null,
                     'since' => $first && $price && $first[1] > 0 ? $price / $first[1] - 1 : null,

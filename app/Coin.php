@@ -107,14 +107,14 @@ class Coin
                 foreach (array_slice($oc['pools']['data']['data'], 0, 6) as $pl) {
                     $a = $pl['attributes'];
                     $dx = $pl['relationships']['dex']['data']['id'];
-                    $onchain['pools'][] = array('name' => $a['name'], 'address' => $a['address'], 'dex' => isset($dexNames[$dx]) ? $dexNames[$dx] : $dx,
+                    $onchain['pools'][] = array('name' => Display::offensive($a['name']) ? 'Pool ' . am_short_addr($a['address'], 4, 4) : $a['name'], 'address' => $a['address'], 'dex' => isset($dexNames[$dx]) ? $dexNames[$dx] : $dx,
                         'vol24' => am_num($a['volume_usd']['h24']), 'reserve' => am_num($a['reserve_in_usd']),
                         'txs' => (int) $a['transactions']['h24']['buys'] + (int) $a['transactions']['h24']['sells']);
                 }
             }
         }
 
-        $desc = isset($c['description']['en']) ? trim(str_replace(" ", ' ', html_entity_decode(strip_tags((string) $c['description']['en']), ENT_QUOTES, 'UTF-8'))) : '';
+        $desc = isset($c['description']['en']) ? trim(str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags((string) $c['description']['en']), ENT_QUOTES, 'UTF-8'))) : '';
         if (mb_strlen($desc) > 600) {
             $cut = mb_substr($desc, 0, 600);
             $dot = mb_strrpos($cut, '. ');
@@ -126,8 +126,8 @@ class Coin
             'updated' => time(),
             'id' => $c['id'],
             'name' => Display::safeName((string) $c['name']),
-            'symbol' => strtoupper((string) $c['symbol']),
-            'image' => isset($c['image']['large']) ? $c['image']['large'] : null,
+            'symbol' => strtoupper(Display::safeSymbol((string) $c['symbol'], (string) $c['name'])),
+            'image' => isset($c['image']['large']) && Display::safeName((string) $c['name']) !== Display::HIDDEN ? $c['image']['large'] : null,
             'categories' => array_values(array_filter(isset($c['categories']) ? $c['categories'] : array())),
             'home_chain' => isset($c['asset_platform_id']) ? $c['asset_platform_id'] : null,
             'mint' => $mint,

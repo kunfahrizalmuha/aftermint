@@ -270,6 +270,10 @@ function fmt_usd($v, $compact = true)
     if ($a == 0) {
         return '$0';
     }
+    // Under a millionth of a dollar, six decimals would print "$0": keep three significant digits instead.
+    if ($a < 0.000001) {
+        return $sign . '$' . rtrim(rtrim(number_format($a, (int) min(14, 2 - floor(log10($a)))), '0'), '.');
+    }
     return $sign . '$' . rtrim(rtrim(number_format($a, 6), '0'), '.');
 }
 
@@ -375,6 +379,25 @@ function fmt_hl($s)
 }
 
 /** Human duration from seconds: 45 sec, 12 min, 3.4 h, 2.1 days. */
+/** A duration in words, at most two parts: "1 day", "2 weeks", "1 hour and 30 minutes". Else as fmt_dur. */
+function fmt_span($s)
+{
+    $s = (int) round(max(0, (float) $s));
+    $parts = array();
+    $left = $s;
+    foreach (array(array(604800, 'week'), array(86400, 'day'), array(3600, 'hour'), array(60, 'minute'), array(1, 'second')) as $u) {
+        if ($left >= $u[0]) {
+            $n = (int) floor($left / $u[0]);
+            $left -= $n * $u[0];
+            $parts[] = $n . ' ' . $u[1] . ($n === 1 ? '' : 's');
+        }
+    }
+    if (!$parts || count($parts) > 2) {
+        return fmt_dur($s);
+    }
+    return implode(' and ', $parts);
+}
+
 function fmt_dur($s)
 {
     if ($s === null) {
