@@ -91,7 +91,7 @@ $pair = function ($p) {
   <div class="container grid-7-5">
     <div class="prose">
       <h2 id="method-h" class="h-row" style="font-size:1.2rem"><?= Display::hi('help', 'gray') ?>How it is measured</h2>
-      <p class="small">The 15 largest Solana tokens by market cap plus bitcoin, ether and SOL. Prices are the 7 day sparklines from Coingecko <code>/coins/markets</code>, one price every 4 hours (about 42 returns). Correlation is the Pearson correlation of those log returns, from &minus;1 (always opposite) to 1 (always together). A week is short: in a sharp sell-off almost everything correlates, so read it as this week's behavior.</p>
+      <p class="small">The 15 largest Solana tokens by market cap plus bitcoin, ether and SOL. Prices are the 7 day sparklines from Coingecko <code>/coins/markets</code>, one price every 4 hours (about 42 returns). Correlation is the Pearson correlation of those log returns, from -1 (always opposite) to 1 (always together). A week is short: in a sharp sell-off almost everything correlates, so read it as this week's behavior.</p>
       <p class="small muted">Not financial advice. <?= Display::attribution() ?>.</p>
     </div>
     <div class="share-actions" style="align-self:start">

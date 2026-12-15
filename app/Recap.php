@@ -213,7 +213,7 @@ class Recap
             return 'flat';
         }
         $v = round($pct);
-        return ($v > 0 ? '+' : ($v < 0 ? "\u{2212}" : '')) . abs($v) . '%';
+        return ($v > 0 ? '+' : ($v < 0 ? "-" : '')) . abs($v) . '%';
     }
 
     /** The recap as an X thread. Posts stay under 280 characters. */

@@ -85,7 +85,7 @@ class Display
         $sym = self::safeSymbol(isset($t['symbol']) ? $t['symbol'] : '', $t['name']);
         $img = self::avatar(array('image' => $name !== 'Name hidden (offensive)' && !empty($t['image']) ? $t['image'] : null, 'symbol' => $sym, 'name' => $name, 'address' => $t['address']), 28);
         $warn = self::lookalike(isset($t['name']) ? $t['name'] : '', isset($t['symbol']) ? $t['symbol'] : '') ? ' <span class="chip chip-warn chip-xs" title="Its name or symbol uses letters from other alphabets that look like Latin ones, a common way to imitate a known token">lookalike</span>' : '';
-        $inner = $img . '<span class="t"><b>' . e($name) . $warn . '</b><span>' . ($sym !== '' ? e($sym) . ' &middot; ' : '') . '<span class="mono">' . e(am_short_addr($t['address'])) . '</span></span></span>';
+        $inner = $img . '<span class="t"><b>' . e($name) . $warn . '</b><span>' . ($sym !== '' ? '<span class="sym">' . e($sym) . '</span> ' : '') . '<span class="mono">' . e(am_short_addr($t['address'])) . '</span></span></span>';
         if ($link) {
             return '<a class="token-cell row-link" href="' . e(am_url('/token/' . $t['address'])) . '">' . $inner . '</a>';
         }

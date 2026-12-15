@@ -1,6 +1,6 @@
 <?php
 $d = $data;
-$minus = "\u{2212}";
+$minus = "-";
 $sgn = function ($pct) use ($minus) {
     if ($pct === null) {
         return 'flat';
@@ -110,7 +110,7 @@ foreach ($d['volume']['leaders'] as $c) {
           <div><b class="num"><?= e(fmt_pct($l['second_hour'])) ?></b><span>still traded in their second hour</span></div>
         </div>
         <p class="small" style="margin-top:12px">About <?= fmt_int(round($l['per_hour'])) ?> launches an hour<?= $l['yesterday_per_hour'] ? ', against ' . fmt_int(round($l['yesterday_per_hour'])) . ' an hour yesterday' : '' ?>.<?php if ($l['top']): ?> Busiest new launch: <a href="<?= e(am_url('/token/' . $l['top']['address'])) ?>"><?= e($l['top']['name']) ?></a> with <?= e(fmt_usd($l['top']['vol'])) ?> traded by <?= fmt_int($l['top']['traders']) ?> wallets.<?php endif; ?></p>
-        <p class="small" style="margin-top:8px"><a href="<?= e(am_url('/daily')) ?>">Today's full daily note</a> &middot; <a href="<?= e(am_url('/live')) ?>">Live board</a></p>
+        <p class="small" style="margin-top:8px"><a href="<?= e(am_url('/daily')) ?>">Today's full daily note</a> and the <a href="<?= e(am_url('/live')) ?>">live board</a></p>
       <?php else: ?>
         <p class="muted">The early read for today has not run yet. It reads each fifteen-minute window about two hours after it closes.</p>
       <?php endif; ?>
@@ -122,7 +122,7 @@ foreach ($d['volume']['leaders'] as $c) {
         <p class="small muted" style="margin:0 0 10px">The newest graduates<?= $g0['window_h'] ? ' of the last ' . (int) $g0['window_h'] . ' hours' : '' ?> still holding $500+ of liquidity, busiest first:</p>
         <ol class="mover-list">
           <?php foreach ($d['graduations']['top'] as $g): ?>
-            <li><a class="tok-cell" href="<?= e(am_url('/token/' . $g['address'])) ?>"><?= Display::avatar($g, 28) ?><span><b><?= e($g['name']) ?></b><small><?= e($g['dest'] ?: 'graduated') ?> &middot; FDV <?= e(fmt_usd($g['fdv'])) ?></small></span></a><span class="mv"><?= e(fmt_usd($g['vol24'])) ?></span></li>
+            <li><a class="tok-cell" href="<?= e(am_url('/token/' . $g['address'])) ?>"><?= Display::avatar($g, 28) ?><span><b><?= e($g['name']) ?></b><small><?= e($g['dest'] ?: 'graduated') ?>, FDV <?= e(fmt_usd($g['fdv'])) ?></small></span></a><span class="mv"><?= e(fmt_usd($g['vol24'])) ?></span></li>
           <?php endforeach; ?>
         </ol>
       <?php else: ?>

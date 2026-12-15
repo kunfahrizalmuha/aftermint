@@ -17,7 +17,7 @@ $total = count($posts);
   <?php endif; ?>
   <ol class="thread tb-posts" data-tb-posts>
     <?php foreach ($posts as $i => $p): $src = $t ? $t['sources'][$i] : null; ?>
-      <li class="thread-post"><?= e($p) ?><span class="count"><?= $i + 1 ?>/<?= $total ?> &middot; <?= mb_strlen($p) ?> chars<?php if ($src && $src['id'] !== 'source'): ?> &middot; <a href="<?= e(am_url($src['page'])) ?>">source</a><?php endif; ?></span></li>
+      <li class="thread-post"><?= e($p) ?><span class="count"><?= $i + 1 ?>/<?= $total ?>, <?= mb_strlen($p) ?> chars<?php if ($src && $src['id'] !== 'source'): ?>, <a href="<?= e(am_url($src['page'])) ?>">source</a><?php endif; ?></span></li>
     <?php endforeach; ?>
   </ol>
   <div class="share-actions tb-actions">

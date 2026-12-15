@@ -9,7 +9,7 @@ $pctPts = function ($now, $then) {
         return 'pending';
     }
     $v = round($now - $then, 2);
-    return ($v > 0 ? '+' : ($v < 0 ? "\u{2212}" : '')) . number_format(abs($v), 2) . ' points';
+    return ($v > 0 ? '+' : ($v < 0 ? "-" : '')) . number_format(abs($v), 2) . ' points';
 };
 $ratioFmt = function ($v) {
     return $v >= 0.01 ? number_format($v, 4) : number_format($v, 6);

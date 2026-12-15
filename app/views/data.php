@@ -103,7 +103,7 @@ $base = rtrim(am_abs('/'), '/');
         <p class="small muted">Every dataset above at its JSON link, CORS open, no key.</p>
         <div class="codeblock"><pre class="code">curl <?= e($base) ?>/api/season
 curl "<?= e($base) ?>/api/thread?topic=launches"</pre></div>
-        <p><a href="<?= e(am_url('/docs')) ?>">All endpoints</a> &middot; <a href="<?= e(am_url('/openapi.json')) ?>">OpenAPI</a></p>
+        <p><a href="<?= e(am_url('/docs')) ?>">All endpoints</a>, <a href="<?= e(am_url('/openapi.json')) ?>">OpenAPI</a></p>
       </div>
       <div class="note-card">
         <h3>MCP server</h3>
@@ -116,7 +116,7 @@ curl "<?= e($base) ?>/api/thread?topic=launches"</pre></div>
         <p class="small muted">The weekly report, the recap and every daily note as RSS, the weekly as Markdown, and the CSV files above.</p>
         <div class="codeblock"><pre class="code"><?= e($base) ?>/feed.xml
 <?= e($base) ?>/weekly.md</pre></div>
-        <p><a href="<?= e(am_url('/feed.xml')) ?>">RSS</a> &middot; <a href="<?= e(am_url('/weekly.md')) ?>">Markdown</a></p>
+        <p><a href="<?= e(am_url('/feed.xml')) ?>">RSS</a> or <a href="<?= e(am_url('/weekly.md')) ?>">Markdown</a></p>
       </div>
     </div>
     <p class="small muted" style="margin-top:18px">Please credit "Data provided by Coingecko, analysis by Aftermint". Numbers are for research, not financial advice.</p>

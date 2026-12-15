@@ -391,7 +391,7 @@ claude mcp add --transport http aftermint <?= e(am_abs('/mcp')) ?></pre></div>
       <div class="st-card" data-statement>
         <p class="label">One true statement, right now</p>
         <blockquote class="st-quote" data-st-text><?= e($statement['text']) ?></blockquote>
-        <p class="st-src">Source: <a href="<?= e(am_url($statement['page'])) ?>" data-st-src><?= e($statement['page']) ?></a> &middot; picked from <?= count($bank) ?> statements written from Coingecko data</p>
+        <p class="st-src">Source: <a href="<?= e(am_url($statement['page'])) ?>" data-st-src><?= e($statement['page']) ?></a>, picked from <?= count($bank) ?> statements written from Coingecko data</p>
         <div class="share-actions">
           <button class="btn" type="button" data-st-next><span class="spin" aria-hidden="true"></span><?= Display::icon('refresh') ?>Another statement</button>
           <button class="btn btn-ghost" type="button" data-post-x="<?= e($statement['post']) ?>" data-st-post><?= Display::icon('share') ?>Post on X</button>

@@ -1,7 +1,7 @@
 <?php
 $C = $data['companies'];
 $price = $data['price'];
-$minus = "\u{2212}";
+$minus = "-";
 $sgn = function ($x) use ($minus) {
     if ($x === null) {
         return 'unknown';

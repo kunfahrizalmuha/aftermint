@@ -265,11 +265,11 @@ class Alerts
         self::api('setMyCommands', array('commands' => $private, 'scope' => array('type' => 'default')));
         self::api('setMyCommands', array('commands' => $private, 'scope' => array('type' => 'all_private_chats')));
         self::api('setMyCommands', array('commands' => $group, 'scope' => array('type' => 'all_group_chats')));
-        self::api('setMyDescription', array('description' => "\u{1F331} Aftermint checks any Solana token in seconds: still trading or not, how long tokens like it last (from a census of every launchpad token), and a 0 to 100 risk read.\n\n"
-            . "\u{1F514} Watch tokens: a ping when one dies, trades again, graduates, runs out of liquidity or moves 50%.\n"
-            . "\u{1F4F0} A daily digest of what changed on Solana.\n"
-            . "\u{267B}\u{FE0F} See the SOL a wallet can reclaim, with a one-tap Blink.\n"
-            . "\u{1F465} Works in groups too: add me and make me an admin.\n\n"
+        self::api('setMyDescription', array('description' => "Aftermint checks any Solana token in seconds: still trading or not, how long tokens like it last (from a census of every launchpad token), and a 0 to 100 risk read.\n\n"
+            . "Watch tokens: a ping when one dies, trades again, graduates, runs out of liquidity or moves 50%.\n"
+            . "A daily digest of what changed on Solana.\n"
+            . "See the SOL a wallet can reclaim, with a one-tap Blink.\n"
+            . "Works in groups too: add me and make me an admin.\n\n"
             . 'Data provided by Coingecko. Not financial advice.'));
         self::api('setMyShortDescription', array('short_description' => 'Solana token survival checks, risk reads and alerts from Coingecko data. Works in chats and groups.'));
         Db::setMeta('tg_setup', self::SETUP . self::botName());
@@ -567,21 +567,15 @@ class Alerts
         return !empty($s['symbol']) ? '$' . $s['symbol'] : (string) $s['name'];
     }
 
-    private static function riskDot($label)
-    {
-        $m = array('Lower' => "\u{1F7E2}", 'Medium' => "\u{1F7E1}", 'High' => "\u{1F7E0}", 'Very high' => "\u{1F534}");
-        return isset($m[$label]) ? $m[$label] : "\u{26AA}";
-    }
-
     private static function bar($score)
     {
         $n = (int) round(max(0, min(100, $score)) / 10);
-        return str_repeat("\u{25B0}", $n) . str_repeat("\u{25B1}", 10 - $n);
+        return '<code>[' . str_repeat('#', $n) . str_repeat('-', 10 - $n) . ']</code>';
     }
 
     public static function foot($ts = null)
     {
-        return "\n\n<i>" . ($ts ? "\u{1F552} " . gmdate('H:i', (int) $ts) . ' UTC  ·  ' : '') . 'Data provided by Coingecko. Not financial advice.</i>';
+        return "\n\n<i>" . ($ts ? gmdate('H:i', (int) $ts) . ' UTC. ' : '') . 'Data provided by Coingecko. Not financial advice.</i>';
     }
 
     private static function addressIn($s)
@@ -602,13 +596,13 @@ class Alerts
 
     public static function loading($what = 'live data')
     {
-        return "\u{23F3} <b>Reading " . self::h($what) . " from Coingecko...</b>\nA few seconds the first time, instant after that.";
+        return "<b>Reading " . self::h($what) . " from Coingecko...</b>\nA few seconds the first time, instant after that.";
     }
 
     private static function oops($retry)
     {
-        return array("\u{26A0}\u{FE0F} <b>Coingecko did not answer in time.</b>\nNothing is lost: try again in a moment.",
-            self::kb(array(array(self::b("\u{1F504} Try again", $retry), self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+        return array("<b>Coingecko did not answer in time.</b>\nNothing is lost: try again in a moment.",
+            self::kb(array(array(self::b("Try again", $retry), self::b("Menu", 'm')))));
     }
 
     // ------------------------------------------------------------------ screens: each returns array(text, keyboard)
@@ -624,26 +618,26 @@ class Alerts
         });
         $who = $group ? (!empty($row['title']) ? ' ' . $row['title'] : '') : ($name !== '' ? ' ' . $name : '');
         $t = ($notice !== '' ? $notice . "\n\n" : '')
-            . "\u{1F331} <b>Aftermint</b>  ·  will this Solana coin last?\n\n"
-            . "\u{1F44B} Hi" . self::h($who) . "! Paste any Solana coin's address and I tell you:\n"
-            . "\u{2705} if people still trade it, and how long coins like it usually last\n"
-            . "\u{1F6E1} its warning signs, as a score from 0 to 100, each one explained\n"
-            . "\u{1F464} who created it, and what else they made\n"
-            . "\u{267B}\u{FE0F} for a wallet: the SOL it can get back from its dead coins\n"
-            . "\u{1F9ED} and everything else on the website: tap Explore, or just ask\n\n"
-            . ($census ? "\u{1F4DA} <b>" . fmt_int($census) . "</b> new Solana coins followed from their first minute\n" : '')
-            . "\u{1F64B} New to crypto? Tap <b>How it works</b>.\n"
-            . "\u{1F514} Watching <b>" . $n . '</b> of ' . self::MAX_WATCH . "  ·  \u{1F4F0} Daily digest <b>" . ($daily ? 'on' : 'off') . "</b>\n"
-            . ($group ? "\u{1F465} Group admins change the watchlist and the digest.\n" : '')
+            . "<b>Aftermint</b>: will this Solana coin last?\n\n"
+            . "Hi" . self::h($who) . "! Paste any Solana coin's address and I tell you:\n"
+            . "- if people still trade it, and how long coins like it usually last\n"
+            . "- its warning signs, as a score from 0 to 100, each one explained\n"
+            . "- who created it, and what else they made\n"
+            . "- for a wallet: the SOL it can get back from its dead coins\n"
+            . "- and everything else on the website: tap Explore, or just ask\n\n"
+            . ($census ? "<b>" . fmt_int($census) . "</b> new Solana coins followed from their first minute\n" : '')
+            . "New to crypto? Tap <b>How it works</b>.\n"
+            . "Watching <b>" . $n . '</b> of ' . self::MAX_WATCH . "\nDaily digest <b>" . ($daily ? 'on' : 'off') . "</b>\n"
+            . ($group ? "Group admins change the watchlist and the digest.\n" : '')
             . "\n<i>Data provided by Coingecko. Not financial advice.</i>";
         $kb = array(
-            array(self::b("\u{1F50E} Check a token", 'c'), self::b("\u{1F3B2} Busy new launch", 'r')),
-            array(self::b("\u{1F9ED} Explore all pages", 'e'), self::b("\u{1F4AC} Ask anything", 'ask')),
-            array(self::b("\u{1F680} Why it moved", 'y'), self::b("\u{1F4CA} What changed", 'x')),
-            array(self::b("\u{1F9F5} Thread for X", 'th'), self::b("\u{1F4A1} A true fact", 'f')),
-            array(self::b("\u{1F514} Watchlist" . ($n ? ' (' . $n . ')' : ''), 'l'), self::b("\u{1F4F0} Digest: " . ($daily ? "ON \u{2705}" : 'OFF'), 'd')),
-            array(self::b("\u{1F64B} How it works", 'hw'), self::b("\u{2753} Help", 'h')),
-            array($group ? null : self::u("\u{2795} Add to a group", self::groupLink()), self::u("\u{1F310} Website", am_abs('/'))),
+            array(self::b("Check a token", 'c'), self::b("Busy new launch", 'r')),
+            array(self::b("Explore all pages", 'e'), self::b("Ask anything", 'ask')),
+            array(self::b("Why it moved", 'y'), self::b("What changed", 'x')),
+            array(self::b("Thread for X", 'th'), self::b("A true fact", 'f')),
+            array(self::b("Watchlist" . ($n ? ' (' . $n . ')' : ''), 'l'), self::b('Digest: ' . ($daily ? 'on' : 'off'), 'd')),
+            array(self::b("How it works", 'hw'), self::b("Help", 'h')),
+            array($group ? null : self::u("Add to a group", self::groupLink()), self::u("Website", am_abs('/'))),
         );
         return array($t, self::kb($kb), self::banner());
     }
@@ -651,10 +645,10 @@ class Alerts
     private static function help($chat)
     {
         $bot = self::h(self::botName());
-        $t = "\u{2753} <b>How to use Aftermint</b>\n\n"
-            . "\u{1F64B} New to crypto? Tap <b>How it works</b> below for the plain version.\n\n"
-            . "\u{1F50E} <b>Paste a token address</b> (or a pump.fun or Coingecko link): is it still traded, the odds from coins like it, its warning signs and its creator, on one card.\n"
-            . "\u{1F45B} <b>Paste a wallet</b>: which of its coins died, and the SOL it can get back.\n\n"
+        $t = "<b>How to use Aftermint</b>\n\n"
+            . "New to crypto? Tap <b>How it works</b> below for the plain version.\n\n"
+            . "<b>Paste a token address</b> (or a pump.fun or Coingecko link): is it still traded, the odds from coins like it, its warning signs and its creator, on one card.\n"
+            . "<b>Paste a wallet</b>: which of its coins died, and the SOL it can get back.\n\n"
             . "<b>Commands</b>\n"
             . "/check &lt;address&gt;  token or wallet card\n"
             . "/watch &lt;address&gt;  a message when it dies, trades again, graduates, runs low on money to trade, or moves 50%\n"
@@ -667,17 +661,19 @@ class Alerts
             . "/changes  what changed today\n"
             . "/fact  one true statement with its source\n"
             . "/reclaim &lt;wallet&gt;  rent SOL locked in empty token accounts\n"
-            . "/daily  digest on or off  ·  /menu  ·  /stop\n\n"
-            . "\u{1F465} <b>In a group</b>\n"
+            . "/daily  digest on or off\n"
+            . "/menu  the main menu\n"
+            . "/stop  forget this chat: no watchlist, no digest\n\n"
+            . "<b>In a group</b>\n"
             . "Add me, then make me an admin: I answer every token address people paste, and the group shares one watchlist and one daily digest. Only admins change them.\n"
             . "Not an admin? I still answer commands like /check@" . $bot . " &lt;address&gt; and replies to my messages.\n\n"
-            . "\u{2728} <b>Anywhere</b>: type @" . $bot . " and a token address in any chat to share its card.\n\n"
-            . "\u{1F518} Buttons change this message in place, and a new menu replaces the old one, so the chat stays clean."
+            . "<b>Anywhere</b>: type @" . $bot . " and a token address in any chat to share its card.\n\n"
+            . "Buttons change this message in place, and a new menu replaces the old one, so the chat stays clean."
             . self::foot();
         return array($t, self::kb(array(
-            array(self::b("\u{1F64B} How it works", 'hw'), self::b("\u{1F9ED} Explore", 'e')),
-            array(self::isGroup($chat) ? null : self::u("\u{2795} Add to a group", self::groupLink()), self::u("\u{1F310} Website", am_abs('/'))),
-            array(self::b("\u{2B05}\u{FE0F} Menu", 'm')),
+            array(self::b("How it works", 'hw'), self::b("Explore", 'e')),
+            array(self::isGroup($chat) ? null : self::u("Add to a group", self::groupLink()), self::u("Website", am_abs('/'))),
+            array(self::b("Menu", 'm')),
         )), self::banner());
     }
 
@@ -685,22 +681,22 @@ class Alerts
     {
         $group = self::isGroup($chat);
         $t = $what === 'reclaim'
-            ? "\u{267B}\u{FE0F} <b>Reclaim SOL</b>\n\nEvery token account holds a small rent deposit, 0.0008 to 0.002 SOL. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes up to " . Solana::MAX_CLOSE . " of them in each signed transaction."
-            : "\u{1F50E} <b>Check a token</b>\n\nPaste a Solana <b>token address</b> here. A pump.fun, Coingecko or explorer link with the address works too.\n\u{1F45B} A <b>wallet address</b> works as well: its launch record and the SOL it can reclaim.";
+            ? "<b>Reclaim SOL</b>\n\nEvery token account holds a small rent deposit, 0.0008 to 0.002 SOL. Empty ones keep it locked.\nPaste a <b>wallet address</b> and I show how much it can get back, with a Blink that closes up to " . Solana::MAX_CLOSE . " of them in each signed transaction."
+            : "<b>Check a token</b>\n\nPaste a Solana <b>token address</b> here. A pump.fun, Coingecko or explorer link with the address works too.\nA <b>wallet address</b> works as well: its launch record and the SOL it can reclaim.";
         if ($group) {
-            $t .= "\n\n\u{1F4AC} If I am not an admin here, reply to this message with the address, or send /" . ($what === 'reclaim' ? 'reclaim' : 'check') . '@' . self::h(self::botName()) . ' &lt;address&gt;.';
+            $t .= "\n\nIf I am not an admin here, reply to this message with the address, or send /" . ($what === 'reclaim' ? 'reclaim' : 'check') . '@' . self::h(self::botName()) . ' &lt;address&gt;.';
         }
-        return array($t, self::kb(array(array($what === 'reclaim' ? self::u("\u{267B}\u{FE0F} Reclaim page", am_abs('/reclaim')) : self::b("\u{1F3B2} Busy new launch", 'r'), self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+        return array($t, self::kb(array(array($what === 'reclaim' ? self::u("Reclaim page", am_abs('/reclaim')) : self::b("Busy new launch", 'r'), self::b("Menu", 'm')))));
     }
 
     private static function tokenKb($chat, $mint)
     {
         $on = self::isWatching($chat, $mint);
         return self::kb(array(
-            array($on ? self::b("\u{1F515} Unwatch", 'u:' . $mint) : self::b("\u{1F514} Watch", 'w:' . $mint), self::b("\u{1F504} Refresh", 'tr:' . $mint)),
-            array(self::b("\u{1F6E1} Why this score", 'k:' . $mint), self::b("\u{1F464} Creator", 'cr:' . $mint)),
-            array(self::u("\u{1F310} Full page", am_abs('/token/' . $mint)), self::u("\u{26A1} Blink", self::blink('/api/actions/token/' . $mint))),
-            array(self::b("\u{2B05}\u{FE0F} Menu", 'm')),
+            array($on ? self::b("Unwatch", 'u:' . $mint) : self::b("Watch", 'w:' . $mint), self::b("Refresh", 'tr:' . $mint)),
+            array(self::b("Why this score", 'k:' . $mint), self::b("Creator", 'cr:' . $mint)),
+            array(self::u("Full page", am_abs('/token/' . $mint)), self::u("Blink", self::blink('/api/actions/token/' . $mint))),
+            array(self::b("Menu", 'm')),
         ));
     }
 
@@ -718,48 +714,48 @@ class Alerts
     {
         $t = self::tokenData($mint, $fresh);
         if (!empty($t['error'])) {
-            return array("\u{1F937} " . self::h($t['message']) . "\n<code>" . self::h($mint) . '</code>',
-                self::kb(array(array(self::b("\u{1F45B} Read it as a wallet", 'wl:' . $mint)), array(self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+            return array(self::h($t['message']) . "\n<code>" . self::h($mint) . '</code>',
+                self::kb(array(array(self::b("Read it as a wallet", 'wl:' . $mint)), array(self::b("Menu", 'm')))));
         }
         $sym = $t['symbol'] ? '$' . $t['symbol'] : $t['name'];
-        $tags = array($t['alive'] ? "\u{1F7E2} Trading" : "\u{1F480} Stopped trading");
+        $tags = array($t['alive'] ? "Trading" : "Stopped trading");
         if ($t['graduated']) {
-            $tags[] = "\u{1F393} Graduated";
+            $tags[] = "Graduated";
         } elseif ($t['graduation_pct'] !== null && $t['launchpad']) {
-            $tags[] = "\u{1F4C8} " . round($t['graduation_pct']) . '% to graduation';
+            $tags[] = round($t['graduation_pct']) . '% to graduation';
         }
         if ($t['launchpad']) {
-            $tags[] = "\u{1F680} " . $t['launchpad']['name'];
+            $tags[] = $t['launchpad']['name'];
         }
         $l = array();
         if ($notice !== '') {
             $l[] = $notice;
             $l[] = '';
         }
-        $l[] = "\u{1FA99} <b>" . self::h($sym) . '</b>' . ($t['symbol'] && $t['name'] ? '  ' . self::h($t['name']) : '');
-        $l[] = implode('  ·  ', $tags);
+        $l[] = "<b>" . self::h($sym) . '</b>' . ($t['symbol'] && $t['name'] ? '  ' . self::h($t['name']) : '');
+        $l[] = implode(', ', $tags);
         $l[] = '<i>' . self::h($t['verdict']) . '</i>';
         $l[] = '';
-        $l[] = "\u{1F4B5} " . self::price($t['price']) . ($t['market_cap'] ? '  ·  worth ' . self::usd($t['market_cap']) : ($t['fdv'] ? '  ·  worth ' . self::usd($t['fdv']) . ' (all coins)' : ''));
-        $l[] = "\u{1F4A7} Money to trade against " . self::usd($t['liquidity']) . ($t['vol24'] !== null ? "  ·  \u{1F4CA} 24h volume " . self::usd($t['vol24']) : '');
+        $l[] = 'Price ' . self::price($t['price']) . ($t['market_cap'] ? ', worth ' . self::usd($t['market_cap']) : ($t['fdv'] ? ', worth ' . self::usd($t['fdv']) . ' (all coins)' : ''));
+        $l[] = "Money to trade against " . self::usd($t['liquidity']) . ($t['vol24'] !== null ? "\n24h volume " . self::usd($t['vol24']) : '');
         if ($t['holders'] !== null || $t['top10'] !== null) {
-            $l[] = "\u{1F465} " . ($t['holders'] !== null ? fmt_int($t['holders']) . ' holders' : 'Holders n/a') . ($t['top10'] !== null ? '  ·  top 10 wallets own ' . fmt_pct_whole($t['top10'] / 100) : '');
+            $l[] = ($t['holders'] !== null ? fmt_int($t['holders']) . ' holders' : 'Holders not published yet') . ($t['top10'] !== null ? ', top 10 wallets own ' . fmt_pct_whole($t['top10'] / 100) : '');
         }
         $odds = array();
         foreach ((array) $t['odds'] as $o) {
             if ($o['p'] !== null) {
-                $odds[] = "\u{2022} " . self::h($o['label']) . ': <b>' . Statements::share($o['p']) . '</b>';
+                $odds[] = '- ' . self::h($o['label']) . ': <b>' . Statements::share($o['p']) . '</b>';
             }
         }
         if ($odds) {
             $l[] = '';
-            $l[] = "\u{1F4C8} <b>Odds, from coins like this one</b>";
+            $l[] = "<b>Odds, from coins like this one</b>";
             foreach ($odds as $o) {
                 $l[] = $o;
             }
         }
         $l[] = '';
-        $l[] = "\u{1F6E1} Warning signs <b>" . $t['risk']['score'] . '/100</b>  ' . self::riskDot($t['risk']['label']) . ' ' . self::h($t['risk']['label']) . ' (higher means more)';
+        $l[] = "Warning signs <b>" . $t['risk']['score'] . '/100</b>, ' . self::h($t['risk']['label']) . ' (higher means more)';
         $l[] = self::bar($t['risk']['score']);
         $l[] = '';
         $l[] = '<code>' . self::h($mint) . '</code>';
@@ -774,16 +770,15 @@ class Alerts
         }
         $r = $t['risk'];
         $sym = $t['symbol'] ? '$' . $t['symbol'] : $t['name'];
-        $l = array("\u{1F6E1} <b>Risk read for " . self::h($sym) . '</b>', self::bar($r['score']) . '  <b>' . $r['score'] . '/100</b>  ' . self::riskDot($r['label']) . ' ' . self::h($r['label']), '');
+        $l = array("<b>Risk read for " . self::h($sym) . '</b>', self::bar($r['score']) . '  <b>' . $r['score'] . '/100</b>, ' . self::h($r['label']), '');
         foreach ($r['factors'] as $f) {
-            $dot = $f['points'] >= 15 ? "\u{1F534}" : ($f['points'] >= 5 ? "\u{1F7E0}" : "\u{1F7E2}");
-            $l[] = $dot . ' <b>' . ($f['points'] ? '+' . $f['points'] : '0') . '</b>  ' . self::h($f['label']);
+            $l[] = '<b>' . ($f['points'] ? '+' . $f['points'] : '0') . '</b>  ' . self::h($f['label']);
             $l[] = '<i>' . self::h($f['why']) . '</i>';
         }
         $l[] = '';
-        $l[] = "\u{2139}\u{FE0F} " . self::h($r['note']);
+        $l[] = self::h($r['note']);
         return array(implode("\n", $l) . self::foot($t['fetched']), self::kb(array(
-            array(self::b("\u{2B05}\u{FE0F} Back to " . self::cut($sym, 20), 't:' . $mint), self::u("\u{1F310} Full page", am_abs('/token/' . $mint))),
+            array(self::b("Back to " . self::cut($sym, 20), 't:' . $mint), self::u("Full page", am_abs('/token/' . $mint))),
         )));
     }
 
@@ -792,14 +787,14 @@ class Alerts
         $c = Creator::check($mint);
         $t = self::tokenData($mint);
         $sym = empty($t['error']) ? ($t['symbol'] ? '$' . $t['symbol'] : $t['name']) : am_short_addr($mint);
-        $l = array("\u{1F464} <b>Creator of " . self::h($sym) . '</b>');
+        $l = array("<b>Creator of " . self::h($sym) . '</b>');
         if (!empty($c['developer'])) {
             $l[] = '<code>' . self::h($c['developer']) . '</code>';
             if ($c['holding'] !== null) {
-                $l[] = "\u{1F4BC} Holds " . ($c['holding'] > 0 && $c['holding'] < 0.001 ? 'under 0.1%' : Statements::share($c['holding'])) . ' of the supply';
+                $l[] = "Holds " . ($c['holding'] > 0 && $c['holding'] < 0.001 ? 'under 0.1%' : Statements::share($c['holding'])) . ' of the supply';
             }
             if (!empty($c['wallet'])) {
-                $l[] = "\u{1F9EA} Wallet traded " . fmt_int($c['wallet']['traded']) . " tokens: \u{1F7E2} " . fmt_int($c['wallet']['alive']) . " still trade, \u{1F480} " . fmt_int($c['wallet']['dead']) . ' stopped';
+                $l[] = "Wallet traded " . fmt_int($c['wallet']['traded']) . " tokens: " . fmt_int($c['wallet']['alive']) . " still trade, " . fmt_int($c['wallet']['dead']) . ' stopped';
             }
         }
         $l[] = '';
@@ -808,15 +803,15 @@ class Alerts
             $l[] = '';
             $l[] = '<b>Other launches Coingecko confirms</b>';
             foreach (array_slice($c['created'], 0, 8) as $x) {
-                $dot = $x['status'] === 'dead' ? "\u{1F480}" : ($x['status'] === 'alive' ? "\u{1F7E2}" : "\u{26AA}");
-                $l[] = $dot . ' <b>' . self::h($x['symbol'] ? '$' . $x['symbol'] : $x['name']) . '</b>' . ($x['launchpad'] ? '  ·  ' . self::h($x['launchpad']) : '') . ($x['last_trade'] ? '  ·  last trade ' . fmt_ago($x['last_trade']) : '');
+                $st = $x['status'] === 'dead' ? 'stopped trading' : ($x['status'] === 'alive' ? 'trading' : 'status unknown');
+                $l[] = '<b>' . self::h($x['symbol'] ? '$' . $x['symbol'] : $x['name']) . '</b>: ' . $st . ($x['launchpad'] ? ', ' . self::h($x['launchpad']) : '') . ($x['last_trade'] ? ', last trade ' . fmt_ago($x['last_trade']) : '');
             }
         }
         $kb = array();
         if (!empty($c['created'])) {
             $row = array();
             foreach (array_slice($c['created'], 0, 4) as $x) {
-                $row[] = self::b("\u{1FA99} " . self::cut($x['symbol'] ? '$' . $x['symbol'] : $x['name'], 14), 't:' . $x['address']);
+                $row[] = self::b(self::cut($x['symbol'] ? '$' . $x['symbol'] : $x['name'], 14), 't:' . $x['address']);
                 if (count($row) === 2) {
                     $kb[] = $row;
                     $row = array();
@@ -826,7 +821,7 @@ class Alerts
                 $kb[] = $row;
             }
         }
-        $kb[] = array(!empty($c['developer']) ? self::b("\u{1F45B} Creator wallet", 'wl:' . $c['developer']) : null, self::b("\u{2B05}\u{FE0F} Back to " . self::cut($sym, 16), 't:' . $mint));
+        $kb[] = array(!empty($c['developer']) ? self::b("Creator wallet", 'wl:' . $c['developer']) : null, self::b("Back to " . self::cut($sym, 16), 't:' . $mint));
         return array(implode("\n", $l) . self::foot(), self::kb($kb));
     }
 
@@ -844,34 +839,34 @@ class Alerts
         } catch (Throwable $ex) {
             am_log('tg reclaim ' . $addr . ': ' . $ex->getMessage());
         }
-        $l = array("\u{1F45B} <b>Wallet</b>  <code>" . self::h($addr) . '</code>', '');
+        $l = array("<b>Wallet</b>  <code>" . self::h($addr) . '</code>', '');
         if ($w && empty($w['error'])) {
-            $l[] = "\u{1F9EA} Traded <b>" . fmt_int($w['traded']) . '</b> Solana tokens' . ($w['analyzed'] < $w['traded'] ? '; the latest ' . fmt_int($w['analyzed']) . ' read:' : '');
-            $l[] = "\u{1F7E2} <b>" . fmt_int($w['alive']) . "</b> still trade  ·  \u{1F480} <b>" . fmt_int($w['dead']) . '</b> stopped';
+            $l[] = "Traded <b>" . fmt_int($w['traded']) . '</b> Solana tokens' . ($w['analyzed'] < $w['traded'] ? '; the latest ' . fmt_int($w['analyzed']) . ' read:' : '');
+            $l[] = "<b>" . fmt_int($w['alive']) . "</b> still trade, <b>" . fmt_int($w['dead']) . '</b> stopped';
             if ($w['alive_rate'] !== null) {
-                $l[] = "\u{1F4CA} " . Statements::share($w['alive_rate']) . ' of its tokens still trade' . ($w['baseline_alive_rate'] !== null ? ', against ' . Statements::share($w['baseline_alive_rate']) . ' across the census' : '');
+                $l[] = Statements::share($w['alive_rate']) . ' of its tokens still trade' . ($w['baseline_alive_rate'] !== null ? ', against ' . Statements::share($w['baseline_alive_rate']) . ' across the census' : '');
             }
-            $l[] = "\u{1F4B8} Realized " . self::usd($w['realized']) . '  ·  on paper ' . self::usd($w['unrealized']);
+            $l[] = "Realized " . self::usd($w['realized']) . ', on paper ' . self::usd($w['unrealized']);
             if ($w['stuck_count']) {
-                $l[] = "\u{1FAA6} " . self::usd($w['stuck_value']) . ' held in ' . fmt_int($w['stuck_count']) . ' token' . ($w['stuck_count'] == 1 ? '' : 's') . ' with almost no liquidity';
+                $l[] = self::usd($w['stuck_value']) . ' held in ' . fmt_int($w['stuck_count']) . ' token' . ($w['stuck_count'] == 1 ? '' : 's') . ' with almost no liquidity';
             }
         } else {
-            $l[] = "\u{1F937} " . self::h($w && !empty($w['message']) ? $w['message'] : 'Coingecko has no Solana trading history for this address.');
+            $l[] = self::h($w && !empty($w['message']) ? $w['message'] : 'Coingecko has no Solana trading history for this address.');
         }
         $l[] = '';
         $kb = array();
         if ($rc && $rc['accounts'] > 0) {
             $sol = rtrim(rtrim(number_format($rc['sol'], 4, '.', ''), '0'), '.');
-            $l[] = "\u{267B}\u{FE0F} <b>" . $sol . ' SOL</b> of rent sits in ' . fmt_int($rc['accounts']) . ' empty token account' . ($rc['accounts'] === 1 ? '' : 's') . '.';
+            $l[] = "<b>" . $sol . ' SOL</b> of rent sits in ' . fmt_int($rc['accounts']) . ' empty token account' . ($rc['accounts'] === 1 ? '' : 's') . '.';
             $l[] = 'Close them in ' . ($rc['batches'] > 1 ? fmt_int($rc['batches']) . ' signed transactions (up to ' . Solana::MAX_CLOSE . ' in each)' : 'one signed transaction') . ' and it goes back to the wallet. Only the owner can sign.';
-            $kb[] = array(self::u("\u{267B}\u{FE0F} Reclaim " . $sol . ' SOL (Blink)', self::blink('/api/actions/reclaim')));
+            $kb[] = array(self::u("Reclaim " . $sol . ' SOL (Blink)', self::blink('/api/actions/reclaim')));
         } elseif ($rc) {
-            $l[] = "\u{2728} No empty token accounts: no rent to reclaim.";
+            $l[] = "No empty token accounts: no rent to reclaim.";
         } else {
-            $l[] = "\u{267B}\u{FE0F} Solana RPC did not answer, so reclaimable SOL is unknown right now.";
+            $l[] = "Solana RPC did not answer, so reclaimable SOL is unknown right now.";
         }
-        $kb[] = array(self::u("\u{1F310} Full wallet check", am_abs('/wallet/' . $addr)), self::u("\u{267B}\u{FE0F} Reclaim page", am_abs('/reclaim')));
-        $kb[] = array(self::b("\u{1F504} Refresh", 'wl:' . $addr), self::b("\u{2B05}\u{FE0F} Menu", 'm'));
+        $kb[] = array(self::u("Full wallet check", am_abs('/wallet/' . $addr)), self::u("Reclaim page", am_abs('/reclaim')));
+        $kb[] = array(self::b("Refresh", 'wl:' . $addr), self::b("Menu", 'm'));
         return array(implode("\n", $l) . self::foot(), self::kb($kb));
     }
 
@@ -881,10 +876,10 @@ class Alerts
         $st = Db::pdo()->prepare('SELECT mint, state FROM tg_watch WHERE chat_id = ? ORDER BY created');
         $st->execute(array($chat));
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
-        $head = "\u{1F514} <b>" . (self::isGroup($chat) ? 'Group watchlist' : 'Watchlist') . '</b>  ·  ' . count($rows) . ' of ' . self::MAX_WATCH;
+        $head = "<b>" . (self::isGroup($chat) ? 'Group watchlist' : 'Watchlist') . '</b>: ' . count($rows) . ' of ' . self::MAX_WATCH;
         if (!$rows) {
-            return array($head . "\n\nNothing watched yet. Paste a token address, then tap \u{1F514} Watch on its card. Or send /watch &lt;address&gt;.",
-                self::kb(array(array(self::b("\u{1F50E} Check a token", 'c'), self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+            return array($head . "\n\nNothing watched yet. Paste a token address, then tap Watch on its card. Or send /watch &lt;address&gt;.",
+                self::kb(array(array(self::b("Check a token", 'c'), self::b("Menu", 'm')))));
         }
         $now = $live ? self::read(array_map(function ($r) { return $r['mint']; }, $rows)) : array();
         $l = array($head, '');
@@ -892,14 +887,13 @@ class Alerts
         foreach ($rows as $r) {
             $s = isset($now[$r['mint']]) ? $now[$r['mint']] : (json_decode((string) $r['state'], true) ?: array());
             $tag = !empty($s) ? self::tag($s) : am_short_addr($r['mint']);
-            $dot = empty($s) ? "\u{26AA}" : (!empty($s['alive']) ? "\u{1F7E2}" : "\u{1F480}");
-            $l[] = $dot . ' <b>' . self::h($tag) . '</b>  ·  ' . (empty($s) ? 'no data yet' : (!empty($s['alive']) ? 'trading' : 'no trade in 24h') . (!empty($s['grad']) ? " \u{1F393}" : '') . "  ·  \u{1F4A7} " . self::usd(isset($s['liq']) ? $s['liq'] : 0));
-            $btn[] = self::b($dot . ' ' . self::cut($tag, 14), 't:' . $r['mint']);
+            $l[] = '<b>' . self::h($tag) . '</b>: ' . (empty($s) ? 'no data yet' : (!empty($s['alive']) ? 'trading' : 'no trade in 24h') . (!empty($s['grad']) ? ', graduated' : '') . ', liquidity ' . self::usd(isset($s['liq']) ? $s['liq'] : 0));
+            $btn[] = self::b(self::cut($tag, 14), 't:' . $r['mint']);
         }
         $l[] = '';
-        $l[] = '<i>' . ($live ? "\u{1F552} Live, " . gmdate('H:i') . ' UTC.' : 'As of the last check.') . ' This chat gets a message when one stops trading, trades again, graduates, drops under $1,000 of liquidity, or moves 50%.</i>';
+        $l[] = '<i>' . ($live ? "Live, " . gmdate('H:i') . ' UTC.' : 'As of the last check.') . ' This chat gets a message when one stops trading, trades again, graduates, drops under $1,000 of liquidity, or moves 50%.</i>';
         $kb = array_chunk($btn, 2);
-        $kb[] = array(self::b("\u{1F504} Live refresh", 'lr'), self::b("\u{2B05}\u{FE0F} Menu", 'm'));
+        $kb[] = array(self::b("Live refresh", 'lr'), self::b("Menu", 'm'));
         return array(implode("\n", $l), self::kb($kb));
     }
 
@@ -907,27 +901,19 @@ class Alerts
     {
         $c = Changes::data();
         $items = $c && !empty($c['items']) ? array_slice($c['items'], 0, 6) : array();
-        $l = array("\u{1F4CA} <b>What changed on Solana</b>", '<i>Today against yesterday, by fixed rules. Every line has its numbers.</i>', '');
+        $l = array("<b>What changed on Solana</b>", '<i>Today against yesterday, by fixed rules. Every line has its numbers.</i>', '');
         foreach ($items as $it) {
-            $e = $it['tone'] === 'up' ? "\u{1F4C8}" : ($it['tone'] === 'down' ? "\u{1F4C9}" : "\u{1F538}");
-            $l[] = $e . ' <b>' . self::h($it['title']) . '</b>';
+            $l[] = '<b>' . self::h($it['title']) . '</b>';
             $l[] = self::h(self::cut($it['text'], 230));
             $l[] = '';
         }
         if (!$items) {
-            $l[] = "\u{1F634} A quiet day: nothing crossed the change thresholds.";
+            $l[] = "A quiet day: nothing crossed the change thresholds.";
         }
         return array(rtrim(implode("\n", $l)) . self::foot($c ? $c['updated'] : null), self::kb(array(
-            array(self::u("\u{1F310} All changes", am_abs('/changes')), self::b("\u{1F680} Why it moved", 'y')),
-            array(self::b("\u{1F504} Refresh", 'x'), self::b("\u{2B05}\u{FE0F} Menu", 'm')),
+            array(self::u("All changes", am_abs('/changes')), self::b("Why it moved", 'y')),
+            array(self::b("Refresh", 'x'), self::b("Menu", 'm')),
         )));
-    }
-
-    private static function whyEmoji($kind)
-    {
-        $m = array('volume' => "\u{1F525}", 'own' => "\u{1F9ED}", 'market' => "\u{1F30A}", 'sector' => "\u{1F9E9}", 'trending' => "\u{1F4E3}",
-            'listing' => "\u{1F195}", 'ath' => "\u{1F3D4}", 'pool' => "\u{1F6D2}", 'whales' => "\u{1F40B}");
-        return isset($m[$kind]) ? $m[$kind] : "\u{1F539}";
     }
 
     private static function why($chat, $i = null)
@@ -935,36 +921,35 @@ class Alerts
         $w = Why::data();
         $movers = $w && !empty($w['movers']) ? array_slice($w['movers'], 0, 9) : array();
         if (!$movers) {
-            return array("\u{1F680} <b>Why it moved</b>\n\nNo Solana coin with a $5M+ market cap moved enough today to explain.", self::kb(array(array(self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+            return array("<b>Why it moved</b>\n\nNo Solana coin with a $5M+ market cap moved enough today to explain.", self::kb(array(array(self::b("Menu", 'm')))));
         }
         $chg = function ($x) {
             return ($x >= 0 ? '+' : '-') . number_format(abs($x), 1) . '%';
         };
         if ($i === null || !isset($movers[$i])) {
-            $l = array("\u{1F680} <b>Why it moved</b>", '<i>The biggest Solana moves of the last 24 hours, $5M+ market cap, with the reasons the data shows. SOL: ' . $chg($w['sol'] * 100) . '.</i>', '');
+            $l = array("<b>Why it moved</b>", '<i>The biggest Solana moves of the last 24 hours, $5M+ market cap, with the reasons the data shows. SOL: ' . $chg($w['sol'] * 100) . '.</i>', '');
             $btn = array();
             foreach ($movers as $k => $m) {
-                $dot = $m['ch24'] >= 0 ? "\u{1F7E2}" : "\u{1F534}";
-                $l[] = ($k + 1) . '. ' . $dot . ' <b>$' . self::h($m['symbol']) . '</b> ' . $chg($m['ch24'] * 100) . ': ' . self::h($m['summary_lc']);
+                $l[] = ($k + 1) . '. <b>$' . self::h($m['symbol']) . '</b> ' . $chg($m['ch24'] * 100) . ': ' . self::h($m['summary_lc']);
                 $btn[] = self::b(($k + 1) . ' $' . self::cut($m['symbol'], 10), 'y:' . $k);
             }
             $kb = array_chunk($btn, 3);
-            $kb[] = array(self::u("\u{1F310} Full page", am_abs('/why')), self::b("\u{2B05}\u{FE0F} Menu", 'm'));
+            $kb[] = array(self::u("Full page", am_abs('/why')), self::b("Menu", 'm'));
             return array(implode("\n", $l) . self::foot($w['updated']), self::kb($kb));
         }
         $m = $movers[$i];
         $n = count($movers);
-        $l = array(($m['ch24'] >= 0 ? "\u{1F7E2}" : "\u{1F534}") . ' <b>$' . self::h($m['symbol']) . '</b>  ' . self::h($m['name']),
-            '<b>' . $chg($m['ch24'] * 100) . '</b> in 24 hours  ·  MC ' . self::usd($m['mcap']) . ($m['sector'] ? "  ·  \u{1F9E9} " . self::h($m['sector']) : ''), '');
+        $l = array('<b>$' . self::h($m['symbol']) . '</b>  ' . self::h($m['name']),
+            '<b>' . $chg($m['ch24'] * 100) . '</b> in 24 hours, market cap ' . self::usd($m['mcap']) . ($m['sector'] ? "\nSector: " . self::h($m['sector']) : ''), '');
         foreach ($m['reasons'] as $r) {
-            $l[] = self::whyEmoji($r['kind']) . ' ' . self::h($r['text']);
+            $l[] = '- ' . self::h($r['text']);
         }
         $l[] = '';
         $l[] = '<i>No model writes these: every reason is a number from Coingecko data.</i>';
         $kb = array(
-            array(self::b("\u{25C0}\u{FE0F}", 'y:' . (($i - 1 + $n) % $n)), self::b(($i + 1) . ' of ' . $n, 'y'), self::b("\u{25B6}\u{FE0F}", 'y:' . (($i + 1) % $n))),
-            array(!empty($m['mint']) ? self::b("\u{1FA99} Token card", 't:' . $m['mint']) : null, self::u("\u{1F310} Coin page", am_abs('/coin/' . $m['id']))),
-            array(self::b("\u{1F4CB} All movers", 'y'), self::b("\u{2B05}\u{FE0F} Menu", 'm')),
+            array(self::b('Previous', 'y:' . (($i - 1 + $n) % $n)), self::b(($i + 1) . ' of ' . $n, 'y'), self::b('Next', 'y:' . (($i + 1) % $n))),
+            array(!empty($m['mint']) ? self::b("Token card", 't:' . $m['mint']) : null, self::u("Coin page", am_abs('/coin/' . $m['id']))),
+            array(self::b("All movers", 'y'), self::b("Menu", 'm')),
         );
         return array(implode("\n", $l) . self::foot($w['updated']), self::kb($kb));
     }
@@ -973,14 +958,14 @@ class Alerts
     {
         $s = Statements::one(mt_rand(1, 999999));
         if (!$s) {
-            return array("\u{1F4A1} No statements yet: the data is still loading.", self::kb(array(array(self::b("\u{2B05}\u{FE0F} Menu", 'm')))));
+            return array("No statements yet: the data is still loading.", self::kb(array(array(self::b("Menu", 'm')))));
         }
         $post = $s['post'] . ' ' . $s['url'];
-        $t = "\u{1F4A1} <b>One true statement</b>\n\n" . self::h($s['text']) . "\n\n\u{1F517} Source: <a href=\"" . self::h($s['url']) . '">' . self::h(ltrim($s['page'], '/')) . '</a>'
+        $t = "<b>One true statement</b>\n\n" . self::h($s['text']) . "\n\nSource: <a href=\"" . self::h($s['url']) . '">' . self::h(ltrim($s['page'], '/')) . '</a>'
             . "\n<i>One of " . (int) $s['pool'] . ' statements built from today\'s data. Each one has a source page.</i>' . self::foot($s['as_of']);
         return array($t, self::kb(array(
-            array(self::b("\u{1F3B2} Another one", 'f'), self::u("\u{1D54F} Post on X", 'https://x.com/intent/post?text=' . rawurlencode($post))),
-            array(self::b("\u{2B05}\u{FE0F} Menu", 'm')),
+            array(self::b("Another one", 'f'), self::u('Post on X', 'https://x.com/intent/post?text=' . rawurlencode($post))),
+            array(self::b("Menu", 'm')),
         )));
     }
 
@@ -1002,16 +987,16 @@ class Alerts
     private static function alertKb($mint, $watching)
     {
         return self::kb(array(
-            array(self::b("\u{1FA99} Open card", 't:' . $mint), $watching ? self::b("\u{1F515} Stop alerts", 'ua:' . $mint) : self::b("\u{1F514} Watch again", 'wa:' . $mint)),
-            array(self::u("\u{1F310} Full page", am_abs('/token/' . $mint))),
+            array(self::b("Open card", 't:' . $mint), $watching ? self::b("Stop alerts", 'ua:' . $mint) : self::b("Watch again", 'wa:' . $mint)),
+            array(self::u("Full page", am_abs('/token/' . $mint))),
         ));
     }
 
     private static function digestKb($on)
     {
         return self::kb(array(
-            array(self::u("\u{1F310} All changes", am_abs('/changes')), self::b("\u{1F680} Why it moved", 'y')),
-            array($on ? self::b("\u{1F515} Turn off the digest", 'd0') : self::b("\u{1F4F0} Turn the digest back on", 'd1')),
+            array(self::u("All changes", am_abs('/changes')), self::b("Why it moved", 'y')),
+            array($on ? self::b("Turn off the digest", 'd0') : self::b("Turn the digest back on", 'd1')),
         ));
     }
 
@@ -1134,14 +1119,14 @@ class Alerts
         $bot = self::h(self::botName());
         if (in_array($old, array('left', 'kicked'), true)) {
             Db::pdo()->prepare('UPDATE tg_chats SET joined = ? WHERE chat_id = ?')->execute(array(time(), $chat));
-            $notice = "\u{1F389} <b>Thanks for adding me!</b>\n" . ($new === 'administrator'
+            $notice = "<b>Thanks for adding me!</b>\n" . ($new === 'administrator'
                 ? "I am an admin here, so I answer every Solana token address people paste."
-                : "\u{2B50} Make me an <b>admin</b> and I will answer every Solana token address people paste. Until then, use /check@" . $bot . ' &lt;address&gt; or reply to my messages.');
+                : "Make me an <b>admin</b> and I will answer every Solana token address people paste. Until then, use /check@" . $bot . ' &lt;address&gt; or reply to my messages.');
             self::panel($chat, self::home($chat, '', $notice));
         } elseif ($new === 'administrator' && $old !== 'administrator') {
-            self::send($chat, "\u{2705} <b>Thanks for the admin rights!</b>\nI now answer every Solana token address pasted here with a survival card. Nothing else gets posted unless someone asks.");
+            self::send($chat, "<b>Thanks for the admin rights!</b>\nI now answer every Solana token address pasted here with a survival card. Nothing else gets posted unless someone asks.");
         } elseif ($old === 'administrator' && $new !== 'administrator') {
-            self::send($chat, "\u{2139}\u{FE0F} I am no longer an admin, so I only see commands now. Use /check@" . $bot . ' &lt;address&gt;, or make me an admin again.');
+            self::send($chat, "I am no longer an admin, so I only see commands now. Use /check@" . $bot . ' &lt;address&gt;, or make me an admin again.');
         }
     }
 
@@ -1193,7 +1178,7 @@ class Alerts
 
     private static function denied($chat, $reply)
     {
-        self::send($chat, "\u{1F512} Only group admins can change this group's watchlist and digest.", null, $reply ? array('reply_parameters' => array('message_id' => $reply, 'allow_sending_without_reply' => true)) : array());
+        self::send($chat, "Only group admins can change this group's watchlist and digest.", null, $reply ? array('reply_parameters' => array('message_id' => $reply, 'allow_sending_without_reply' => true)) : array());
     }
 
     private static function command($chat, $cmd, $arg, $m, $reply, $uid, $name)
@@ -1271,10 +1256,10 @@ class Alerts
                 }
                 $r = self::watch($chat, $a);
                 if (!$r[0]) {
-                    self::send($chat, "\u{26A0}\u{FE0F} " . self::h($r[1]), null, $reply ? array('reply_parameters' => array('message_id' => $reply, 'allow_sending_without_reply' => true)) : array());
+                    self::send($chat, self::h($r[1]), null, $reply ? array('reply_parameters' => array('message_id' => $reply, 'allow_sending_without_reply' => true)) : array());
                     return null;
                 }
-                self::lookup($chat, $a, $reply, "\u{1F514} <b>" . self::h($r[1]) . "</b> This chat gets a message when it stops trading, trades again, graduates, drops under \$1,000 of liquidity, or moves 50%.");
+                self::lookup($chat, $a, $reply, "<b>" . self::h($r[1]) . "</b> This chat gets a message when it stops trading, trades again, graduates, drops under \$1,000 of liquidity, or moves 50%.");
                 return null;
             case '/unwatch':
                 $a = self::addressIn($arg);
@@ -1313,7 +1298,7 @@ class Alerts
                 $a = strtolower($arg);
                 $on = $a === 'on' ? true : ($a === 'off' ? false : empty(self::row($chat)['daily']));
                 self::setDaily($chat, $on);
-                self::panel($chat, self::home($chat, $name, $on ? "\u{1F4F0} <b>Daily digest on.</b> The day's biggest changes on Solana arrive once a day, after 00:30 UTC." : "\u{1F515} <b>Daily digest off.</b>"), $reply);
+                self::panel($chat, self::home($chat, $name, $on ? "<b>Daily digest on.</b> The day's biggest changes on Solana arrive once a day, after 00:30 UTC." : "<b>Daily digest off.</b>"), $reply);
                 return null;
             case '/stop':
                 if (!self::canEdit($chat, $uid, $m)) {
@@ -1325,11 +1310,11 @@ class Alerts
                 if (!empty($old['panel'])) {
                     self::del($chat, (int) $old['panel']);
                 }
-                self::send($chat, "\u{1F44B} <b>Done.</b> Nothing watched, no daily digest, nothing stored for this chat. /start brings me back.");
+                self::send($chat, "<b>Done.</b> Nothing watched, no daily digest, nothing stored for this chat. /start brings me back.");
                 return null;
             default:
                 if (!self::isGroup($chat)) {
-                    self::panel($chat, self::home($chat, $name, "\u{1F914} I do not know that command. Here is the menu."));
+                    self::panel($chat, self::home($chat, $name, "I do not know that command. Here is the menu."));
                 }
                 return null;
         }
@@ -1353,8 +1338,8 @@ class Alerts
         if (!in_array($act, array('w', 'wa', 'u', 'ua', 'd', 'd0', 'd1'), true)) {
             return self::show($id, $chat, $mid, function () use ($data, $chat, $name) {
                 $s = self::render($data, $chat, $name);
-                return $s ? $s : self::home($chat, $name, "\u{2139}\u{FE0F} That button is from an older version. Here is the menu.");
-            }, self::slow($data), $act === 'tr' ? "\u{1F504} Updated" : '');
+                return $s ? $s : self::home($chat, $name, "That button is from an older version. Here is the menu.");
+            }, self::slow($data), $act === 'tr' ? "Updated" : '');
         }
         if (in_array($act, array('w', 'wa', 'u', 'ua'), true) && !am_is_solana_address($arg)) {
             self::answer($id);
@@ -1362,20 +1347,20 @@ class Alerts
         }
         // Buttons that change settings: private chats always, groups only for admins.
         if (!self::canEdit($chat, $uid)) {
-            self::answer($id, "\u{1F512} Only group admins can change this group's watchlist and digest.", true);
+            self::answer($id, "Only group admins can change this group's watchlist and digest.", true);
             return;
         }
         switch ($act) {
             case 'w':
             case 'wa':
                 $r = self::watch($chat, $arg);
-                self::answer($id, ($r[0] ? "\u{1F514} " : "\u{26A0}\u{FE0F} ") . $r[1], !$r[0]);
+                self::answer($id, $r[1], !$r[0]);
                 self::editKb($chat, $mid, $act === 'w' ? self::tokenKb($chat, $arg) : self::alertKb($arg, self::isWatching($chat, $arg)));
                 return;
             case 'u':
             case 'ua':
                 self::unwatch($chat, $arg);
-                self::answer($id, "\u{1F515} Stopped watching it.");
+                self::answer($id, "Stopped watching it.");
                 self::editKb($chat, $mid, $act === 'u' ? self::tokenKb($chat, $arg) : self::alertKb($arg, false));
                 return;
             case 'd':
@@ -1383,11 +1368,11 @@ class Alerts
                 self::setDaily($chat, $on);
                 return self::show($id, $chat, $mid, function () use ($chat, $name) {
                     return self::home($chat, $name);
-                }, null, $on ? "\u{1F4F0} Daily digest on: once a day after 00:30 UTC." : "\u{1F515} Daily digest off.");
+                }, null, $on ? "Daily digest on: once a day after 00:30 UTC." : "Daily digest off.");
             case 'd0':
             case 'd1':
                 self::setDaily($chat, $act === 'd1');
-                self::answer($id, $act === 'd1' ? "\u{1F4F0} Daily digest on." : "\u{1F515} Daily digest off.");
+                self::answer($id, $act === 'd1' ? "Daily digest on." : "Daily digest off.");
                 self::editKb($chat, $mid, self::digestKb($act === 'd1'));
                 return;
         }
@@ -1414,7 +1399,7 @@ class Alerts
                 return self::prompt($chat, 'reclaim');
             case 'r':
                 $a = self::busyLaunch();
-                return $a ? self::card($chat, $a, "\u{1F3B2} <b>One of the busiest launches of the last day</b>, by 24 hour volume in the census.") : self::prompt($chat);
+                return $a ? self::card($chat, $a, "<b>One of the busiest launches of the last day</b>, by 24 hour volume in the census.") : self::prompt($chat);
             case 't':
                 return self::card($chat, $arg);
             case 'tr':
@@ -1473,7 +1458,7 @@ class Alerts
     private static function show($cqId, $chat, $mid, $build, $slow = null, $toast = '')
     {
         if ($slow !== null) {
-            self::answer($cqId, $toast !== '' ? $toast : "\u{23F3} Reading " . $slow . '...');
+            self::answer($cqId, $toast !== '' ? $toast : "Reading " . $slow . '...');
             self::edit($chat, $mid, self::loading($slow), array());
         } else {
             self::answer($cqId, $toast);
@@ -1575,28 +1560,28 @@ class Alerts
             $ev = array();
             if ($old) {
                 if (!empty($old['alive']) && !$new['alive']) {
-                    $ev[] = "\u{1F480} <b>Stopped trading</b>: no trade in the last 24 hours.";
+                    $ev[] = "<b>Stopped trading</b>: no trade in the last 24 hours.";
                 }
                 if (empty($old['alive']) && $new['alive']) {
-                    $ev[] = "\u{1F7E2} <b>Trading again</b> after a day without trades.";
+                    $ev[] = "<b>Trading again</b> after a day without trades.";
                 }
                 if (empty($old['grad']) && $new['grad']) {
-                    $ev[] = "\u{1F393} <b>Graduated</b> from its bonding curve to a DEX pool.";
+                    $ev[] = "<b>Graduated</b> from its bonding curve to a DEX pool.";
                 }
                 if (isset($old['liq']) && $old['liq'] >= 1000 && $new['liq'] < 1000) {
-                    $ev[] = "\u{1F4A7} <b>Under \$1,000 of liquidity</b> left (" . self::usd($new['liq']) . ').';
+                    $ev[] = "<b>Under \$1,000 of liquidity</b> left (" . self::usd($new['liq']) . ').';
                 }
                 if ($new['alert_price'] > 0 && $new['price'] > 0) {
                     $k = $new['price'] / $new['alert_price'] - 1;
                     if (abs($k) >= 0.5) {
-                        $ev[] = ($k > 0 ? "\u{1F680}" : "\u{1F4C9}") . ' <b>' . ($k > 0 ? '+' : '-') . round(abs($k) * 100) . '%</b> since the last alert, now ' . self::price($new['price']) . '.';
+                        $ev[] = '<b>' . ($k > 0 ? '+' : '-') . round(abs($k) * 100) . '%</b> since the last alert, now ' . self::price($new['price']) . '.';
                         $new['alert_price'] = $new['price'];
                     }
                 }
             }
             if ($ev) {
-                $text = "\u{1F6A8} <b>Alert: " . self::h(self::tag($new)) . "</b>\n\n" . implode("\n", $ev)
-                    . "\n\n\u{1F4B5} " . self::price($new['price']) . "  ·  \u{1F4A7} " . self::usd($new['liq']) . " liquidity\n<code>" . self::h($r['mint']) . '</code>' . self::foot(time());
+                $text = "<b>Alert: " . self::h(self::tag($new)) . "</b>\n\n" . implode("\n", $ev)
+                    . "\n\nPrice " . self::price($new['price']) . "\nLiquidity " . self::usd($new['liq']) . "\n<code>" . self::h($r['mint']) . '</code>' . self::foot(time());
                 if (self::send((int) $r['chat_id'], $text, self::alertKb($r['mint'], true))) {
                     $sent++;
                 }
@@ -1610,15 +1595,14 @@ class Alerts
     public static function digest()
     {
         $c = Changes::data();
-        $l = array("\u{1F4F0} <b>What changed on Solana, " . gmdate('M j') . '</b>', '');
+        $l = array("<b>What changed on Solana, " . gmdate('M j') . '</b>', '');
         foreach (array_slice($c && !empty($c['items']) ? $c['items'] : array(), 0, 5) as $it) {
-            $e = $it['tone'] === 'up' ? "\u{1F4C8}" : ($it['tone'] === 'down' ? "\u{1F4C9}" : "\u{1F538}");
-            $l[] = $e . ' <b>' . self::h($it['title']) . '</b>';
+            $l[] = '<b>' . self::h($it['title']) . '</b>';
             $l[] = self::h(self::cut($it['text'], 230));
             $l[] = '';
         }
         if (count($l) === 2) {
-            $l[] = "\u{1F634} A quiet day: nothing crossed the change thresholds.";
+            $l[] = "A quiet day: nothing crossed the change thresholds.";
         }
         return rtrim(implode("\n", $l)) . self::foot($c ? $c['updated'] : null);
     }

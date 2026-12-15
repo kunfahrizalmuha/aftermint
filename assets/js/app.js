@@ -4,7 +4,7 @@
 
   var BASE = (document.querySelector('meta[name="am-base"]') || {}).content || '';
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var MINUS = '−';
+  var MINUS = '-';
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -3103,7 +3103,7 @@
     var data = readData(); if (!data) return;
     var rows = data.rows, body = $('#scr-body'), count = $('#scr-count'), state = { key: 'mcap', dir: -1 };
     var f = { q: $('#scr-q'), sector: $('#scr-sector'), mcap: $('#scr-mcap'), beat: $('#scr-beat'), float: $('#scr-float'), near: $('#scr-near'), perps: $('#scr-perps') };
-    function pct(v, d) { if (v === null || v === undefined) return '-'; var x = v * 100; var t = Math.abs(x) < 10 && d ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)); return (x > 0.0001 ? '+' : x < -0.0001 ? '\u2212' : '') + t + '%'; }
+    function pct(v, d) { if (v === null || v === undefined) return '-'; var x = v * 100; var t = Math.abs(x) < 10 && d ? Math.abs(x).toFixed(1) : Math.round(Math.abs(x)); return (x > 0.0001 ? '+' : x < -0.0001 ? '-' : '') + t + '%'; }
     function plain(v) { return v === null || v === undefined ? '-' : Math.round(v * 100) + '%'; }
     function tone(v) { return v === null || v === undefined || Math.abs(v) < 0.0005 ? '' : (v > 0 ? 'is-up' : 'is-down'); }
     function filtered() {
@@ -3200,7 +3200,7 @@
     function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); return Array.isArray(v) ? v : null; } catch (e) { return null; } }
     function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
     var list = load() || ['solana', 'jupiter-exchange-solana', 'bonk'];
-    function pct(v) { if (v === null || v === undefined) return 'pending'; var x = Math.round(v * 100); return (x > 0 ? '+' : x < 0 ? '\u2212' : '') + Math.abs(x) + '%'; }
+    function pct(v) { if (v === null || v === undefined) return 'pending'; var x = Math.round(v * 100); return (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x) + '%'; }
     function tone(v) { return v === null || v === undefined || Math.abs(v) < 0.005 ? '' : (v > 0 ? 'is-up' : 'is-down'); }
     function spark(series) {
       if (!series || series.length < 2) return null;
@@ -3269,7 +3269,7 @@
         need.textContent = u ? 'needs +' + Math.round((avg / price - 1) * 100) + '%' : 'cushion ' + Math.round((1 - avg / price) * 100) + '%';
         if (u) { under++; solUnder += hold; }
       });
-      outP.textContent = money(price) + (Math.abs(price - today) < 0.5 ? ' (today)' : ' (' + (price > today ? '+' : '\u2212') + Math.round(Math.abs(price / today - 1) * 100) + '% from today)');
+      outP.textContent = money(price) + (Math.abs(price - today) < 0.5 ? ' (today)' : ' (' + (price > today ? '+' : '-') + Math.round(Math.abs(price / today - 1) * 100) + '% from today)');
       outS.textContent = under + ' of ' + rows.length + ' companies under water, holding ' + (solUnder / 1e6).toFixed(2) + 'M SOL';
       if (!fromPreset) presets.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
     }

@@ -1,7 +1,8 @@
 <?php
 // The Telegram bot without Telegram: 45 flows (DM and group, admin and not, buttons, commands, pasted token and wallet,
 // alerts, digest) with every Bot API call captured instead of sent, then each screen audited: Telegram's 4,096
-// character limit, balanced HTML tags, escaped text, no dashes, no local links.
+// character limit, balanced HTML tags, escaped text, no dashes, no local links; and no emoji or symbols in the bot's own
+// source (Alerts.php, Bot.php).
 //   php tests/bot_check.php [token address] [wallet address]
 require __DIR__ . '/../app/bootstrap.php';
 Alerts::$outbox = array();
@@ -13,6 +14,13 @@ function msg($chat, $text, $extra = array()) { global $user, $mid; $type = $chat
 function btn($chat, $data, $msgId = 1001) { global $user;
   return array('update_id' => 2, 'callback_query' => array('id' => 'cb' . mt_rand(), 'from' => $user, 'data' => $data, 'message' => array('message_id' => $msgId, 'chat' => array('id' => $chat, 'type' => $chat < 0 ? 'supergroup' : 'private', 'title' => 'Test group')))); }
 $problems = array(); $shown = array();
+// The bot's own words use keyboard characters only: no emoji, keycaps, arrows, bullets or middle dots in the files that
+// write its messages and buttons. Token names from Coingecko can still carry emoji: they are data, not these files.
+foreach (array('Alerts.php', 'Bot.php') as $f) {
+  $src = file_get_contents(__DIR__ . '/../app/' . $f);
+  if (preg_match_all('/\\\\u\{(?!2212\})[0-9A-Fa-f]{2,6}\}/', $src, $m)) $problems[] = "$f: symbol escapes " . implode(' ', array_unique($m[0]));
+  if (preg_match_all('/[\x{00B7}\x{2022}\x{2190}-\x{21FF}\x{2300}-\x{23FF}\x{25A0}-\x{27BF}\x{2B00}-\x{2BFF}\x{1D400}-\x{1D7FF}\x{1F000}-\x{1FAFF}\x{FE0F}\x{20E3}]/u', $src, $m)) $problems[] = "$f: symbols " . implode(' ', array_unique($m[0]));
+}
 function audit($label) {
   global $problems, $shown;
   foreach (Alerts::$outbox as $c) {

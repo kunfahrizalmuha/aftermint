@@ -27,7 +27,7 @@ $icon = array('market' => 'line', 'own' => 'pulse', 'sector' => 'layers', 'volum
           <article class="why-card">
             <header class="why-top">
               <?php if ($m['image']): ?><img src="<?= e($m['image']) ?>" alt="" width="36" height="36" loading="lazy"><?php endif; ?>
-              <div class="why-name"><a href="<?= e(am_url('/coin/' . rawurlencode($m['id']))) ?>"><b><?= e($m['name']) ?></b></a><span><?= e(strtoupper($m['symbol'])) ?><?= $m['sector'] ? ' &middot; ' . e($m['sector']) : '' ?></span></div>
+              <div class="why-name"><a href="<?= e(am_url('/coin/' . rawurlencode($m['id']))) ?>"><b><?= e($m['name']) ?></b></a><span><?= e(strtoupper($m['symbol'])) ?><?= $m['sector'] ? ', ' . e($m['sector']) : '' ?></span></div>
               <b class="why-ch <?= tone($m['ch24']) ?>"><?= e(fmt_chg($m['ch24'])) ?></b>
             </header>
             <p class="why-sum"><?= e($m['summary']) ?></p>
@@ -37,7 +37,7 @@ $icon = array('market' => 'line', 'own' => 'pulse', 'sector' => 'layers', 'volum
               <?php endforeach; ?>
             </ul>
             <footer class="why-foot">
-              <span class="muted small"><?= e(fmt_usd($m['price'], false)) ?> &middot; market cap <?= e(fmt_usd($m['mcap'])) ?> &middot; volume <?= e(fmt_usd($m['vol'])) ?></span>
+              <span class="muted small"><?= e(fmt_usd($m['price'], false)) ?>, market cap <?= e(fmt_usd($m['mcap'])) ?>, volume <?= e(fmt_usd($m['vol'])) ?></span>
               <span class="why-btns">
                 <a class="btn btn-ghost btn-sm" href="<?= e(am_url('/report/' . rawurlencode($m['id']))) ?>">Research note</a>
                 <button class="btn btn-ghost btn-sm" type="button" data-post-x="<?= e($post) ?>" aria-label="Post why <?= e($m['symbol']) ?> moved on X"><?= Display::icon('share') ?>Post</button>

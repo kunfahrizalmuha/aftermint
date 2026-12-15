@@ -29,7 +29,7 @@ $group = Alerts::groupLink();
     </div>
     <div class="tg-emu" data-tgemu>
       <div class="tg-top"><span class="tg-ava" aria-hidden="true">A</span><div><b>Aftermint</b><small>@<?= e($bot) ?>, live data</small></div></div>
-      <div class="tg-chat" id="tg-chat" aria-live="polite"><div class="tg-msg tg-bot is-loading" aria-busy="true"><div class="tg-text">&#x23F3; Loading the menu...</div></div></div>
+      <div class="tg-chat" id="tg-chat" aria-live="polite"><div class="tg-msg tg-bot is-loading" aria-busy="true"><div class="tg-text">Loading the menu...</div></div></div>
       <form class="tg-form" id="tg-form" autocomplete="off"><input id="tg-q" name="q" maxlength="300" aria-label="Message the bot" placeholder="Ask, paste an address, or /help" enterkeyhint="send"><button class="btn" type="submit">Send</button></form>
     </div>
   </section>

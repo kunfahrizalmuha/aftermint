@@ -143,7 +143,7 @@ class Weekly
     public static function emailHtml($d)
     {
         $h = '<div style="max-width:640px;margin:0 auto;font-family:Red Hat Text,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#1b2029;line-height:1.55;font-size:16px">'
-            . '<p style="font-size:13px;color:#5b6372;margin:0 0 8px">Aftermint weekly &middot; ' . e($d['issue']) . '</p>'
+            . '<p style="font-size:13px;color:#5b6372;margin:0 0 8px">Aftermint weekly, ' . e($d['issue']) . '</p>'
             . '<h1 style="font-size:26px;line-height:1.2;margin:0 0 16px">' . e($d['title']) . '</h1>'
             . '<div style="background:#f3f5f8;border-radius:10px;padding:14px 18px;margin:0 0 20px"><p style="margin:0 0 6px;font-weight:bold">In short</p><ul style="margin:0;padding-left:20px">';
         foreach ($d['tldr'] as $t) {

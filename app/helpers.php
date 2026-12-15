@@ -254,7 +254,7 @@ function fmt_usd($v, $compact = true)
         return 'not listed';
     }
     $a = abs($v);
-    $sign = $v < 0 ? "\u{2212}" : '';
+    $sign = $v < 0 ? "-" : '';
     if ($compact && $a >= 1e9) {
         return $sign . '$' . number_format($a / 1e9, 2) . 'B';
     }
@@ -327,7 +327,7 @@ function fmt_usd_whole($v)
     if (abs($v) < 1) {
         return $v == 0 ? '$0' : '<$1';
     }
-    return ($v < 0 ? "\u{2212}" : '') . '$' . number_format(abs($v), 0, '.', ',');
+    return ($v < 0 ? "-" : '') . '$' . number_format(abs($v), 0, '.', ',');
 }
 
 /** Short whole dollars: $850, $60K, $193M, no decimals. */
@@ -443,7 +443,7 @@ function am_log($msg)
     @file_put_contents(AM_DATA . '/collector.log', $line, FILE_APPEND);
 }
 
-/** Signed whole percent of a fraction: +12%, −5%, 0%. "pending" when unknown. */
+/** Signed whole percent of a fraction: +12%, -5%, 0%. "pending" when unknown. */
 function fmt_chg($x, $digits = 0)
 {
     if ($x === null) {
@@ -451,9 +451,9 @@ function fmt_chg($x, $digits = 0)
     }
     $v = round($x * 100, $digits);
     if ($v == 0) {
-        return abs($x) < 0.0005 ? '0%' : ($x > 0 ? '+<1%' : "\u{2212}<1%");
+        return abs($x) < 0.0005 ? '0%' : ($x > 0 ? '+<1%' : "-<1%");
     }
-    return ($v > 0 ? '+' : "\u{2212}") . number_format(abs($v), $digits) . '%';
+    return ($v > 0 ? '+' : "-") . number_format(abs($v), $digits) . '%';
 }
 
 /** CSS class for a signed change. */

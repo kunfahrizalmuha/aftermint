@@ -26,14 +26,13 @@ class Bot
         if (self::$pages !== null) {
             return self::$pages;
         }
-        $emoji = array('Launches' => "\u{1F680}", 'Market' => "\u{1F4C8}", 'Onchain' => "\u{26D3}\u{FE0F}", 'Money' => "\u{1F4B0}", 'Research' => "\u{1F52C}", 'Data' => "\u{1F5C2}\u{FE0F}", 'Media' => "\u{1F3AC}");
         $pages = array(array('/live', 'Live board', 'Tokens launching right now', 0));
         $groups = array();
         foreach (View::navGroups() as $g => $items) {
             $cols = isset($items['_cols']) ? $items['_cols'] : array($g => $items);
             foreach ($cols as $c => $list) {
                 $gi = count($groups);
-                $groups[$gi] = array(isset($emoji[$c]) ? $emoji[$c] : "\u{1F4C4}", $c, array());
+                $groups[$gi] = array('', $c, array());
                 if ($gi === 0) {
                     $groups[0][2][] = 0; // the live board sits with the launches
                 }
@@ -164,7 +163,7 @@ class Bot
 
     private static function back($data, $label = 'Back')
     {
-        return Alerts::b("\u{2B05}\u{FE0F} " . $label, $data);
+        return Alerts::b($label === 'Back' ? 'Back' : 'Back to ' . $label, $data);
     }
 
     /** Stores a question for a button (callback data holds 64 bytes) and returns its data. */
@@ -182,24 +181,24 @@ class Bot
     private static function explore()
     {
         $n = count(self::pages());
-        $l = array("\u{1F9ED} <b>Explore Aftermint</b>", 'All ' . $n . ' pages of the site, right here in three parts, each with its live numbers.', '');
+        $l = array("<b>Explore Aftermint</b>", 'All ' . $n . ' pages of the site, right here in three parts, each with its live numbers.', '');
         $an = array();
         foreach (self::groups() as $i => $g) {
             if ($i < 5) {
-                $an[] = $g[0] . ' ' . $g[1] . ' (' . count($g[2]) . ')';
+                $an[] = $g[1] . ' (' . count($g[2]) . ')';
             }
         }
         $g = self::groups();
-        $l[] = "\u{1F4CA} <b>Analytics</b>: " . implode(', ', $an);
-        $l[] = "\u{1F5C2}\u{FE0F} <b>Data</b>: " . count($g[5][2]) . ' pages: datasets, API, MCP, CSV, methodology, glossary';
-        $l[] = "\u{1F3AC} <b>Media</b>: " . count($g[6][2]) . ' pages: tour, threads, alerts, recap, daily, weekly, stories';
+        $l[] = "<b>Analytics</b>: " . implode(', ', $an);
+        $l[] = "<b>Data</b>: " . count($g[5][2]) . ' pages: datasets, API, MCP, CSV, methodology, glossary';
+        $l[] = "<b>Media</b>: " . count($g[6][2]) . ' pages: tour, threads, alerts, recap, daily, weekly, stories';
         $l[] = '';
-        $l[] = "\u{1F4AC} Or skip the menus and ask in plain words.";
+        $l[] = "Or skip the menus and ask in plain words.";
         $kb = array(
-            array(Alerts::b($g[0][0] . ' Launches', 'eg:0'), Alerts::b($g[1][0] . ' Market', 'eg:1')),
-            array(Alerts::b($g[2][0] . ' Onchain', 'eg:2'), Alerts::b($g[3][0] . ' Money', 'eg:3'), Alerts::b($g[4][0] . ' Research', 'eg:4')),
-            array(Alerts::b($g[5][0] . ' Data', 'eg:5'), Alerts::b($g[6][0] . ' Media', 'eg:6')),
-            array(Alerts::b("\u{1F4AC} Ask anything", 'ask'), Alerts::b("\u{1F3AC} 3-minute tour", 'tour')),
+            array(Alerts::b('Launches', 'eg:0'), Alerts::b('Market', 'eg:1')),
+            array(Alerts::b('Onchain', 'eg:2'), Alerts::b('Money', 'eg:3'), Alerts::b('Research', 'eg:4')),
+            array(Alerts::b('Data', 'eg:5'), Alerts::b('Media', 'eg:6')),
+            array(Alerts::b("Ask anything", 'ask'), Alerts::b("3-minute tour", 'tour')),
             array(self::back('m', 'Menu')),
         );
         return array(implode("\n", $l) . Alerts::foot(), Alerts::kb($kb), Alerts::banner());
@@ -214,15 +213,15 @@ class Bot
         $g = $groups[$i];
         $pages = self::pages();
         $part = $i < 5 ? 'Analytics' : $g[1];
-        $l = array($g[0] . ' <b>' . Alerts::h($i < 5 ? 'Analytics: ' . $g[1] : $g[1]) . '</b>', '');
+        $l = array('<b>' . Alerts::h($i < 5 ? 'Analytics: ' . $g[1] : $g[1]) . '</b>', '');
         $btn = array();
         foreach ($g[2] as $pi) {
             $p = $pages[$pi];
-            $l[] = "\u{2022} <b>" . Alerts::h($p[1]) . '</b>: ' . Alerts::h($p[2]);
+            $l[] = '- <b>' . Alerts::h($p[1]) . '</b>: ' . Alerts::h($p[2]);
             $btn[] = Alerts::b(Alerts::cut($p[1], 22), 'p:' . $pi);
         }
         $kb = array_chunk($btn, 2);
-        $kb[] = array(self::back('e', 'Explore'), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(self::back('e', 'Explore'), Alerts::b("Menu", 'm'));
         return array(implode("\n", $l) . "\n\n<i>" . Alerts::h($part) . ': tap a page for its live numbers.</i>', Alerts::kb($kb));
     }
 
@@ -241,16 +240,16 @@ class Bot
             return self::research();
         }
         $pl = Plain::forPath($p[0]);
-        $head = "\u{1F4C4} <b>" . Alerts::h($p[1]) . "</b>\n" . ($pl ? "\u{1F64B} <b>" . Alerts::h($pl[0]) . "</b>\n<i>" . Alerts::h($pl[1]) . "</i>\n\n" : '<i>' . Alerts::h($p[2]) . "</i>\n\n");
-        $open = Alerts::u("\u{1F310} Open the page", am_abs($p[0]));
-        $backRow = array(self::back('eg:' . $p[3], self::groups()[$p[3]][1]), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $head = "<b>" . Alerts::h($p[1]) . "</b>\n" . ($pl ? "<b>" . Alerts::h($pl[0]) . "</b>\n<i>" . Alerts::h($pl[1]) . "</i>\n\n" : '<i>' . Alerts::h($p[2]) . "</i>\n\n");
+        $open = Alerts::u("Open the page", am_abs($p[0]));
+        $backRow = array(self::back('eg:' . $p[3], self::groups()[$p[3]][1]), Alerts::b("Menu", 'm'));
         $q = self::questions();
         if (isset($q[$p[0]])) {
             $extra = array();
             if ($p[0] === '/live') {
-                $extra = array(Alerts::b("\u{1F393} Almost graduating", self::qData('almost graduating')), Alerts::b("\u{1F195} Just graduated", self::qData('just graduated')));
+                $extra = array(Alerts::b("Almost graduating", self::qData('almost graduating')), Alerts::b("Just graduated", self::qData('just graduated')));
             } elseif ($p[0] === '/launchpads') {
-                $extra = array(Alerts::b("\u{23F0} Best hour to launch", self::qData('best hour to launch')));
+                $extra = array(Alerts::b("Best hour to launch", self::qData('best hour to launch')));
             }
             return self::ask($q[$p[0]], $head, array($extra, array($open), $backRow));
         }
@@ -266,7 +265,6 @@ class Bot
     {
         $s = Alerts::h($s);
         $s = preg_replace('/\*\*(.+?)\*\*/s', '<b>$1</b>', $s);
-        $s = preg_replace('/^- /m', "\u{2022} ", $s);
         return $s;
     }
 
@@ -274,30 +272,30 @@ class Bot
     {
         $q = trim(mb_substr((string) $q, 0, 300));
         $r = Agent::builtin($q);
-        $t = ($head !== null ? $head : "\u{1F4AC} <i>" . Alerts::h(Alerts::cut($q, 120)) . "</i>\n\n") . self::md($r['reply']);
+        $t = ($head !== null ? $head : "<i>" . Alerts::h(Alerts::cut($q, 120)) . "</i>\n\n") . self::md($r['reply']);
         if ($rows !== null) {
             return array($t . Alerts::foot(time()), Alerts::kb($rows));
         }
         $kb = array();
         $links = array();
         foreach (array_slice(isset($r['links']) ? $r['links'] : array(), 0, 2) as $lk) {
-            $links[] = Alerts::u("\u{1F310} " . Alerts::cut($lk['label'], 24), strpos($lk['url'], 'http') === 0 ? $lk['url'] : am_abs($lk['url']));
+            $links[] = Alerts::u(Alerts::cut($lk['label'], 24), strpos($lk['url'], 'http') === 0 ? $lk['url'] : am_abs($lk['url']));
         }
         if ($links) {
             $kb[] = $links;
         }
         $sug = isset($r['suggestions']) ? $r['suggestions'] : Agent::suggestions($q);
         foreach (array_slice((array) $sug, 0, 3) as $s) {
-            $kb[] = array(Alerts::b("\u{1F4AC} " . Alerts::cut($s, 40), self::qData($s)));
+            $kb[] = array(Alerts::b(Alerts::cut($s, 40), self::qData($s)));
         }
-        $kb[] = array(Alerts::b("\u{1F9ED} Explore", 'e'), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(Alerts::b("Explore", 'e'), Alerts::b("Menu", 'm'));
         return array($t . Alerts::foot(time()), Alerts::kb($kb));
     }
 
     private static function askHome()
     {
-        $t = "\u{1F4AC} <b>Ask Aftermint</b>\n\nType any question in this chat in plain words, or paste an address. Answers come from the census and live Coingecko data, written from templates: no model makes up a number.\n\n"
-            . "\u{1F465} In a group: <code>/ask</code> and your question, or reply to one of my messages.\n\nTry one:";
+        $t = "<b>Ask Aftermint</b>\n\nType any question in this chat in plain words, or paste an address. Answers come from the census and live Coingecko data, written from templates: no model makes up a number.\n\n"
+            . "In a group: <code>/ask</code> and your question, or reply to one of my messages.\n\nTry one:";
         $ex = array('How long do tokens last?', 'Which launchpad is best?', 'Is it altseason?', 'What moved SOL today?', 'Stablecoins on Solana', 'Are treasury companies under water?', 'Is the volume real?', 'What is a half-life?');
         $kb = array();
         foreach (array_chunk($ex, 2) as $pair) {
@@ -307,7 +305,7 @@ class Bot
             }
             $kb[] = $row;
         }
-        $kb[] = array(Alerts::b("\u{1F9ED} Explore", 'e'), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(Alerts::b("Explore", 'e'), Alerts::b("Menu", 'm'));
         return array($t, Alerts::kb($kb));
     }
 
@@ -315,11 +313,11 @@ class Bot
 
     private static function threadTopics()
     {
-        $l = array("\u{1F9F5} <b>Thread for X</b>", 'A ready-to-post thread of true statements, each with its number and source page. Every tap of New thread gives a different one.', '');
+        $l = array("<b>Thread for X</b>", 'A ready-to-post thread of true statements, each with its number and source page. Every tap of New thread gives a different one.', '');
         $kb = array();
         $row = array();
         foreach (Statements::topics() as $k => $t) {
-            $l[] = "\u{2022} <b>" . Alerts::h($t[0]) . '</b>: ' . Alerts::h($t[1]);
+            $l[] = '- <b>' . Alerts::h($t[0]) . '</b>: ' . Alerts::h($t[1]);
             $row[] = Alerts::b($t[0], 'th:' . $k);
             if (count($row) === 3) {
                 $kb[] = $row;
@@ -329,7 +327,7 @@ class Bot
         if ($row) {
             $kb[] = $row;
         }
-        $kb[] = array(Alerts::u("\u{1F310} Thread studio", am_abs('/threads')), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(Alerts::u("Thread studio", am_abs('/threads')), Alerts::b("Menu", 'm'));
         return array(implode("\n", $l), Alerts::kb($kb));
     }
 
@@ -341,10 +339,10 @@ class Bot
         }
         $th = Statements::thread($topic, mt_rand(1, 999999));
         if (!$th || empty($th['posts'])) {
-            return array("\u{1F9F5} Not enough data for a thread on this topic yet.", Alerts::kb(array(array(self::back('th', 'Topics')))));
+            return array("Not enough data for a thread on this topic yet.", Alerts::kb(array(array(self::back('th', 'Topics')))));
         }
         $n = count($th['posts']);
-        $l = array("\u{1F9F5} <b>Thread for X: " . Alerts::h($topics[$topic][0]) . '</b>  ·  version ' . (int) $th['version'], '<i>Every number from live data. Copy the posts in order, or tap New thread.</i>', '');
+        $l = array("<b>Thread for X: " . Alerts::h($topics[$topic][0]) . '</b>, version ' . (int) $th['version'], '<i>Every number from live data. Copy the posts in order, or tap New thread.</i>', '');
         // Whole posts only: text is never cut inside a tag or an escaped character, which Telegram would refuse.
         $len = 200;
         foreach ($th['posts'] as $k => $post) {
@@ -359,9 +357,9 @@ class Bot
             $l[] = '';
         }
         $kb = array(
-            array(Alerts::b("\u{1F3B2} New thread", 'th:' . $topic), Alerts::u("\u{1D54F} Post 1/" . $n, 'https://x.com/intent/post?text=' . rawurlencode(trim($th['posts'][0])))),
-            array(Alerts::u("\u{1F310} Open in the studio", isset($th['url']) ? $th['url'] : am_abs('/threads?topic=' . $topic))),
-            array(self::back('th', 'Topics'), Alerts::b("\u{1F3E0} Menu", 'm')),
+            array(Alerts::b("New thread", 'th:' . $topic), Alerts::u('Post 1/' . $n . ' on X', 'https://x.com/intent/post?text=' . rawurlencode(trim($th['posts'][0])))),
+            array(Alerts::u("Open in the studio", isset($th['url']) ? $th['url'] : am_abs('/threads?topic=' . $topic))),
+            array(self::back('th', 'Topics'), Alerts::b("Menu", 'm')),
         );
         return array(rtrim(implode("\n", $l)) . Alerts::foot(isset($th['as_of']) ? $th['as_of'] : null), Alerts::kb($kb));
     }
@@ -370,35 +368,35 @@ class Bot
     private static function how()
     {
         $f = Plain::facts();
-        $t = "\u{1F64B} <b>Aftermint in plain words</b>\n\n"
-            . "\u{1FA99} Anyone can create a new coin on Solana in about a minute, for a few dollars." . ($f['per_day'] ? ' Lately about <b>' . fmt_int(round($f['per_day'])) . '</b> a day.' : '') . "\n\n"
-            . "\u{1F480} Most die fast: half stopped being traded within <b>" . Alerts::h($f['half_life']) . '</b>' . ($f['day3'] !== null ? ', and after three days only <b>' . fmt_pct($f['day3']) . '</b> were still traded' : '') . ".\n\n"
-            . "\u{1F50E} Paste any coin's address here. I tell you if people still trade it, how coins like it usually end up, and its warning signs as a score from 0 to 100, each one explained.\n\n"
-            . "\u{1F4AC} Ask me about the market in normal words, or tap Explore for every page of the website.\n\n"
+        $t = "<b>Aftermint in plain words</b>\n\n"
+            . "Anyone can create a new coin on Solana in about a minute, for a few dollars." . ($f['per_day'] ? ' Lately about <b>' . fmt_int(round($f['per_day'])) . '</b> a day.' : '') . "\n\n"
+            . "Most die fast: half stopped being traded within <b>" . Alerts::h($f['half_life']) . '</b>' . ($f['day3'] !== null ? ', and after three days only <b>' . fmt_pct($f['day3']) . '</b> were still traded' : '') . ".\n\n"
+            . "Paste any coin's address here. I tell you if people still trade it, how coins like it usually end up, and its warning signs as a score from 0 to 100, each one explained.\n\n"
+            . "Ask me about the market in normal words, or tap Explore for every page of the website.\n\n"
             . "<b>Where the numbers come from</b>\nCoingecko, one of the biggest crypto data companies. Aftermint writes down every new coin and checks it again three days later. Every sentence is a template filled with a real number: no AI makes anything up.\n\n"
             . '<i>Not financial advice. A low score does not mean safe: most new coins still stop trading.</i>';
         return array($t, Alerts::kb(array(
-            array(Alerts::b("\u{1F50E} Check a coin", 'c'), Alerts::b("\u{1F4AC} Ask a question", 'ask')),
-            array(Alerts::b("\u{1F4D6} A word explained", 'gl'), Alerts::u("\u{1F310} Read more", am_abs('/how-it-works'))),
-            array(Alerts::b("\u{1F3E0} Menu", 'm')),
+            array(Alerts::b("Check a coin", 'c'), Alerts::b("Ask a question", 'ask')),
+            array(Alerts::b("A word explained", 'gl'), Alerts::u("Read more", am_abs('/how-it-works'))),
+            array(Alerts::b("Menu", 'm')),
         )), Alerts::banner());
     }
 
     private static function tour()
     {
         $sv = self::pageIndex('/survival');
-        $l = array("\u{1F3AC} <b>Aftermint in seven stops</b>", 'The three-minute demo, inside Telegram. Tap a number.', '',
-            "1\u{FE0F}\u{20E3} <b>Survival</b>: how long Solana launches last, from the census",
-            "2\u{FE0F}\u{20E3} <b>A token card</b>: survival, odds, risk read and creator for one token",
-            "3\u{FE0F}\u{20E3} <b>Why it moved</b>: the reasons behind the biggest moves, from the data",
-            "4\u{FE0F}\u{20E3} <b>What changed</b>: today against yesterday, by fixed rules",
-            "5\u{FE0F}\u{20E3} <b>Thread for X</b>: true statements, ready to post",
-            "6\u{FE0F}\u{20E3} <b>Reclaim SOL</b>: rent locked in empty token accounts, as a Blink",
-            "7\u{FE0F}\u{20E3} <b>Open data</b>: every dataset, its JSON endpoint and CSV");
+        $l = array("<b>Aftermint in seven stops</b>", 'The three-minute demo, inside Telegram. Tap a number.', '',
+            "1. <b>Survival</b>: how long Solana launches last, from the census",
+            "2. <b>A token card</b>: survival, odds, risk read and creator for one token",
+            "3. <b>Why it moved</b>: the reasons behind the biggest moves, from the data",
+            "4. <b>What changed</b>: today against yesterday, by fixed rules",
+            "5. <b>Thread for X</b>: true statements, ready to post",
+            "6. <b>Reclaim SOL</b>: rent locked in empty token accounts, as a Blink",
+            "7. <b>Open data</b>: every dataset, its JSON endpoint and CSV");
         $kb = array(
-            array(Alerts::b("1\u{FE0F}\u{20E3}", 'p:' . (int) $sv), Alerts::b("2\u{FE0F}\u{20E3}", 'r'), Alerts::b("3\u{FE0F}\u{20E3}", 'y'), Alerts::b("4\u{FE0F}\u{20E3}", 'x')),
-            array(Alerts::b("5\u{FE0F}\u{20E3}", 'th:launches'), Alerts::b("6\u{FE0F}\u{20E3}", 'rc'), Alerts::b("7\u{FE0F}\u{20E3}", 'dc')),
-            array(Alerts::u("\u{1F310} Web tour", am_abs('/tour')), Alerts::b("\u{1F3E0} Menu", 'm')),
+            array(Alerts::b('1', 'p:' . (int) $sv), Alerts::b('2', 'r'), Alerts::b('3', 'y'), Alerts::b('4', 'x')),
+            array(Alerts::b('5', 'th:launches'), Alerts::b('6', 'rc'), Alerts::b('7', 'dc')),
+            array(Alerts::u("Web tour", am_abs('/tour')), Alerts::b("Menu", 'm')),
         );
         return array(implode("\n", $l), Alerts::kb($kb));
     }
@@ -411,21 +409,21 @@ class Bot
         } catch (Throwable $ex) {
             $days = array();
         }
-        $l = array("\u{1F4C5} <b>Daily notes</b>", 'One note per launch day: how many tokens launched and how long they lasted.', '');
+        $l = array("<b>Daily notes</b>", 'One note per launch day: how many tokens launched and how long they lasted.', '');
         $btn = array();
         foreach (array_slice(array_reverse($days, true), 0, 6, true) as $d => $info) {
             $label = gmdate('M j', strtotime($d . ' UTC'));
-            $l[] = ($info['status'] === 'final' ? "\u{2705}" : "\u{23F3}") . ' <b>' . $label . '</b>: ' . (isset($info['n']) ? fmt_int($info['n']) . ' launches' : 'early read')
+            $l[] = '<b>' . $label . '</b>: ' . (isset($info['n']) ? fmt_int($info['n']) . ' launches' : 'early read')
                 . (isset($info['half_life']) && $info['half_life'] !== null ? ', half-life ' . fmt_hl($info['half_life']) : '') . ($info['status'] === 'final' ? '' : ' (early read)');
-            $btn[] = Alerts::u("\u{1F4C5} " . $label, am_abs('/daily/' . $d));
+            $btn[] = Alerts::u($label, am_abs('/daily/' . $d));
         }
         if (count($l) === 3) {
             $l[] = 'No launch day is measured yet.';
         }
         $kb = array_chunk($btn, 3);
-        $kb[] = array(Alerts::b("\u{1F4F0} Daily digest", 'm'), Alerts::b("\u{1F4CA} What changed", 'x'));
-        $kb[] = array(self::back('eg:6', 'Media'), Alerts::b("\u{1F3E0} Menu", 'm'));
-        return array(implode("\n", $l) . "\n\n<i>\u{2705} final  \u{23F3} early read. Notes open on the site.</i>" . Alerts::foot(), Alerts::kb($kb));
+        $kb[] = array(Alerts::b("Daily digest", 'm'), Alerts::b("What changed", 'x'));
+        $kb[] = array(self::back('eg:6', 'Media'), Alerts::b("Menu", 'm'));
+        return array(implode("\n", $l) . "\n\n<i>Notes open on the site.</i>" . Alerts::foot(), Alerts::kb($kb));
     }
 
     // ------------------------------------------------------------------ data
@@ -438,17 +436,17 @@ class Bot
     private static function catalog()
     {
         $ds = Pages::datasets();
-        $l = array("\u{1F5C2}\u{FE0F} <b>Data catalog</b>  ·  " . count($ds) . ' datasets', 'Every dataset behind the site, from the Coingecko API, with its JSON endpoint and how fresh it is.', '');
+        $l = array("<b>Data catalog</b>: " . count($ds) . ' datasets', 'Every dataset behind the site, from the Coingecko API, with its JSON endpoint and how fresh it is.', '');
         $btn = array();
         foreach ($ds as $i => $d) {
             $age = Cache::age($d[4]);
-            $l[] = ($i + 1) . '. <b>' . Alerts::h($d[0]) . '</b>  ·  ' . self::every($d[5]) . ($age !== null ? '  ·  ' . fmt_dur_whole($age) . ' old' : '');
+            $l[] = ($i + 1) . '. <b>' . Alerts::h($d[0]) . '</b>: ' . self::every($d[5]) . ($age !== null ? ', ' . fmt_dur_whole($age) . ' old' : '');
             $btn[] = Alerts::b((string) ($i + 1), 'ds:' . $i);
         }
         $kb = array_chunk($btn, 5);
-        $kb[] = array(Alerts::b("\u{1F4E5} CSV per day", 'csv'), Alerts::u("\u{1F9FE} JSON API", am_abs('/docs')));
-        $kb[] = array(Alerts::u("\u{1F916} MCP server", am_abs('/docs#mcp')), Alerts::u("\u{1F310} Catalog page", am_abs('/datasets')));
-        $kb[] = array(Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(Alerts::b("CSV per day", 'csv'), Alerts::u("JSON API", am_abs('/docs')));
+        $kb[] = array(Alerts::u("MCP server", am_abs('/docs#mcp')), Alerts::u("Catalog page", am_abs('/datasets')));
+        $kb[] = array(Alerts::b("Menu", 'm'));
         return array(implode("\n", $l) . Alerts::foot(), Alerts::kb($kb));
     }
 
@@ -461,20 +459,20 @@ class Bot
         $d = $ds[$i];
         $n = count($ds);
         $age = Cache::age($d[4]);
-        $l = array("\u{1F5C2}\u{FE0F} <b>" . Alerts::h($d[0]) . '</b>  ·  ' . ($i + 1) . ' of ' . $n, Alerts::h($d[1]) . '.', '',
-            "\u{1F504} Refreshed " . self::every($d[5]) . ($age !== null ? ', last ' . fmt_dur_whole($age) . ' ago' : ', not built yet'),
-            "\u{1F9FE} JSON: <code>" . Alerts::h(am_abs($d[3])) . '</code>');
+        $l = array("<b>" . Alerts::h($d[0]) . '</b> (' . ($i + 1) . ' of ' . $n . ')', Alerts::h($d[1]) . '.', '',
+            "Refreshed " . self::every($d[5]) . ($age !== null ? ', last ' . fmt_dur_whole($age) . ' ago' : ', not built yet'),
+            "JSON: <code>" . Alerts::h(am_abs($d[3])) . '</code>');
         if (!empty($d[6])) {
-            $l[] = "\u{1F98E} Coingecko endpoints:";
+            $l[] = "Coingecko endpoints:";
             foreach ($d[6] as $e) {
-                $l[] = "\u{2022} <code>" . Alerts::h($e) . '</code>';
+                $l[] = '- <code>' . Alerts::h($e) . '</code>';
             }
         }
         $pi = self::pageIndex($d[2]);
         $kb = array(
-            array(Alerts::u("\u{1F9FE} Open JSON", am_abs($d[3])), Alerts::u("\u{1F310} Page", am_abs($d[2]))),
-            array(Alerts::b("\u{25C0}\u{FE0F}", 'ds:' . (($i - 1 + $n) % $n)), Alerts::b(($i + 1) . ' of ' . $n, 'dc'), Alerts::b("\u{25B6}\u{FE0F}", 'ds:' . (($i + 1) % $n))),
-            array($pi !== null ? Alerts::b("\u{1F4F2} Its numbers here", 'p:' . $pi) : null, self::back('dc', 'Catalog')),
+            array(Alerts::u("Open JSON", am_abs($d[3])), Alerts::u("Page", am_abs($d[2]))),
+            array(Alerts::b('Previous', 'ds:' . (($i - 1 + $n) % $n)), Alerts::b(($i + 1) . ' of ' . $n, 'dc'), Alerts::b('Next', 'ds:' . (($i + 1) % $n))),
+            array($pi !== null ? Alerts::b("Its numbers here", 'p:' . $pi) : null, self::back('dc', 'Catalog')),
         );
         return array(implode("\n", $l) . Alerts::foot(), Alerts::kb($kb));
     }
@@ -487,21 +485,21 @@ class Bot
         } catch (Throwable $ex) {
             $days = array();
         }
-        $l = array("\u{1F4E5} <b>CSV: every census token, one file per launch day</b>", 'Address, launchpad, launch time, last trade, lifespan, graduation and liquidity, for every token launched that day.', '');
+        $l = array("<b>CSV: every census token, one file per launch day</b>", 'Address, launchpad, launch time, last trade, lifespan, graduation and liquidity, for every token launched that day.', '');
         $btn = array();
         foreach (array_reverse($days, true) as $d => $info) {
             if ($info['status'] !== 'final' || count($btn) >= 8) {
                 continue;
             }
             $label = gmdate('M j', strtotime($d . ' UTC'));
-            $l[] = "\u{1F4C4} <b>" . $label . '</b>: ' . fmt_int($info['n']) . ' tokens';
-            $btn[] = Alerts::u("\u{1F4E5} " . $label, am_abs('/api/census.csv?date=' . $d));
+            $l[] = "<b>" . $label . '</b>: ' . fmt_int($info['n']) . ' tokens';
+            $btn[] = Alerts::u('CSV ' . $label, am_abs('/api/census.csv?date=' . $d));
         }
         if (!$btn) {
             $l[] = 'No final launch day yet: a day is final once every launch in it is 72 hours old.';
         }
         $kb = array_chunk($btn, 2);
-        $kb[] = array(self::back('dc', 'Catalog'), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(self::back('dc', 'Catalog'), Alerts::b("Menu", 'm'));
         return array(implode("\n", $l) . "\n\n<i>Free to use with a link to Aftermint and Coingecko.</i>" . Alerts::foot(), Alerts::kb($kb));
     }
 
@@ -511,18 +509,18 @@ class Bot
     {
         $d = Survivors::data();
         if (!$d || !empty($d['error']) || empty($d['wallets'])) {
-            return array("\u{1F3C6} <b>Survivor holders</b>\n\nNo final launch day to read yet.", Alerts::kb(array(array(Alerts::u("\u{1F310} Full page", am_abs('/survivors')), Alerts::b("\u{1F3E0} Menu", 'm')))));
+            return array("<b>Survivor holders</b>\n\nNo final launch day to read yet.", Alerts::kb(array(array(Alerts::u("Full page", am_abs('/survivors')), Alerts::b("Menu", 'm')))));
         }
-        $l = array("\u{1F3C6} <b>Survivor holders</b>  ·  launches of " . gmdate('M j', strtotime($d['date'] . ' UTC')),
+        $l = array("<b>Survivor holders</b>: launches of " . gmdate('M j', strtotime($d['date'] . ' UTC')),
             '<b>' . fmt_int($d['survivors']) . '</b> of ' . fmt_int($d['launched']) . ' launches still traded at day 3. Top 25 holders of the ' . (int) $d['checked'] . ' busiest read, ' . fmt_int($d['programs_dropped']) . ' pool and program accounts removed.',
             '<b>' . fmt_int($d['repeat_wallets']) . '</b> wallets hold two or more of them:', '');
         $kb = array();
         $row = array();
         foreach (array_slice($d['wallets'], 0, 8) as $k => $w) {
             $syms = array_map(function ($t) { return '$' . $t['symbol']; }, array_slice($w['tokens'], 0, 4));
-            $l[] = ($k + 1) . '. <code>' . am_short_addr($w['address'], 4, 4) . '</code>' . ($w['label'] ? ' ' . Alerts::h($w['label']) : '') . '  ·  ' . (int) $w['count'] . ' survivors  ·  ' . Alerts::h(implode(' ', $syms));
+            $l[] = ($k + 1) . '. <code>' . am_short_addr($w['address'], 4, 4) . '</code>' . ($w['label'] ? ' ' . Alerts::h($w['label']) : '') . ': ' . (int) $w['count'] . ' survivors (' . Alerts::h(implode(' ', $syms)) . ')';
             if ($k < 6) {
-                $row[] = Alerts::b("\u{1F45B} " . ($k + 1) . ' ' . am_short_addr($w['address'], 3, 3), 'wl:' . $w['address']);
+                $row[] = Alerts::b(($k + 1) . '. ' . am_short_addr($w['address'], 3, 3), 'wl:' . $w['address']);
                 if (count($row) === 3) {
                     $kb[] = $row;
                     $row = array();
@@ -532,21 +530,21 @@ class Bot
         if ($row) {
             $kb[] = $row;
         }
-        $kb[] = array(Alerts::u("\u{1F310} Full page", am_abs('/survivors')), self::back('eg:0', 'Launches'));
+        $kb[] = array(Alerts::u("Full page", am_abs('/survivors')), self::back('eg:0', 'Launches'));
         return array(implode("\n", $l) . "\n\n<i>Holding a survivor early is not a signal to copy: most of these wallets also hold tokens that died.</i>" . Alerts::foot($d['built']), Alerts::kb($kb));
     }
 
     private static function sectors()
     {
-        $l = array("\u{1F52C} <b>Sector deep dives</b>", 'Each Solana sector on its own: size, its week, how many beat SOL, and its beta.');
+        $l = array("<b>Sector deep dives</b>", 'Each Solana sector on its own: size, its week, how many beat SOL, and its beta.');
         $list = array('defi' => 'DeFi', 'memes' => 'Memes', 'ai' => 'AI', 'depin' => 'DePIN', 'gaming' => 'Gaming', 'payments' => 'Payments', 'infra' => 'Infrastructure');
         $btn = array();
         foreach ($list as $k => $name) {
             $btn[] = Alerts::b($name, self::qData($k . ' sector'));
         }
         $kb = array_chunk($btn, 3);
-        $kb[] = array(Alerts::b("\u{1F4C8} Sector rotation", self::qData('sector rotation')), Alerts::b("\u{1F4DD} Research notes", 'rn'));
-        $kb[] = array(self::back('eg:4', 'Research'), Alerts::b("\u{1F3E0} Menu", 'm'));
+        $kb[] = array(Alerts::b("Sector rotation", self::qData('sector rotation')), Alerts::b("Research notes", 'rn'));
+        $kb[] = array(self::back('eg:4', 'Research'), Alerts::b("Menu", 'm'));
         return array(implode("\n", $l), Alerts::kb($kb));
     }
 
@@ -568,8 +566,8 @@ class Bot
             }
         }
         $kb = array_chunk($btn, 3);
-        $kb[] = array(self::back('eg:4', 'Research'), Alerts::b("\u{1F3E0} Menu", 'm'));
-        return array("\u{1F4DD} <b>Research notes</b>\nA short note on any Solana token Coingecko lists: size, rank, sector, moves, holders and risk. The largest ones:\n\n\u{1F4AC} Or ask: <i>report on</i> and a token name.", Alerts::kb($kb));
+        $kb[] = array(self::back('eg:4', 'Research'), Alerts::b("Menu", 'm'));
+        return array("<b>Research notes</b>\nA short note on any Solana token Coingecko lists: size, rank, sector, moves, holders and risk. The largest ones:\n\nOr ask: <i>report on</i> and a token name.", Alerts::kb($kb));
     }
 
     private static function glossary()
@@ -582,11 +580,11 @@ class Bot
         }
         $g = $all[mt_rand(0, count($all) - 1)];
         $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($g[0])), '-');
-        $t = "\u{1F4D6} <b>" . Alerts::h($g[0]) . ($g[1] !== '' && $g[1] !== $g[0] ? ' (' . Alerts::h($g[1]) . ')' : '') . "</b>\n\n" . Alerts::h($g[2])
+        $t = "<b>" . Alerts::h($g[0]) . ($g[1] !== '' && $g[1] !== $g[0] ? ' (' . Alerts::h($g[1]) . ')' : '') . "</b>\n\n" . Alerts::h($g[2])
             . "\n\n<i>One of " . count($all) . ' terms. Ask "what is" and any term for its meaning.</i>';
         return array($t, Alerts::kb(array(
-            array(Alerts::b("\u{1F3B2} Another term", 'gl'), Alerts::u("\u{1F310} Glossary", am_abs('/glossary#' . $slug))),
-            array(!empty($g[3]) ? Alerts::u("\u{1F4C4} Where it is used", am_abs($g[3])) : null, Alerts::b("\u{1F3E0} Menu", 'm')),
+            array(Alerts::b("Another term", 'gl'), Alerts::u("Glossary", am_abs('/glossary#' . $slug))),
+            array(!empty($g[3]) ? Alerts::u("Where it is used", am_abs($g[3])) : null, Alerts::b("Menu", 'm')),
         )));
     }
 
@@ -658,7 +656,7 @@ class Bot
                     $kb[] = $r;
                 }
             }
-            $kb[] = array(array('text' => "\u{1F916} Open in @" . Alerts::botName(), 'url' => Alerts::link($deep)));
+            $kb[] = array(array('text' => "Open in @" . Alerts::botName(), 'url' => Alerts::link($deep)));
             $res[] = array('type' => 'article', 'id' => substr($id, 0, 64), 'title' => $title, 'description' => $desc,
                 'input_message_content' => array('message_text' => $screen[0], 'parse_mode' => 'HTML', 'link_preview_options' => array('is_disabled' => true)),
                 'reply_markup' => array('inline_keyboard' => $kb));
@@ -672,12 +670,12 @@ class Bot
             $s = Alerts::render(($type === 'token' ? 't:' : 'wl:') . $a, 0);
             $add('a' . $a, $type === 'token' ? 'Token card' : 'Wallet card', am_short_addr($a, 6, 6), $s, ($type === 'token' ? 't_' : 'wl_') . $a);
         } elseif ($q === '') {
-            $add('why', "\u{1F680} Why it moved", 'The biggest Solana moves today, with reasons', Alerts::render('y', 0), 'why');
-            $add('chg', "\u{1F4CA} What changed today", 'Today against yesterday, by fixed rules', Alerts::render('x', 0), 'changes');
-            $add('fact', "\u{1F4A1} A true statement", 'One number from today\'s data, with its source', Alerts::render('f', 0), 'fact');
+            $add('why', "Why it moved", 'The biggest Solana moves today, with reasons', Alerts::render('y', 0), 'why');
+            $add('chg', "What changed today", 'Today against yesterday, by fixed rules', Alerts::render('x', 0), 'changes');
+            $add('fact', "A true statement", 'One number from today\'s data, with its source', Alerts::render('f', 0), 'fact');
         } else {
             $s = self::ask($q);
-            $add('q' . substr(sha1($q), 0, 12), "\u{1F4AC} " . Alerts::cut($q, 60), 'Answer from the census and live Coingecko data', $s, 'ask');
+            $add('q' . substr(sha1($q), 0, 12), Alerts::cut($q, 60), 'Answer from the census and live Coingecko data', $s, 'ask');
         }
         return $res;
     }

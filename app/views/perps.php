@@ -20,7 +20,7 @@ $fr = function ($v) {
     if ($v === null) {
         return 'not listed';
     }
-    return ($v > 0 ? '+' : ($v < 0 ? "\u{2212}" : '')) . number_format(abs($v), 4) . '%';
+    return ($v > 0 ? '+' : ($v < 0 ? "-" : '')) . number_format(abs($v), 4) . '%';
 };
 $who = function ($v) {
     return $v === null ? '' : ($v > 0.0001 ? 'longs pay' : ($v < -0.0001 ? 'shorts pay' : 'flat'));

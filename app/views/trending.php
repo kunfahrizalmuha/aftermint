@@ -33,7 +33,7 @@ $res = function ($s, $label) {
       <div class="section-head"><div><h2 id="now-h" class="h-row"><?= Display::hi('pulse', 'green') ?>Trending coins now</h2><p>Coingecko's trending list, ranked by searches. Solana tokens are marked.</p></div></div>
       <ol class="mover-list">
         <?php foreach ($d['coins'] as $c): ?>
-          <li><a class="tok-cell" href="<?= e($coin($c['id'])) ?>"><span class="rank-num"><?= (int) $c['rank'] ?></span><?= Display::avatar($c, 28) ?><span><b><?= e($c['symbol']) ?><?php if ($c['solana']): ?> <span class="chip chip-ok chip-xs">Solana</span><?php endif; ?></b><small><?= e($c['name']) ?><?= $c['mcap_rank'] ? ' &middot; rank #' . (int) $c['mcap_rank'] : '' ?></small></span></a><span class="mv <?= tone($c['ch24']) ?>"><?= e(fmt_chg($c['ch24'])) ?></span></li>
+          <li><a class="tok-cell" href="<?= e($coin($c['id'])) ?>"><span class="rank-num"><?= (int) $c['rank'] ?></span><?= Display::avatar($c, 28) ?><span><b><?= e($c['symbol']) ?><?php if ($c['solana']): ?> <span class="chip chip-ok chip-xs">Solana</span><?php endif; ?></b><small><?= e($c['name']) ?><?= $c['mcap_rank'] ? ', rank #' . (int) $c['mcap_rank'] : '' ?></small></span></a><span class="mv <?= tone($c['ch24']) ?>"><?= e(fmt_chg($c['ch24'])) ?></span></li>
         <?php endforeach; ?>
       </ol>
     </div>

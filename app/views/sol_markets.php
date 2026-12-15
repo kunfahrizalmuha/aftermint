@@ -83,7 +83,7 @@ foreach (array_slice($byDepth, 0, 6) as $v) {
   <div class="container">
     <div class="section-head"><div><h2 id="ex-h" class="h-row"><?= Display::hi('list', 'blue') ?>Every exchange</h2><p>By 24 hour SOL volume.</p></div></div>
     <div class="table-wrap"><table class="table table-compact">
-      <thead><tr><th class="left" scope="col">Exchange</th><th scope="col">Volume, 24 h</th><th scope="col">Share</th><th scope="col">Markets</th><th scope="col">Spread</th><th scope="col">+2% depth</th><th scope="col">&minus;2% depth</th></tr></thead>
+      <thead><tr><th class="left" scope="col">Exchange</th><th scope="col">Volume, 24 h</th><th scope="col">Share</th><th scope="col">Markets</th><th scope="col">Spread</th><th scope="col">+2% depth</th><th scope="col">-2% depth</th></tr></thead>
       <tbody>
         <?php foreach (array_slice($V, 0, 30) as $v): ?>
           <tr><td class="left"><?= e($v['venue']) ?></td><td><?= e(fmt_usd($v['vol'])) ?></td><td><?= e(fmt_pct($v['share'])) ?></td><td><?= (int) $v['pairs'] ?></td><td><?= $v['spread'] !== null ? number_format($v['spread'], 3) . '%' : 'not listed' ?></td><td><?= e(fmt_usd($v['up2'])) ?></td><td><?= e(fmt_usd($v['down2'])) ?></td></tr>

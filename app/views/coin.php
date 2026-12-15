@@ -18,7 +18,7 @@ $fmtPrice = function ($v) {
     // Under a cent, two significant digits, so chart ticks such as $0.0000035 and $0.000004 stay apart.
     $a = abs($v);
     if ($a > 0 && $a < 0.01) {
-        return ($v < 0 ? "\u{2212}" : '') . '$' . rtrim(rtrim(number_format($a, (int) min(12, 1 - floor(log10($a)))), '0'), '.');
+        return ($v < 0 ? "-" : '') . '$' . rtrim(rtrim(number_format($a, (int) min(12, 1 - floor(log10($a)))), '0'), '.');
     }
     return fmt_usd($v, false);
 };
@@ -128,7 +128,7 @@ $oc = $c['onchain'];
       <h2 id="ab-h" class="h-row"><?= Display::hi('book', 'gray') ?>About <?= e($c['name']) ?></h2>
       <?php if ($c['desc']): ?><p><?= e($c['desc']) ?></p><?php else: ?><p class="muted">No description listed.</p><?php endif; ?>
       <?php if ($c['categories']): ?><p class="tag-row"><?php foreach (array_slice($c['categories'], 0, 10) as $cat): ?><span class="chip chip-plain chip-xs"><?= e($cat) ?></span> <?php endforeach; ?></p><?php endif; ?>
-      <p class="small muted">Links: <?php if ($c['homepage']): ?><a href="<?= e($c['homepage']) ?>" target="_blank" rel="noopener nofollow">website</a> &middot; <?php endif; ?><?php if ($c['twitter']): ?><a href="https://x.com/<?= e($c['twitter']) ?>" target="_blank" rel="noopener nofollow">X</a> &middot; <?php endif; ?>data <a href="<?= e(am_url('/api/coin/' . $c['id'])) ?>">JSON</a>. Not financial advice. <?= Display::attribution() ?>.</p>
+      <p class="small muted">Links: <?php if ($c['homepage']): ?><a href="<?= e($c['homepage']) ?>" target="_blank" rel="noopener nofollow">website</a>, <?php endif; ?><?php if ($c['twitter']): ?><a href="https://x.com/<?= e($c['twitter']) ?>" target="_blank" rel="noopener nofollow">X</a>, <?php endif; ?>data <a href="<?= e(am_url('/api/coin/' . $c['id'])) ?>">JSON</a>. Not financial advice. <?= Display::attribution() ?>.</p>
     </div>
     <div>
       <div class="share-actions">

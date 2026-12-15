@@ -602,7 +602,7 @@ class Agent
         $lines = array();
         foreach (array_slice($s['sectors'], 0, 8) as $r) {
             $d = $r['share_change_7d_points'];
-            $lines[] = '- **' . $r['name'] . '**: ' . fmt_pct($r['share_now']) . ' of market cap (' . ($d === null ? 'new' : ($d >= 0 ? '+' : "\u{2212}") . abs(round($d, 1)) . ' pts in 7 days') . ')';
+            $lines[] = '- **' . $r['name'] . '**: ' . fmt_pct($r['share_now']) . ' of market cap (' . ($d === null ? 'new' : ($d >= 0 ? '+' : "-") . abs(round($d, 1)) . ' pts in 7 days') . ')';
         }
         $txt = $s['note']['headline'] . ".\n\nShare of Solana token market cap by sector, " . fmt_int($s['universe']['tokens']) . " tokens:\n" . implode("\n", $lines) . "\n\n" . $s['note']['paragraphs'][1];
         return self::reply($txt, array(self::link('Sector rotation', '/sectors'), self::link('Daily recap', '/recap')), array('Which treasury companies hold SOL?', 'Biggest movers today'));
@@ -642,9 +642,9 @@ class Agent
         }
         $down = array();
         foreach (array_slice($d['losers_24h'], 0, 3) as $c) {
-            $down[] = $c['symbol'] . ' ' . "\u{2212}" . abs(round($c['change_24h_pct'])) . '%';
+            $down[] = $c['symbol'] . ' ' . "-" . abs(round($c['change_24h_pct'])) . '%';
         }
-        $txt = ($d['sol'] ? 'SOL is at ' . fmt_usd($d['sol']['price']) . ' (' . ($d['sol']['ch24'] >= 0 ? '+' : "\u{2212}") . abs(round($d['sol']['ch24'])) . '% on the day). ' : '')
+        $txt = ($d['sol'] ? 'SOL is at ' . fmt_usd($d['sol']['price']) . ' (' . ($d['sol']['ch24'] >= 0 ? '+' : "-") . abs(round($d['sol']['ch24'])) . '% on the day). ' : '')
             . ($up ? 'Up the most: **' . implode(', ', $up) . '**. ' : 'Almost nothing is up today. ')
             . ($down ? 'Down the most: **' . implode(', ', $down) . '**. ' : '')
             . fmt_usd($d['volume']['total_usd']) . ' traded across ' . fmt_int($d['volume']['tokens']) . ' Solana tokens'

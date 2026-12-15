@@ -1,7 +1,7 @@
 <?php
 $S = $data['sectors'];
 $note = $data['note'];
-$minus = "\u{2212}";
+$minus = "-";
 $pts = function ($x) use ($minus) {
     if ($x === null) {
         return 'new';
@@ -201,7 +201,7 @@ try {
               <h3 class="h-sm"><?= e($title) ?></h3>
               <ol class="mover-list">
                 <?php foreach ($data['movers'][$list] as $t): $v = $t[$m[2]] / 100; ?>
-                  <li><a class="tok-cell" href="<?= e($cg($t['id'])) ?>"><?= Display::avatar(array('image' => $t['image'], 'name' => $t['name'], 'symbol' => $t['symbol']), 28) ?><span><b><?= e($t['symbol']) ?></b><small><?= e($S[$t['sector']]['name']) ?> &middot; <?= e(fmt_usd($t['mcap'])) ?></small></span></a><span class="mv <?= $tone($v) ?>"><?= e($sgn($v)) ?></span></li>
+                  <li><a class="tok-cell" href="<?= e($cg($t['id'])) ?>"><?= Display::avatar(array('image' => $t['image'], 'name' => $t['name'], 'symbol' => $t['symbol']), 28) ?><span><b><?= e($t['symbol']) ?></b><small><?= e($S[$t['sector']]['name']) ?>, <?= e(fmt_usd($t['mcap'])) ?></small></span></a><span class="mv <?= $tone($v) ?>"><?= e($sgn($v)) ?></span></li>
                 <?php endforeach; ?>
               </ol>
             </div>

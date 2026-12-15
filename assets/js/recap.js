@@ -25,7 +25,7 @@
     if (a >= 1) return '$' + a.toFixed(2);
     return '$' + a.toPrecision(2);
   }
-  function sgn(p) { if (p === null || p === undefined) return 'flat'; var v = Math.round(p); return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%'; }
+  function sgn(p) { if (p === null || p === undefined) return 'flat'; var v = Math.round(p); return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v) + '%'; }
   function int(n) { return Math.round(n).toLocaleString('en-US'); }
   function ease(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
   function rr(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }

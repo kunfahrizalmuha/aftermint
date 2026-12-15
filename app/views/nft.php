@@ -69,7 +69,7 @@ $age = time() - $n['updated'];
     <div class="prose">
       <h2 id="ab-h" class="h-row"><?= Display::hi('book', 'gray') ?>About the collection</h2>
       <?php if ($n['desc']): ?><p><?= e($n['desc']) ?></p><?php else: ?><p class="muted">No description listed.</p><?php endif; ?>
-      <p class="small muted"><?php foreach ($n['links'] as $l): ?><a href="<?= e($l[1]) ?>" target="_blank" rel="noopener nofollow"><?= e($l[0]) ?></a> &middot; <?php endforeach; ?><?php if ($n['contract']): ?>Collection address <span class="mono"><?= e(substr($n['contract'], 0, 6) . '...' . substr($n['contract'], -6)) ?></span> &middot; <?php endif; ?><a href="<?= e(am_url('/api/nft/' . $n['id'])) ?>">JSON</a>. <?= Display::attribution() ?>.</p>
+      <p class="small muted"><?php foreach ($n['links'] as $l): ?><a href="<?= e($l[1]) ?>" target="_blank" rel="noopener nofollow"><?= e($l[0]) ?></a>, <?php endforeach; ?><?php if ($n['contract']): ?>Collection address <span class="mono"><?= e(substr($n['contract'], 0, 6) . '...' . substr($n['contract'], -6)) ?></span>, <?php endif; ?><a href="<?= e(am_url('/api/nft/' . $n['id'])) ?>">JSON</a>. <?= Display::attribution() ?>.</p>
     </div>
     <div>
       <div class="share-actions">

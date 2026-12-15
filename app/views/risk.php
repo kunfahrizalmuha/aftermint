@@ -30,7 +30,7 @@ foreach ($R as $r) {
 }
 $svg .= '</svg>';
 $listRow = function ($r, $val) use ($coin) {
-    return '<li><a class="tok-cell" href="' . e($coin($r['id'])) . '">' . Display::avatar($r, 26) . '<span><b>' . e($r['symbol']) . '</b><small>' . e($r['sector_name']) . ' &middot; ' . e(fmt_usd($r['mcap'])) . '</small></span></a><span class="mv">' . $val . '</span></li>';
+    return '<li><a class="tok-cell" href="' . e($coin($r['id'])) . '">' . Display::avatar($r, 26) . '<span><b>' . e($r['symbol']) . '</b><small>' . e($r['sector_name']) . ', ' . e(fmt_usd($r['mcap'])) . '</small></span></a><span class="mv">' . $val . '</span></li>';
 };
 ?>
 <div class="container">
@@ -80,7 +80,7 @@ $listRow = function ($r, $val) use ($coin) {
     </div>
     <div class="prose">
       <h2 id="method-h" class="h-row" style="font-size:1.2rem"><?= Display::hi('help', 'gray') ?>How it is measured</h2>
-      <p class="small">From the 7 day price sparklines in Coingecko <code>/coins/markets</code>, one price every 4 hours: about 42 returns per token, compared with SOL's over the same hours. Beta = covariance with SOL / SOL's variance. Correlation runs from &minus;1 to 1. A week is a short window, so treat these as this week's behavior, not a fixed trait.</p>
+      <p class="small">From the 7 day price sparklines in Coingecko <code>/coins/markets</code>, one price every 4 hours: about 42 returns per token, compared with SOL's over the same hours. Beta = covariance with SOL / SOL's variance. Correlation runs from -1 to 1. A week is a short window, so treat these as this week's behavior, not a fixed trait.</p>
       <p class="small"><b>What it means.</b> In a falling market, a beta of 2 doubles the fall. Low-correlation tokens are where SOL's direction matters least.</p>
       <p class="small muted">Not financial advice. <?= Display::attribution() ?>.</p>
     </div>
